@@ -1,136 +1,127 @@
-using System;
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
+using System; // ใช้ Action
+using UnityEngine; // ใช้ MonoBehaviour, Mathf, Time
+using UnityEngine.EventSystems; // ใช้รับการคลิกบน UI
+using UnityEngine.InputSystem; // ใช้อ่านคีย์บอร์ด
+using UnityEngine.UI; // ใช้ Text
 
-namespace WeatherForSale.Shop
+namespace WeatherForSale.Shop // กลุ่มโค้ดของร้านค้า
 {
     /// <summary>
-    /// Bottom-of-screen Dialog box that shows "Name: line" with a typewriter effect. Clicking or
-    /// tapping the box, or pressing Space, first finishes the line, then (if the line asked for it)
-    /// raises <see cref="Advanced"/>. The speaker prefix appears at once; only the line types out.
-    /// Implements: story-002 criterion 2 (problem told in a Dialog box at the bottom, in English).
+    /// กล่องข้อความด้านล่างจอ แสดง "ชื่อ: ประโยค" แบบพิมพ์ทีละตัว คลิก แตะ หรือกด Space ครั้งแรกจะแสดงประโยคเต็ม
+    /// ครั้งต่อไป (ถ้าประโยคนั้นรอผู้เล่น) จะยิง <see cref="Advanced"/> ชื่อผู้พูดขึ้นทันที เฉพาะประโยคที่พิมพ์ทีละตัว (story-002 ข้อ 2)
     /// </summary>
-    public sealed class DialogBox : MonoBehaviour, IPointerClickHandler
+    public sealed class DialogBox : MonoBehaviour, IPointerClickHandler // กล่องข้อความที่รับคลิกได้
     {
-        [SerializeField] private ShopUiConfig config;
-        [SerializeField] private ShopStrings strings;
-        [SerializeField, Tooltip("The whole box; shown and hidden.")]
-        private GameObject root;
-        [SerializeField] private Text bodyText;
-        [SerializeField, Tooltip("Small arrow shown when the player can continue.")]
-        private GameObject continueIndicator;
+        [SerializeField] private ShopUiConfig config; // ค่าตั้ง UI (ความเร็วพิมพ์)
+        [SerializeField] private ShopStrings strings; // ข้อความของร้าน
+        [SerializeField, Tooltip("The whole box; shown and hidden.")] // คำอธิบายใน Inspector
+        private GameObject root; // ตัวแม่ของกล่อง
+        [SerializeField] private Text bodyText; // ข้อความในกล่อง
+        [SerializeField, Tooltip("Small arrow shown when the player can continue.")] // คำอธิบายใน Inspector
+        private GameObject continueIndicator; // ลูกศรบอกว่ากดไปต่อได้
 
-        private string prefix = string.Empty;
-        private string line = string.Empty;
-        private int shownChars;
-        private float charTimer;
-        private bool waitForAdvance;
+        private string prefix = string.Empty; // ชื่อผู้พูดที่จัดรูปแบบแล้ว
+        private string line = string.Empty; // ประโยคที่กำลังแสดง
+        private int shownChars; // จำนวนตัวอักษรที่แสดงแล้ว
+        private float charTimer; // เวลาที่ผ่านไปตั้งแต่เริ่มพิมพ์
+        private bool waitForAdvance; // รอให้ผู้เล่นกดไปต่อไหม
 
-        /// <summary>Raised once the current line is fully visible.</summary>
-        public event Action LineCompleted;
+        /// <summary>ยิงเมื่อประโยคปัจจุบันแสดงครบแล้ว</summary>
+        public event Action LineCompleted; // เหตุการณ์พิมพ์จบ
 
-        /// <summary>Raised when the player continues past a fully shown line that asked to wait.</summary>
-        public event Action Advanced;
+        /// <summary>ยิงเมื่อผู้เล่นกดไปต่อหลังประโยคที่รอผู้เล่นแสดงครบ</summary>
+        public event Action Advanced; // เหตุการณ์ไปประโยคถัดไป
 
-        /// <summary>True while the typewriter is still revealing the line.</summary>
-        public bool IsTyping { get; private set; }
+        /// <summary>true ตอนยังพิมพ์ไม่จบ</summary>
+        public bool IsTyping { get; private set; } // กำลังพิมพ์อยู่ไหม
 
-        /// <summary>True while the box is visible.</summary>
-        public bool IsVisible => root != null && root.activeSelf;
+        /// <summary>true ตอนกล่องแสดงอยู่</summary>
+        public bool IsVisible => root != null && root.activeSelf; // กล่องแสดงอยู่ไหม
 
-        /// <summary>When true, Space is ignored (e.g. a menu is open over the box).</summary>
-        public bool InputBlocked { get; set; }
+        /// <summary>เมื่อเป็น true จะไม่สนปุ่ม Space (เช่นมีเมนูเปิดทับอยู่)</summary>
+        public bool InputBlocked { get; set; } // ปิดรับปุ่ม Space ชั่วคราว
 
-        private void Awake()
-        {
-            if (continueIndicator != null) continueIndicator.SetActive(false);
-        }
+        private void Awake() { if (continueIndicator != null) continueIndicator.SetActive(false); } // ซ่อนลูกศรตอนเริ่ม
 
         /// <summary>
-        /// Shows <paramref name="text"/> spoken by <paramref name="speaker"/>. When
-        /// <paramref name="waitForPlayer"/> is true, a continue arrow appears at the end and the
-        /// next click/tap/Space raises <see cref="Advanced"/>.
+        /// แสดง <paramref name="text"/> ที่พูดโดย <paramref name="speaker"/> ถ้า <paramref name="waitForPlayer"/> เป็น true
+        /// จะมีลูกศรตอนจบ และคลิก/แตะ/Space ครั้งต่อไปจะยิง <see cref="Advanced"/>
         /// </summary>
-        public void Show(string speaker, string text, bool waitForPlayer)
+        public void Show(string speaker, string text, bool waitForPlayer) // เริ่มแสดงประโยคใหม่
         {
-            prefix = string.IsNullOrEmpty(speaker) ? string.Empty : string.Format(strings.dialogSpeakerFormat, speaker);
-            line = text ?? string.Empty;
-            waitForAdvance = waitForPlayer;
-            shownChars = 0;
-            charTimer = 0f;
-            IsTyping = true;
-            if (root != null) root.SetActive(true);
-            if (continueIndicator != null) continueIndicator.SetActive(false);
-            Refresh();
-            if (config == null || config.typewriterSecondsPerChar <= 0f || line.Length == 0) CompleteLine();
+            prefix = string.IsNullOrEmpty(speaker) ? string.Empty : string.Format(strings.dialogSpeakerFormat, speaker); // จัดชื่อผู้พูด
+            line = text ?? string.Empty; // เก็บประโยค
+            waitForAdvance = waitForPlayer; // จำว่าต้องรอผู้เล่นไหม
+            shownChars = 0; // เริ่มจากศูนย์ตัวอักษร
+            charTimer = 0f; // รีเซ็ตเวลา
+            IsTyping = true; // เริ่มพิมพ์
+            if (root != null) root.SetActive(true); // แสดงกล่อง
+            if (continueIndicator != null) continueIndicator.SetActive(false); // ซ่อนลูกศรระหว่างพิมพ์
+            Refresh(); // วาดข้อความ
+            if (config == null || config.typewriterSecondsPerChar <= 0f || line.Length == 0) CompleteLine(); // ไม่มีเอฟเฟกต์พิมพ์ก็แสดงเต็มเลย
         }
 
-        /// <summary>Hides the box.</summary>
-        public void Hide()
+        /// <summary>ซ่อนกล่อง</summary>
+        public void Hide() // ซ่อนกล่องข้อความ
         {
-            IsTyping = false;
-            waitForAdvance = false;
-            if (root != null) root.SetActive(false);
+            IsTyping = false; // หยุดพิมพ์
+            waitForAdvance = false; // ไม่รอผู้เล่นแล้ว
+            if (root != null) root.SetActive(false); // ซ่อนกล่อง
         }
 
-        /// <summary>Reveals the rest of the line at once (no-op when already complete).</summary>
-        public void CompleteLine()
+        /// <summary>แสดงประโยคที่เหลือทันที (ไม่ทำอะไรถ้าครบแล้ว)</summary>
+        public void CompleteLine() // แสดงประโยคเต็ม
         {
-            if (!IsTyping) return;
-            IsTyping = false;
-            shownChars = line.Length;
-            Refresh();
-            if (continueIndicator != null) continueIndicator.SetActive(waitForAdvance);
-            LineCompleted?.Invoke();
+            if (!IsTyping) return; // พิมพ์จบแล้ว
+            IsTyping = false; // หยุดพิมพ์
+            shownChars = line.Length; // แสดงทุกตัวอักษร
+            Refresh(); // วาดข้อความ
+            if (continueIndicator != null) continueIndicator.SetActive(waitForAdvance); // แสดงลูกศรถ้ารอผู้เล่น
+            LineCompleted?.Invoke(); // แจ้งว่าพิมพ์จบ
         }
 
-        /// <summary>Same as a click on the box: finish typing, or continue if waiting.</summary>
-        public void Advance()
+        /// <summary>เหมือนคลิกกล่อง: พิมพ์ให้จบ หรือไปต่อถ้ากำลังรอ</summary>
+        public void Advance() // ผู้เล่นกดไปต่อ
         {
-            if (!IsVisible) return;
-            if (IsTyping)
+            if (!IsVisible) return; // กล่องไม่ได้แสดง
+            if (IsTyping) // ยังพิมพ์ไม่จบ
             {
-                CompleteLine();
-                return;
+                CompleteLine(); // แสดงประโยคเต็มก่อน
+                return; // จบรอบนี้
             }
-            if (!waitForAdvance) return;
-            waitForAdvance = false;
-            if (continueIndicator != null) continueIndicator.SetActive(false);
-            Advanced?.Invoke();
+            if (!waitForAdvance) return; // ประโยคนี้ไม่ต้องรอผู้เล่น
+            waitForAdvance = false; // เลิกรอ
+            if (continueIndicator != null) continueIndicator.SetActive(false); // ซ่อนลูกศร
+            Advanced?.Invoke(); // แจ้งให้ไปประโยคต่อไป
         }
 
-        /// <summary>Pointer click/tap on the box (Input System UI module).</summary>
-        public void OnPointerClick(PointerEventData eventData)
-        {
-            Advance();
-        }
+        /// <summary>คลิกหรือแตะบนกล่อง (ผ่าน Input System UI module)</summary>
+        public void OnPointerClick(PointerEventData eventData) => Advance(); // คลิกกล่องเท่ากับกดไปต่อ
 
-        private void Update()
+        private void Update() // ทำงานทุกเฟรม
         {
-            if (!IsVisible) return;
+            if (!IsVisible) return; // กล่องไม่แสดงก็ไม่ทำ
 
-            Keyboard keyboard = Keyboard.current;
-            if (!InputBlocked && keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+            Keyboard keyboard = Keyboard.current; // คีย์บอร์ดที่ต่ออยู่
+            if (!InputBlocked && keyboard != null && keyboard.spaceKey.wasPressedThisFrame) // กด Space และไม่ได้ถูกบล็อก
             {
-                Advance();
-                return;
+                Advance(); // ไปต่อ
+                return; // จบเฟรมนี้
             }
 
-            if (!IsTyping) return;
-            charTimer += Time.deltaTime;
-            int target = Mathf.Min(line.Length, Mathf.FloorToInt(charTimer / config.typewriterSecondsPerChar));
-            if (target == shownChars) return;
-            shownChars = target;
-            Refresh();
-            if (shownChars >= line.Length) CompleteLine();
+            if (!IsTyping) return; // พิมพ์จบแล้ว
+            charTimer += Time.deltaTime; // นับเวลาเพิ่ม
+            int target = Mathf.Min(line.Length, Mathf.FloorToInt(charTimer / config.typewriterSecondsPerChar)); // จำนวนตัวอักษรที่ควรแสดงตอนนี้
+            if (target == shownChars) return; // ยังไม่ถึงตัวถัดไป
+            shownChars = target; // อัปเดตจำนวนที่แสดง
+            Refresh(); // วาดข้อความ
+            if (shownChars >= line.Length) CompleteLine(); // ครบแล้วก็จบการพิมพ์
         }
 
-        private void Refresh()
+        private void Refresh() // วาดข้อความในกล่อง
         {
-            if (bodyText == null) return;
-            bodyText.text = shownChars >= line.Length ? prefix + line : prefix + line.Substring(0, shownChars);
+            if (bodyText == null) return; // ไม่มีช่องข้อความ
+            bodyText.text = shownChars >= line.Length ? prefix + line : prefix + line.Substring(0, shownChars); // ชื่อผู้พูดตามด้วยส่วนของประโยคที่แสดงแล้ว
         }
     }
 }

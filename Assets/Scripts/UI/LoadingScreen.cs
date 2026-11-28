@@ -1,125 +1,118 @@
-using System;
-using System.Collections;
-using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
-using WeatherForSale.Shop;
+using System; // ใช้ Action
+using System.Collections; // ใช้ IEnumerator สำหรับ coroutine
+using UnityEngine; // ใช้ MonoBehaviour, Animator
+using UnityEngine.SceneManagement; // ใช้โหลดฉากแบบ async
+using UnityEngine.UI; // ใช้ Text
+using WeatherForSale.Shop; // ใช้ MapEntry, ShopUiConfig, ShopAudioSettings, ShopStrings
 
-namespace WeatherForSale.UI
+namespace WeatherForSale.UI // กลุ่มโค้ด UI
 {
     /// <summary>
-    /// Full-screen Loading screen shown after the right map is chosen: Sam runs on the spot, seen from
-    /// the side and facing left, above the map name and "Loading...". Sam is a 3D model on a small
-    /// off-screen stage whose camera renders into a RenderTexture shown by a RawImage; the stage is
-    /// active only while this screen shows. The next scene loads with
-    /// <see cref="SceneManager.LoadSceneAsync(string, LoadSceneMode)"/> and is activated only after the
-    /// minimum display time. A scene missing from Build Settings logs a warning, hides the screen and
-    /// raises <see cref="LoadFailed"/> instead of throwing.
-    /// Implements: story-002 criterion 5 (Loading page, Sam running in place, side view facing left).
+    /// หน้าโหลดเต็มจอหลังเลือกแมพถูก: แซมวิ่งอยู่กับที่ มองจากด้านข้างหันซ้าย เหนือชื่อแมพและ "Loading..."
+    /// แซมเป็นโมเดล 3D บนเวทีนอกจอที่กล้องเรนเดอร์ลง RenderTexture ให้ RawImage โชว์ เวทีเปิดเฉพาะตอนหน้านี้โชว์
+    /// ฉากถัดไปโหลดด้วย <see cref="SceneManager.LoadSceneAsync(string, LoadSceneMode)"/> และเปิดหลังครบเวลาขั้นต่ำ
+    /// ถ้าฉากไม่อยู่ใน Build จะเตือน ซ่อนหน้า และเรียก <see cref="LoadFailed"/> แทนการ throw (story-002 ข้อ 5)
     /// </summary>
-    public sealed class LoadingScreen : MonoBehaviour
+    public sealed class LoadingScreen : MonoBehaviour // หน้าโหลด
     {
-        private static readonly int SpeedId = Animator.StringToHash("Speed");
-        private static readonly int GroundedId = Animator.StringToHash("Grounded");
+        private static readonly int SpeedId = Animator.StringToHash("Speed"); // รหัสพารามิเตอร์ Speed ของ Animator
+        private static readonly int GroundedId = Animator.StringToHash("Grounded"); // รหัสพารามิเตอร์ Grounded ของ Animator
 
-        [SerializeField] private ShopUiConfig config;
-        [SerializeField] private ShopAudioSettings settings;
-        [SerializeField] private ShopStrings strings;
-        [SerializeField, Tooltip("Screen root; shown and hidden.")]
-        private GameObject root;
-        [SerializeField, Tooltip("Off-screen stage holding Sam and the camera that renders him; switched on with the screen.")]
-        private GameObject samStage;
-        [SerializeField, Tooltip("Animator on Sam (Sam.controller: Speed 1 = run).")]
-        private Animator samAnimator;
-        [SerializeField] private Text mapNameText;
-        [SerializeField] private Text loadingText;
+        [SerializeField] private ShopUiConfig config; // ค่าตั้ง UI
+        [SerializeField] private ShopAudioSettings settings; // ค่าตั้งเสียงและการลดการเคลื่อนไหว
+        [SerializeField] private ShopStrings strings; // ข้อความในเกม
+        [SerializeField, Tooltip("Screen root; shown and hidden.")] // คำอธิบายใน Inspector
+        private GameObject root; // ตัวหน้าจอ
+        [SerializeField, Tooltip("Off-screen stage holding Sam and the camera that renders him; switched on with the screen.")] // คำอธิบายใน Inspector
+        private GameObject samStage; // เวทีนอกจอของแซม
+        [SerializeField, Tooltip("Animator on Sam (Sam.controller: Speed 1 = run).")] // คำอธิบายใน Inspector
+        private Animator samAnimator; // Animator ของแซม
+        [SerializeField] private Text mapNameText; // ชื่อแมพ
+        [SerializeField] private Text loadingText; // ข้อความ Loading
 
-        private Coroutine routine;
+        private Coroutine routine; // coroutine การโหลด
 
-        /// <summary>Raised when the target scene could not be loaded (not in Build Settings).</summary>
-        public event Action<MapEntry> LoadFailed;
+        /// <summary>เรียกเมื่อโหลดฉากเป้าหมายไม่ได้ (ไม่อยู่ใน Build)</summary>
+        public event Action<MapEntry> LoadFailed; // อีเวนต์โหลดไม่สำเร็จ
 
-        /// <summary>True while the screen is showing.</summary>
-        public bool IsShowing => root != null && root.activeSelf;
+        /// <summary>true ขณะหน้านี้โชว์อยู่</summary>
+        public bool IsShowing => root != null && root.activeSelf; // หน้าโหลดโชว์อยู่ไหม
 
-        /// <summary>
-        /// Shows the screen for <paramref name="map"/> and loads its scene, keeping the screen up for at
-        /// least <paramref name="minSeconds"/>.
-        /// </summary>
-        public void Begin(MapEntry map, float minSeconds)
+        /// <summary>โชว์หน้าของ <paramref name="map"/> และโหลดฉาก โดยค้างหน้าไว้อย่างน้อย <paramref name="minSeconds"/> วินาที</summary>
+        public void Begin(MapEntry map, float minSeconds) // เริ่มโหลดแมพ
         {
-            if (map == null) return;
-            if (routine != null) StopCoroutine(routine);
-            Show(map);
-            routine = StartCoroutine(LoadRoutine(map, Mathf.Max(0f, minSeconds)));
+            if (map == null) return; // ไม่มีแมพก็ข้าม
+            if (routine != null) StopCoroutine(routine); // หยุดการโหลดเก่า
+            Show(map); // โชว์หน้าโหลด
+            routine = StartCoroutine(LoadRoutine(map, Mathf.Max(0f, minSeconds))); // เริ่มโหลด
         }
 
-        /// <summary>Shows the screen for <paramref name="map"/> without loading anything (preview/screenshots).</summary>
-        public void Show(MapEntry map)
+        /// <summary>โชว์หน้าของ <paramref name="map"/> โดยไม่โหลดอะไร (พรีวิว/ถ่ายภาพ)</summary>
+        public void Show(MapEntry map) // โชว์หน้าโหลด
         {
-            if (mapNameText != null && map != null) mapNameText.text = map.displayName;
-            if (loadingText != null && strings != null) loadingText.text = strings.loadingLabel;
-            // Text in the colour of the weather Sam is heading into.
-            if (map != null)
+            if (mapNameText != null && map != null) mapNameText.text = map.displayName; // ใส่ชื่อแมพ
+            if (loadingText != null && strings != null) loadingText.text = strings.loadingLabel; // ใส่ข้อความ Loading
+            if (map != null) // มีแมพ: ใช้สีของสภาพอากาศที่จะไป
             {
-                if (mapNameText != null) mapNameText.color = map.themeColour;
-                if (loadingText != null) loadingText.color = map.themeColour;
+                if (mapNameText != null) mapNameText.color = map.themeColour; // สีชื่อแมพ
+                if (loadingText != null) loadingText.color = map.themeColour; // สีข้อความ Loading
             }
-            if (root != null) root.SetActive(true);
-            if (samStage != null) samStage.SetActive(true);
-            StartRunning();
+            if (root != null) root.SetActive(true); // โชว์หน้าจอ
+            if (samStage != null) samStage.SetActive(true); // เปิดเวทีแซม
+            StartRunning(); // ให้แซมวิ่ง
         }
 
-        /// <summary>Hides the screen and stops any pending load wait.</summary>
-        public void Hide()
+        /// <summary>ซ่อนหน้าและหยุดการรอโหลดที่ค้างอยู่</summary>
+        public void Hide() // ซ่อนหน้าโหลด
         {
-            if (routine != null) StopCoroutine(routine);
-            routine = null;
-            if (root != null) root.SetActive(false);
-            if (samStage != null) samStage.SetActive(false);
+            if (routine != null) StopCoroutine(routine); // หยุดการโหลด
+            routine = null; // ลืม coroutine
+            if (root != null) root.SetActive(false); // ซ่อนหน้าจอ
+            if (samStage != null) samStage.SetActive(false); // ปิดเวทีแซม
         }
 
-        private void StartRunning()
+        private void StartRunning() // ให้แซมวิ่งอยู่กับที่
         {
-            if (samAnimator == null) return;
-            samAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
-            samAnimator.SetBool(GroundedId, true);
-            samAnimator.SetFloat(SpeedId, 1f);
-            // Reduce motion: hold a still pose instead of the running loop.
-            bool still = settings != null && settings.reduceMotion;
-            samAnimator.speed = still ? 0f : (config != null ? config.loadingRunSpeed : 1f);
-            samAnimator.Update(0f);
+            if (samAnimator == null) return; // ไม่มี Animator ก็ข้าม
+            samAnimator.updateMode = AnimatorUpdateMode.UnscaledTime; // เล่นแม้เกมหยุด
+            samAnimator.SetBool(GroundedId, true); // อยู่บนพื้น
+            samAnimator.SetFloat(SpeedId, 1f); // ความเร็ววิ่ง
+            bool still = settings != null && settings.reduceMotion; // ผู้เล่นขอลดการเคลื่อนไหวไหม
+            samAnimator.speed = still ? 0f : (config != null ? config.loadingRunSpeed : 1f); // ลดการเคลื่อนไหวก็ค้างท่า
+            samAnimator.Update(0f); // อัปเดตท่าทันที
         }
 
-        private IEnumerator LoadRoutine(MapEntry map, float minSeconds)
+        private void Fail(MapEntry map) // โหลดไม่สำเร็จ: ซ่อนหน้าและแจ้ง
         {
-            float started = Time.unscaledTime;
+            routine = null; // ลืม coroutine
+            Hide(); // ซ่อนหน้าโหลด
+            LoadFailed?.Invoke(map); // แจ้งว่าโหลดไม่ได้
+        }
 
-            if (string.IsNullOrEmpty(map.sceneName) || !Application.CanStreamedLevelBeLoaded(map.sceneName))
+        private IEnumerator LoadRoutine(MapEntry map, float minSeconds) // ลำดับการโหลด
+        {
+            float started = Time.unscaledTime; // เวลาที่เริ่ม
+
+            if (string.IsNullOrEmpty(map.sceneName) || !Application.CanStreamedLevelBeLoaded(map.sceneName)) // ฉากไม่อยู่ใน Build
             {
-                Debug.LogWarning("[LoadingScreen] Scene '" + map.sceneName + "' for map '" + map.id
-                                 + "' is not in Build Settings (File > Build Profiles > Scene List). Staying in the shop.");
-                while (Time.unscaledTime - started < minSeconds) yield return null;
-                routine = null;
-                Hide();
-                LoadFailed?.Invoke(map);
-                yield break;
+                Debug.LogWarning("[LoadingScreen] Scene '" + map.sceneName + "' for map '" + map.id // เตือนว่าไม่มีฉาก
+                                 + "' is not in Build Settings (File > Build Profiles > Scene List). Staying in the shop."); // ข้อความเตือนต่อ
+                while (Time.unscaledTime - started < minSeconds) yield return null; // ค้างหน้าให้ครบเวลาขั้นต่ำ
+                Fail(map); // ซ่อนและแจ้งล้มเหลว
+                yield break; // จบ
             }
 
-            AsyncOperation op = SceneManager.LoadSceneAsync(map.sceneName, LoadSceneMode.Single);
-            if (op == null)
+            AsyncOperation op = SceneManager.LoadSceneAsync(map.sceneName, LoadSceneMode.Single); // เริ่มโหลดฉากเบื้องหลัง
+            if (op == null) // โหลดไม่ได้
             {
-                Debug.LogWarning("[LoadingScreen] LoadSceneAsync returned null for '" + map.sceneName + "'. Staying in the shop.");
-                routine = null;
-                Hide();
-                LoadFailed?.Invoke(map);
-                yield break;
+                Debug.LogWarning("[LoadingScreen] LoadSceneAsync returned null for '" + map.sceneName + "'. Staying in the shop."); // เตือน
+                Fail(map); // ซ่อนและแจ้งล้มเหลว
+                yield break; // จบ
             }
-            op.allowSceneActivation = false;
+            op.allowSceneActivation = false; // ยังไม่เปิดฉากใหม่
 
-            // progress stops at 0.9 while activation is held back.
-            while (op.progress < 0.9f || Time.unscaledTime - started < minSeconds) yield return null;
-            op.allowSceneActivation = true;
+            while (op.progress < 0.9f || Time.unscaledTime - started < minSeconds) yield return null; // รอโหลดเสร็จ (หยุดที่ 0.9) และครบเวลาขั้นต่ำ
+            op.allowSceneActivation = true; // เปิดฉากใหม่
         }
     }
 }

@@ -1,180 +1,177 @@
-using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
-using WeatherForSale.Progress;
-using WeatherForSale.Shop;
-using WeatherForSale.Story;
+using UnityEngine; // ใช้ MonoBehaviour
+using UnityEngine.SceneManagement; // ใช้โหลดฉาก
+using UnityEngine.UI; // ใช้ Button, Slider, Text, Image
+using WeatherForSale.Progress; // ใช้ ProgressService
+using WeatherForSale.Shop; // ใช้ ShopSession, ShopAudioSettings, AchievementBookPanel
+using WeatherForSale.Story; // ใช้ GameModeState, FrontEndStrings
 
-namespace WeatherForSale.UI
+namespace WeatherForSale.UI // กลุ่มโค้ด UI
 {
     /// <summary>
-    /// The Title screen: the game cover with Start, a Settings button (bottom-left) and the Achievement
-    /// book (bottom-right). Start opens Mode Select: Story Mode (opening cutscene, then the shop) or Stage
-    /// (Freeplay Level Select), which stays locked until Story Mode has been cleared once. Settings opens
-    /// Options: All / Music / SFX volume (0-100), Back and Quit (Quit is hidden in a web build).
-    /// Implements: story-006 criteria 1, 2; story-007 criterion 1.
+    /// หน้า Title: ปกเกมพร้อม Start ปุ่ม Settings (ซ้ายล่าง) และสมุด Achievement (ขวาล่าง)
+    /// Start เปิดหน้าเลือกโหมด: Story Mode (คัตซีนเปิดเรื่องแล้วไปร้าน) หรือ Stage (หน้าเลือกด่าน) ซึ่งล็อกจนผ่าน Story ครั้งแรก
+    /// Settings เปิด Options: เสียง All / Music / SFX (0-100), Back และ Quit (ซ่อนในเว็บ) (story-006 ข้อ 1, 2; story-007 ข้อ 1)
     /// </summary>
-    public sealed class TitleScreen : MonoBehaviour
+    public sealed class TitleScreen : MonoBehaviour // หน้าแรกของเกม
     {
-        [SerializeField] private GameModeState state;
-        [SerializeField] private ShopSession session;
-        [SerializeField] private ProgressService progress;
-        [SerializeField] private ShopAudioSettings audioSettings;
-        [SerializeField] private FrontEndStrings strings;
+        [SerializeField] private GameModeState state; // สถานะโหมดเกม
+        [SerializeField] private ShopSession session; // ข้อมูลรอบร้าน
+        [SerializeField] private ProgressService progress; // ข้อมูลเซฟ
+        [SerializeField] private ShopAudioSettings audioSettings; // ค่าเสียง
+        [SerializeField] private FrontEndStrings strings; // ข้อความในเกม
 
-        [Header("Title")]
-        [SerializeField] private Button startButton;
-        [SerializeField, Tooltip("Quit under Start (hidden in a web build, where a tab cannot close itself).")]
-        private Button titleQuitButton;
-        [SerializeField] private Button settingsButton;
-        [SerializeField] private Button achievementButton;
-        [SerializeField] private AchievementBookPanel achievementBook;
+        [Header("Title")] // หัวข้อ: หน้าแรก
+        [SerializeField] private Button startButton; // ปุ่มเริ่ม
+        [SerializeField, Tooltip("Quit under Start (hidden in a web build, where a tab cannot close itself).")] // คำอธิบายใน Inspector
+        private Button titleQuitButton; // ปุ่มออกใต้ Start
+        [SerializeField] private Button settingsButton; // ปุ่มตั้งค่า
+        [SerializeField] private Button achievementButton; // ปุ่มสมุด achievement
+        [SerializeField] private AchievementBookPanel achievementBook; // แผงสมุด achievement
 
-        [Header("Mode Select")]
-        [SerializeField] private GameObject modeRoot;
-        [SerializeField] private Text modeTitle;
-        [SerializeField] private Button storyButton;
-        [SerializeField] private Text storyLabel;
-        [SerializeField] private Button stageButton;
-        [SerializeField] private Text stageLabel;
-        [SerializeField] private CanvasGroup stageGroup;
-        [SerializeField, Tooltip("The Stage card picture; darkened (still solid) while Stage is locked.")] private Image stageCardImage;
-        [SerializeField, Tooltip("Lock icon on the Stage card; shown only while Stage is locked.")] private GameObject stageLockIcon;
-        [SerializeField, Tooltip("Tint on the locked Stage card: solid, not see-through.")] private Color lockedTint = new Color(0.38f, 0.38f, 0.42f, 1f);
-        [SerializeField] private Text stageLockedText;
-        [SerializeField] private Button modeCloseButton;
+        [Header("Mode Select")] // หัวข้อ: เลือกโหมด
+        [SerializeField] private GameObject modeRoot; // แผงเลือกโหมด
+        [SerializeField] private Text modeTitle; // หัวข้อเลือกโหมด
+        [SerializeField] private Button storyButton; // ปุ่มโหมด Story
+        [SerializeField] private Text storyLabel; // ข้อความปุ่ม Story
+        [SerializeField] private Button stageButton; // ปุ่มโหมด Stage
+        [SerializeField] private Text stageLabel; // ข้อความปุ่ม Stage
+        [SerializeField] private CanvasGroup stageGroup; // กลุ่มปุ่ม Stage (ใช้ทำจาง)
+        [SerializeField, Tooltip("The Stage card picture; darkened (still solid) while Stage is locked.")] private Image stageCardImage; // รูปการ์ด Stage
+        [SerializeField, Tooltip("Lock icon on the Stage card; shown only while Stage is locked.")] private GameObject stageLockIcon; // ไอคอนแม่กุญแจ
+        [SerializeField, Tooltip("Tint on the locked Stage card: solid, not see-through.")] private Color lockedTint = new Color(0.38f, 0.38f, 0.42f, 1f); // สีการ์ดตอนล็อก
+        [SerializeField] private Text stageLockedText; // ข้อความตอนล็อก
+        [SerializeField] private Button modeCloseButton; // ปุ่มปิดแผงเลือกโหมด
 
-        [Header("Options")]
-        [SerializeField] private GameObject optionRoot;
-        [SerializeField] private Text optionTitle;
-        [SerializeField] private Slider allSlider;
-        [SerializeField] private Slider musicSlider;
-        [SerializeField] private Slider sfxSlider;
-        [SerializeField] private Text allLabel;
-        [SerializeField] private Text musicLabel;
-        [SerializeField] private Text sfxLabel;
-        [SerializeField] private Button optionBackButton;
-        [SerializeField] private Text optionBackLabel;
-        [SerializeField] private Button quitButton;
-        [SerializeField] private Text quitLabel;
+        [Header("Options")] // หัวข้อ: ตั้งค่า
+        [SerializeField] private GameObject optionRoot; // แผงตั้งค่า
+        [SerializeField] private Text optionTitle; // หัวข้อแผงตั้งค่า
+        [SerializeField] private Slider allSlider; // สไลเดอร์เสียงรวม
+        [SerializeField] private Slider musicSlider; // สไลเดอร์เสียงเพลง
+        [SerializeField] private Slider sfxSlider; // สไลเดอร์เสียงเอฟเฟกต์
+        [SerializeField] private Text allLabel; // ป้ายเสียงรวม
+        [SerializeField] private Text musicLabel; // ป้ายเสียงเพลง
+        [SerializeField] private Text sfxLabel; // ป้ายเสียงเอฟเฟกต์
+        [SerializeField] private Button optionBackButton; // ปุ่มย้อนกลับ
+        [SerializeField] private Text optionBackLabel; // ข้อความปุ่มย้อนกลับ
+        [SerializeField] private Button quitButton; // ปุ่มออกเกม
+        [SerializeField] private Text quitLabel; // ข้อความปุ่มออกเกม
 
-        [SerializeField, Range(0f, 1f), Tooltip("Opacity of the locked Stage button.")] private float lockedAlpha = 0.5f;
+        [SerializeField, Range(0f, 1f), Tooltip("Opacity of the locked Stage button.")] private float lockedAlpha = 0.5f; // ความจางปุ่ม Stage ตอนล็อก
 
-        private bool loading;
+        private bool loading; // กำลังโหลดฉากอยู่ไหม
 
-        /// <summary>True once Story Mode has been cleared (either ending), which unlocks Stage.</summary>
-        public bool StageUnlocked => progress != null && (progress.Data.normalEndingSeen || progress.Data.trueEndingSeen);
+        /// <summary>true เมื่อผ่าน Story แล้ว (ฉากจบไหนก็ได้) ซึ่งปลดล็อก Stage</summary>
+        public bool StageUnlocked => progress != null && (progress.Data.normalEndingSeen || progress.Data.trueEndingSeen); // ปลดล็อกโหมด Stage แล้วไหม
 
-        private void Start()
+        private void Start() // ตอนเริ่มฉาก
         {
-            if (modeRoot != null) modeRoot.SetActive(false);
-            if (optionRoot != null) optionRoot.SetActive(false);
-            if (achievementBook != null && progress != null) achievementBook.SetSource(progress);
+            if (modeRoot != null) modeRoot.SetActive(false); // ซ่อนแผงเลือกโหมด
+            if (optionRoot != null) optionRoot.SetActive(false); // ซ่อนแผงตั้งค่า
+            if (achievementBook != null && progress != null) achievementBook.SetSource(progress); // ให้สมุดอ่านข้อมูลเซฟ
 
-            Hook(startButton, OpenModeSelect);
-            Hook(settingsButton, OpenOptions);
-            Hook(achievementButton, () => { if (achievementBook != null) achievementBook.Open(); });
-            Hook(storyButton, StartStory);
-            Hook(stageButton, StartStage);
-            Hook(modeCloseButton, () => modeRoot.SetActive(false));
-            Hook(optionBackButton, () => optionRoot.SetActive(false));
-            Hook(quitButton, Application.Quit);
-            Hook(titleQuitButton, Application.Quit);
+            Hook(startButton, OpenModeSelect); // Start เปิดเลือกโหมด
+            Hook(settingsButton, OpenOptions); // Settings เปิดตั้งค่า
+            Hook(achievementButton, () => { if (achievementBook != null) achievementBook.Open(); }); // เปิดสมุด achievement
+            Hook(storyButton, StartStory); // เริ่มโหมด Story
+            Hook(stageButton, StartStage); // เริ่มโหมด Stage
+            Hook(modeCloseButton, () => modeRoot.SetActive(false)); // ปิดแผงเลือกโหมด
+            Hook(optionBackButton, () => optionRoot.SetActive(false)); // ปิดแผงตั้งค่า
+            Hook(quitButton, Application.Quit); // ออกเกม
+            Hook(titleQuitButton, Application.Quit); // ออกเกม (ปุ่มใต้ Start)
 #if UNITY_WEBGL && !UNITY_EDITOR
-            // A browser tab cannot quit itself.
-            if (quitButton != null) quitButton.gameObject.SetActive(false);
-            if (titleQuitButton != null) titleQuitButton.gameObject.SetActive(false);
+            if (quitButton != null) quitButton.gameObject.SetActive(false); // แท็บเบราว์เซอร์ปิดตัวเองไม่ได้ ซ่อนปุ่ม
+            if (titleQuitButton != null) titleQuitButton.gameObject.SetActive(false); // ซ่อนปุ่มออกใต้ Start
 #endif
-            SetupSlider(allSlider, v => { if (audioSettings != null) { audioSettings.masterVolume = v; audioSettings.ApplyMaster(); } });
-            SetupSlider(musicSlider, v => { if (audioSettings != null) audioSettings.musicVolume = v; });
-            SetupSlider(sfxSlider, v => { if (audioSettings != null) audioSettings.sfxVolume = v; });
-            if (audioSettings != null) audioSettings.ApplyMaster();
-            ApplyStrings();
+            SetupSlider(allSlider, v => { if (audioSettings != null) { audioSettings.masterVolume = v; audioSettings.ApplyMaster(); } }); // สไลเดอร์เสียงรวม
+            SetupSlider(musicSlider, v => { if (audioSettings != null) audioSettings.musicVolume = v; }); // สไลเดอร์เสียงเพลง
+            SetupSlider(sfxSlider, v => { if (audioSettings != null) audioSettings.sfxVolume = v; }); // สไลเดอร์เสียงเอฟเฟกต์
+            if (audioSettings != null) audioSettings.ApplyMaster(); // ใช้ค่าเสียงรวม
+            ApplyStrings(); // ใส่ข้อความ
         }
 
-        private static void Hook(Button button, UnityEngine.Events.UnityAction action)
+        private static void Hook(Button button, UnityEngine.Events.UnityAction action) // ผูกปุ่มกับคำสั่ง
         {
-            if (button != null) button.onClick.AddListener(action);
+            if (button != null) button.onClick.AddListener(action); // มีปุ่มก็ผูก
         }
 
-        private static void SetupSlider(Slider slider, UnityEngine.Events.UnityAction<float> onChange)
+        private static void SetupSlider(Slider slider, UnityEngine.Events.UnityAction<float> onChange) // ตั้งค่าสไลเดอร์
         {
-            if (slider == null) return;
-            slider.minValue = 0f;
-            slider.maxValue = 100f;
-            slider.wholeNumbers = true;
-            slider.onValueChanged.AddListener(onChange);
+            if (slider == null) return; // ไม่มีสไลเดอร์ก็ข้าม
+            slider.minValue = 0f; // ต่ำสุด 0
+            slider.maxValue = 100f; // สูงสุด 100
+            slider.wholeNumbers = true; // ใช้เลขจำนวนเต็ม
+            slider.onValueChanged.AddListener(onChange); // ผูกตัวรับค่า
         }
 
-        private void ApplyStrings()
+        private void ApplyStrings() // ใส่ข้อความทั้งหมด
         {
-            if (strings == null) return;
-            Set(modeTitle, strings.modeTitle);
-            Set(storyLabel, strings.storyModeLabel);
-            Set(stageLabel, strings.stageModeLabel);
-            Set(stageLockedText, strings.stageLockedText);
-            Set(optionTitle, strings.optionTitle);
-            Set(allLabel, strings.volumeAllLabel);
-            Set(musicLabel, strings.volumeMusicLabel);
-            Set(sfxLabel, strings.volumeSfxLabel);
-            Set(optionBackLabel, strings.backLabel);
-            Set(quitLabel, strings.quitLabel);
+            if (strings == null) return; // ไม่มีชุดข้อความก็ข้าม
+            Set(modeTitle, strings.modeTitle); // หัวข้อเลือกโหมด
+            Set(storyLabel, strings.storyModeLabel); // ปุ่ม Story
+            Set(stageLabel, strings.stageModeLabel); // ปุ่ม Stage
+            Set(stageLockedText, strings.stageLockedText); // ข้อความตอนล็อก
+            Set(optionTitle, strings.optionTitle); // หัวข้อตั้งค่า
+            Set(allLabel, strings.volumeAllLabel); // ป้ายเสียงรวม
+            Set(musicLabel, strings.volumeMusicLabel); // ป้ายเสียงเพลง
+            Set(sfxLabel, strings.volumeSfxLabel); // ป้ายเสียงเอฟเฟกต์
+            Set(optionBackLabel, strings.backLabel); // ปุ่มย้อนกลับ
+            Set(quitLabel, strings.quitLabel); // ปุ่มออก
         }
 
-        private static void Set(Text text, string value)
+        private static void Set(Text text, string value) // ใส่ข้อความถ้ามีช่อง
         {
-            if (text != null) text.text = value;
+            if (text != null) text.text = value; // ใส่ข้อความ
         }
 
-        private void OpenModeSelect()
+        private void OpenModeSelect() // เปิดแผงเลือกโหมด
         {
-            if (modeRoot == null) return;
-            bool unlocked = StageUnlocked;
-            if (stageCardImage != null) stageCardImage.color = unlocked ? Color.white : lockedTint; // solid dark card
-            else if (stageGroup != null) stageGroup.alpha = unlocked ? 1f : lockedAlpha;
-            if (stageLockedText != null) stageLockedText.gameObject.SetActive(!unlocked);
-            if (stageLockIcon != null) stageLockIcon.SetActive(!unlocked);
-            modeRoot.SetActive(true);
+            if (modeRoot == null) return; // ไม่มีแผงก็ข้าม
+            bool unlocked = StageUnlocked; // Stage ปลดล็อกไหม
+            if (stageCardImage != null) stageCardImage.color = unlocked ? Color.white : lockedTint; // การ์ดมืดทึบตอนล็อก
+            else if (stageGroup != null) stageGroup.alpha = unlocked ? 1f : lockedAlpha; // ไม่มีรูปการ์ดก็ทำปุ่มจาง
+            if (stageLockedText != null) stageLockedText.gameObject.SetActive(!unlocked); // โชว์ข้อความตอนล็อก
+            if (stageLockIcon != null) stageLockIcon.SetActive(!unlocked); // โชว์แม่กุญแจตอนล็อก
+            modeRoot.SetActive(true); // โชว์แผง
         }
 
-        private void OpenOptions()
+        private void OpenOptions() // เปิดแผงตั้งค่า
         {
-            if (optionRoot == null) return;
-            if (audioSettings != null)
+            if (optionRoot == null) return; // ไม่มีแผงก็ข้าม
+            if (audioSettings != null) // มีค่าเสียง
             {
-                if (allSlider != null) allSlider.SetValueWithoutNotify(audioSettings.masterVolume);
-                if (musicSlider != null) musicSlider.SetValueWithoutNotify(audioSettings.musicVolume);
-                if (sfxSlider != null) sfxSlider.SetValueWithoutNotify(audioSettings.sfxVolume);
+                if (allSlider != null) allSlider.SetValueWithoutNotify(audioSettings.masterVolume); // ตั้งสไลเดอร์เสียงรวม
+                if (musicSlider != null) musicSlider.SetValueWithoutNotify(audioSettings.musicVolume); // ตั้งสไลเดอร์เสียงเพลง
+                if (sfxSlider != null) sfxSlider.SetValueWithoutNotify(audioSettings.sfxVolume); // ตั้งสไลเดอร์เสียงเอฟเฟกต์
             }
-            optionRoot.SetActive(true);
+            optionRoot.SetActive(true); // โชว์แผง
         }
 
-        private void StartStory()
+        private void StartStory() // เริ่มโหมด Story
         {
-            if (state == null) return;
-            state.BeginStory();
-            if (session != null) session.ResetSession();
-            Load(state.cutsceneScene);
+            if (state == null) return; // ไม่มีสถานะก็ข้าม
+            state.BeginStory(); // ตั้งเป็นโหมด Story
+            if (session != null) session.ResetSession(); // ล้างรอบร้าน
+            Load(state.cutsceneScene); // ไปฉากคัตซีน
         }
 
-        private void StartStage()
+        private void StartStage() // เริ่มโหมด Stage
         {
-            if (state == null || !StageUnlocked) return;
-            state.BeginFreeplay();
-            if (session != null) session.ResetSession();
-            Load(state.levelSelectScene);
+            if (state == null || !StageUnlocked) return; // ยังล็อกก็ข้าม
+            state.BeginFreeplay(); // ตั้งเป็นโหมดอิสระ
+            if (session != null) session.ResetSession(); // ล้างรอบร้าน
+            Load(state.levelSelectScene); // ไปหน้าเลือกด่าน
         }
 
-        private void Load(string scene)
+        private void Load(string scene) // โหลดฉาก
         {
-            if (loading) return;
-            if (!Application.CanStreamedLevelBeLoaded(scene))
+            if (loading) return; // กำลังโหลดอยู่ไม่ซ้ำ
+            if (!Application.CanStreamedLevelBeLoaded(scene)) // ฉากไม่อยู่ใน Build
             {
-                Debug.LogWarning("[TitleScreen] Scene '" + scene + "' is not in Build Settings.");
-                return;
+                Debug.LogWarning("[TitleScreen] Scene '" + scene + "' is not in Build Settings."); // เตือน
+                return; // ไม่โหลด
             }
-            loading = true;
-            SceneManager.LoadScene(scene);
+            loading = true; // จดว่ากำลังโหลด
+            SceneManager.LoadScene(scene); // โหลดฉาก
         }
     }
 }

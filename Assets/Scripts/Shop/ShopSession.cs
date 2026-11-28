@@ -1,148 +1,122 @@
-using System;
-using UnityEngine;
+using System; // ใช้ NonSerialized
+using UnityEngine; // ใช้ ScriptableObject และ Mathf
 #if UNITY_EDITOR
-using UnityEditor;
+using UnityEditor; // ใช้ฟังการเข้า Play Mode ใน Editor
 #endif
 
-namespace WeatherForSale.Shop
+namespace WeatherForSale.Shop // กลุ่มโค้ดของร้านค้า
 {
     /// <summary>
-    /// Injectable go-between that survives scene loads: which customer is being served, which map
-    /// was chosen and whether the player came back with a bottle. Referenced through serialized
-    /// fields (no static singleton). Runtime state is not serialized, is kept in memory across
-    /// scene changes (<see cref="HideFlags.DontUnloadUnusedAsset"/>) and resets when play starts.
-    /// Implements: story-002 Implementation Notes ("pass the chosen map through an injectable
-    /// middleman, not a static singleton").
+    /// ตัวกลางที่อยู่รอดข้ามการเปลี่ยน scene: ลูกค้าคนไหน เลือกแผนที่ไหน กลับมาพร้อมขวดหรือยัง
+    /// อ้างผ่าน field ใน Inspector (ไม่ใช่ singleton) ค่าระหว่างเล่นไม่ถูกบันทึกลงไฟล์ และรีเซ็ตเมื่อเริ่มเล่น (story-002)
     /// </summary>
-    [CreateAssetMenu(fileName = "ShopSession", menuName = "Weather For Sale/Shop/Shop Session")]
-    public sealed class ShopSession : ScriptableObject
+    [CreateAssetMenu(fileName = "ShopSession", menuName = "Weather For Sale/Shop/Shop Session")] // ให้สร้าง asset นี้จากเมนูได้
+    public sealed class ShopSession : ScriptableObject // ข้อมูลรอบการเล่นที่ส่งต่อระหว่าง scene
     {
-        [NonSerialized] private int customerIndex;
-        [NonSerialized] private string chosenMapId;
-        [NonSerialized] private bool returnedWithBottle;
+        [NonSerialized] private int customerIndex; // ลำดับลูกค้าที่กำลังบริการ
+        [NonSerialized] private string chosenMapId; // แผนที่ที่เลือกไว้
+        [NonSerialized] private bool returnedWithBottle; // กลับมาพร้อมขวดแล้วหรือยัง
 
-        // Run state for the current map trip (story 003): reset on every departure from the shop.
-        [NonSerialized] private int runLevelIndex;
-        [NonSerialized] private float runSeconds;
-        [NonSerialized] private int runDeaths;
-        [NonSerialized] private bool runShardCollected;
+        [NonSerialized] private int runLevelIndex; // ด่านที่กำลังเล่นในรอบนี้ (รีเซ็ตทุกครั้งที่ออกจากร้าน)
+        [NonSerialized] private float runSeconds; // เวลาที่ใช้ไปในรอบนี้
+        [NonSerialized] private int runDeaths; // จำนวนครั้งที่ตายในรอบนี้
+        [NonSerialized] private bool runShardCollected; // เก็บเศษคริสตัลสีม่วงแล้วหรือยัง
 
-        /// <summary>Obby level of the current run being played (1 or 2); 0 outside the obby levels.</summary>
-        public int RunLevelIndex => runLevelIndex;
+        /// <summary>ด่าน obby ที่กำลังเล่น (1 หรือ 2) เป็น 0 เมื่ออยู่นอกด่าน</summary>
+        public int RunLevelIndex => runLevelIndex; // อ่านด่านปัจจุบัน
 
-        /// <summary>Seconds used so far in this run (passed obby levels plus the suction minigame).</summary>
-        public float RunSeconds => runSeconds;
+        /// <summary>วินาทีที่ใช้ไปในรอบนี้ (ด่านที่ผ่านแล้วรวมมินิเกมดูด)</summary>
+        public float RunSeconds => runSeconds; // อ่านเวลารวม
 
-        /// <summary>Falls/deaths in this run, across every attempt of every level.</summary>
-        public int RunDeaths => runDeaths;
+        /// <summary>จำนวนครั้งที่ตกหรือตายในรอบนี้ทุกด่าน</summary>
+        public int RunDeaths => runDeaths; // อ่านจำนวนการตาย
 
-        /// <summary>True once this run's purple Shard was picked up. Placed in story 004.</summary>
-        public bool RunShardCollected => runShardCollected;
+        /// <summary>true เมื่อเก็บเศษคริสตัลของรอบนี้แล้ว (story 004)</summary>
+        public bool RunShardCollected => runShardCollected; // อ่านว่าเก็บเศษแล้วไหม
 
-        /// <summary>True while a map has been chosen and the bottle is not yet delivered.</summary>
-        public bool HasActiveRun => !string.IsNullOrEmpty(chosenMapId);
+        /// <summary>true เมื่อเลือกแผนที่แล้วแต่ยังไม่ได้ส่งขวด</summary>
+        public bool HasActiveRun => !string.IsNullOrEmpty(chosenMapId); // มีรอบที่กำลังเล่นอยู่ไหม
 
-        /// <summary>Index into the CustomerRoster of the customer currently being served.</summary>
-        public int CustomerIndex => customerIndex;
+        /// <summary>ลำดับใน CustomerRoster ของลูกค้าที่กำลังบริการ</summary>
+        public int CustomerIndex => customerIndex; // อ่านลำดับลูกค้า
 
-        /// <summary>Id of the map chosen for the current customer, or null before a choice.</summary>
-        public string ChosenMapId => chosenMapId;
+        /// <summary>id ของแผนที่ที่เลือกให้ลูกค้าคนนี้ หรือ null ถ้ายังไม่เลือก</summary>
+        public string ChosenMapId => chosenMapId; // อ่านแผนที่ที่เลือก
 
-        /// <summary>True after the player came back from a map with a filled bottle.</summary>
-        public bool ReturnedWithBottle => returnedWithBottle;
+        /// <summary>true หลังกลับจากแผนที่พร้อมขวดที่เต็ม</summary>
+        public bool ReturnedWithBottle => returnedWithBottle; // อ่านว่ากลับมาพร้อมขวดไหม
 
-        private void OnEnable()
+        private void OnEnable() // ตอน asset ถูกโหลด
         {
-            // Keep the instance (and its non-serialized state) alive while scenes that do not
-            // reference it are loaded, e.g. the obby level.
-            hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            ResetSession();
+            hideFlags |= HideFlags.DontUnloadUnusedAsset; // กันไม่ให้ถูก unload ตอนเข้า scene ที่ไม่อ้างถึง เช่นด่าน obby
+            ResetSession(); // เริ่มต้นค่าใหม่
 #if UNITY_EDITOR
-            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
-            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged; // กันผูกซ้ำ
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged; // ฟังการเข้า Play Mode
 #endif
         }
 
-        private void OnDisable()
+        private void OnDisable() // ตอน asset ถูกปิด
         {
 #if UNITY_EDITOR
-            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged; // เลิกฟังการเข้า Play Mode
 #endif
         }
 
 #if UNITY_EDITOR
-        private void OnPlayModeStateChanged(PlayModeStateChange change)
+        private void OnPlayModeStateChanged(PlayModeStateChange change) // รองรับการเข้า Play Mode แบบไม่ reload domain
         {
-            // Covers "Enter Play Mode without domain reload", where OnEnable is not called again.
-            if (change == PlayModeStateChange.ExitingEditMode) ResetSession();
+            if (change == PlayModeStateChange.ExitingEditMode) ResetSession(); // กำลังจะเริ่มเล่น รีเซ็ตค่า
         }
 #endif
 
-        /// <summary>Back to the start of the day: first customer, no map, no bottle.</summary>
-        public void ResetSession()
+        /// <summary>กลับไปเริ่มวัน: ลูกค้าคนแรก ไม่มีแผนที่ ไม่มีขวด</summary>
+        public void ResetSession() // รีเซ็ตทั้งวัน
         {
-            customerIndex = 0;
-            chosenMapId = null;
-            returnedWithBottle = false;
-            ResetRun();
+            customerIndex = 0; // ลูกค้าคนแรก
+            chosenMapId = null; // ยังไม่เลือกแผนที่
+            returnedWithBottle = false; // ยังไม่มีขวด
+            ResetRun(); // ล้างข้อมูลรอบ
         }
 
-        /// <summary>Records the right map choice just before the map scene loads. Starts a fresh run.</summary>
-        public void RecordDeparture(int customer, string mapId)
+        /// <summary>บันทึกแผนที่ที่ถูกต้องก่อนโหลด scene แผนที่ และเริ่มรอบใหม่</summary>
+        public void RecordDeparture(int customer, string mapId) // บันทึกการออกเดินทาง
         {
-            customerIndex = Mathf.Max(0, customer);
-            chosenMapId = mapId;
-            returnedWithBottle = false;
-            ResetRun();
+            customerIndex = Mathf.Max(0, customer); // ลำดับลูกค้า ไม่ติดลบ
+            chosenMapId = mapId; // แผนที่ที่ไป
+            returnedWithBottle = false; // ยังไม่มีขวด
+            ResetRun(); // เริ่มรอบใหม่
         }
 
-        /// <summary>Marks which obby level (1-based) of the run is being played; 0 = not in a level.</summary>
-        public void SetRunLevel(int levelIndex)
+        /// <summary>บอกว่ากำลังเล่นด่าน obby ที่เท่าไร (เริ่มที่ 1) 0 = ไม่ได้อยู่ในด่าน</summary>
+        public void SetRunLevel(int levelIndex) => runLevelIndex = Mathf.Max(0, levelIndex); // ตั้งด่านปัจจุบัน ไม่ติดลบ
+
+        /// <summary>เพิ่มวินาทีที่ใช้เข้ายอดรวม (ค่าติดลบไม่นับ)</summary>
+        public void AddRunSeconds(float seconds) { if (seconds > 0f) runSeconds += seconds; } // บวกเวลาเฉพาะค่าบวก
+
+        /// <summary>เพิ่มจำนวนการตายเข้ายอดรวม (ค่าติดลบไม่นับ)</summary>
+        public void AddRunDeaths(int deaths) { if (deaths > 0) runDeaths += deaths; } // บวกการตายเฉพาะค่าบวก
+
+        /// <summary>บันทึกว่าเก็บเศษคริสตัลของรอบนี้แล้ว (GameLoopController เรียก)</summary>
+        public void MarkShardCollected() => runShardCollected = true; // จำว่าเก็บเศษแล้ว
+
+        private void ResetRun() // ล้างข้อมูลของรอบ
         {
-            runLevelIndex = Mathf.Max(0, levelIndex);
+            runLevelIndex = 0; // ยังไม่อยู่ในด่าน
+            runSeconds = 0f; // เวลาเป็นศูนย์
+            runDeaths = 0; // ยังไม่ตาย
+            runShardCollected = false; // ยังไม่เก็บเศษ
         }
 
-        /// <summary>Adds used seconds to the run total (negative values are ignored).</summary>
-        public void AddRunSeconds(float seconds)
-        {
-            if (seconds > 0f) runSeconds += seconds;
-        }
+        /// <summary>เรียกเมื่อผู้เล่นจบแผนที่พร้อมขวดที่เต็ม ก่อนโหลด scene ร้าน แล้วร้านจะวางขวดบนเคาน์เตอร์</summary>
+        public void ReturnWithBottle() => returnedWithBottle = true; // จำว่ากลับมาพร้อมขวด
 
-        /// <summary>Adds falls/deaths to the run total (negative values are ignored).</summary>
-        public void AddRunDeaths(int deaths)
+        /// <summary>ส่งขวดแล้ว: ไปลูกค้าคนถัดไป</summary>
+        public void CompleteDelivery() // จบการส่งขวด
         {
-            if (deaths > 0) runDeaths += deaths;
-        }
-
-        /// <summary>Records that this run's Shard was collected (GameLoopController calls this).</summary>
-        public void MarkShardCollected()
-        {
-            runShardCollected = true;
-        }
-
-        private void ResetRun()
-        {
-            runLevelIndex = 0;
-            runSeconds = 0f;
-            runDeaths = 0;
-            runShardCollected = false;
-        }
-
-        /// <summary>
-        /// Call when the player finishes a map with a filled bottle, before loading the Shop scene
-        /// (story 003 wires this). The Shop then puts the bottle on the counter.
-        /// </summary>
-        public void ReturnWithBottle()
-        {
-            returnedWithBottle = true;
-        }
-
-        /// <summary>The bottle was handed over: move on to the next customer.</summary>
-        public void CompleteDelivery()
-        {
-            returnedWithBottle = false;
-            chosenMapId = null;
-            customerIndex++;
+            returnedWithBottle = false; // ไม่มีขวดค้างแล้ว
+            chosenMapId = null; // ล้างแผนที่ที่เลือก
+            customerIndex++; // ไปลูกค้าคนต่อไป
         }
     }
 }

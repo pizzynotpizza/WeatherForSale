@@ -1,195 +1,184 @@
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
-using WeatherForSale.Obby;
-using WeatherForSale.Suction;
+using UnityEngine; // API หลักของ Unity
+using UnityEngine.EventSystems; // ใช้ EventTrigger รับการแตะ
+using UnityEngine.InputSystem; // ใช้คีย์บอร์ดและจอสัมผัส
+using UnityEngine.UI; // ใช้ Image และ Text
+using WeatherForSale.Obby; // ใช้ PlayerController
+using WeatherForSale.Suction; // ใช้ระบบเกจดูดของแมพ
 
-namespace WeatherForSale.Boss
+namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
 {
     /// <summary>
-    /// The suction of the boss fight: the purple bottle draws the tired boss while the player mashes the shown
-    /// key (PC) or taps the button (touch). Uses the same <see cref="SuctionGauge"/> as the map suction.
-    /// Sam is frozen in the pulling pose while collecting (the boss is tired and does not attack), and the
-    /// gauge drains, so the player has <see cref="BossConfig.suctionSeconds"/> to fill it.
-    /// Implements: story-008 criterion 6 (suction with the gauge system from story 003).
+    /// การดูดในฉากบอส: ขวดม่วงดูดบอสที่เหนื่อยขณะผู้เล่นกดปุ่มที่โชว์รัวๆ (PC) หรือแตะปุ่ม (จอสัมผัส).
+    /// ใช้ <see cref="SuctionGauge"/> เดียวกับการดูดในแมพ. Sam ค้างท่าดูด และเกจลดลงเรื่อยๆ
+    /// ผู้เล่นจึงมีเวลา <see cref="BossConfig.suctionSeconds"/> ให้เต็ม. Implements: story-008 criterion 6.
     /// </summary>
-    public sealed class BossSuction : MonoBehaviour
+    public sealed class BossSuction : MonoBehaviour // ระบบดูดบอส
     {
-        [SerializeField] private BossConfig config;
-        [SerializeField, Tooltip("The map suction settings: its keys, gauge size, speed, steps and decay are used here too, so the boss suction plays like the normal one.")] private SuctionConfig suctionConfig;
-        [SerializeField, Tooltip("Root of the suction HUD; shown only while collecting.")] private GameObject root;
-        [SerializeField, Tooltip("Fill bar (Image type Filled, horizontal); follows the gauge 0..1.")] private Image gaugeFill;
-        [SerializeField] private Text titleText;
-        [SerializeField, Tooltip("PC: key cap and the \"Press F!\" text.")] private GameObject keyPromptRoot;
-        [SerializeField] private Text keyCapText;
-        [SerializeField] private Text promptText;
-        [SerializeField, Tooltip("Touch: the button to tap.")] private RectTransform tapButton;
-        [SerializeField] private Text tapLabel;
+        [SerializeField] private BossConfig config; // ค่าตั้งของการสู้บอส
+        [SerializeField, Tooltip("The map suction settings: its keys, gauge size, speed, steps and decay are used here too, so the boss suction plays like the normal one.")] private SuctionConfig suctionConfig; // ค่าตั้งการดูดของแมพ
+        [SerializeField, Tooltip("Root of the suction HUD; shown only while collecting.")] private GameObject root; // HUD การดูดทั้งหมด
+        [SerializeField, Tooltip("Fill bar (Image type Filled, horizontal); follows the gauge 0..1.")] private Image gaugeFill; // แถบเกจ
+        [SerializeField] private Text titleText; // หัวข้อ HUD
+        [SerializeField, Tooltip("PC: key cap and the \"Press F!\" text.")] private GameObject keyPromptRoot; // กลุ่มบอกปุ่มบน PC
+        [SerializeField] private Text keyCapText; // ตัวอักษรบนปุ่ม
+        [SerializeField] private Text promptText; // ข้อความบอกให้กด
+        [SerializeField, Tooltip("Touch: the button to tap.")] private RectTransform tapButton; // ปุ่มแตะบนมือถือ
+        [SerializeField] private Text tapLabel; // ข้อความบนปุ่มแตะ
 
-        [Header("Sam's pose")]
-        [SerializeField, Tooltip("The suction stage that poses Sam with the bottle (same pose as the map suction).")] private SuctionStage pose;
-        [SerializeField] private PlayerController player;
-        [SerializeField, Tooltip("What is drawn into the bottle (the boss).")] private Transform target;
+        [Header("Sam's pose")] // หัวข้อใน Inspector: ท่าของ Sam
+        [SerializeField, Tooltip("The suction stage that poses Sam with the bottle (same pose as the map suction).")] private SuctionStage pose; // ตัวจัดท่าถือขวด
+        [SerializeField] private PlayerController player; // ตัวผู้เล่น
+        [SerializeField, Tooltip("What is drawn into the bottle (the boss).")] private Transform target; // สิ่งที่ถูกดูด (บอส)
 
-        private SuctionGauge gauge;
-        private float sinceChange;
-        private bool boostPending;
-        private bool boosted;
-        private Key currentKey = Key.None;
-        private bool touchMode;
+        private SuctionGauge gauge; // เกจของรอบนี้
+        private float sinceChange; // เวลาตั้งแต่เปลี่ยนปุ่มล่าสุด
+        private bool boostPending; // รอบถัดไปจะบูสต์
+        private bool boosted; // รอบนี้บูสต์อยู่
+        private Key currentKey = Key.None; // ปุ่มที่ต้องกดตอนนี้
+        private bool touchMode; // เล่นด้วยจอสัมผัสหรือไม่
 
-        /// <summary>True when the running (or next) suction was boosted by a Storm Crystal.</summary>
-        public bool Boosted => boosted;
+        /// <summary>True เมื่อการดูดรอบนี้ (หรือรอบหน้า) ได้บูสต์จากคริสตัล.</summary>
+        public bool Boosted => boosted; // อ่านสถานะบูสต์
 
-        /// <summary>Seconds the player has for the current suction (longer when boosted).</summary>
-        public float WindowSeconds => config.suctionSeconds + (boosted ? config.boostExtraSeconds : 0f);
+        /// <summary>เวลาที่ผู้เล่นมีในการดูดรอบนี้ (นานขึ้นเมื่อบูสต์).</summary>
+        public float WindowSeconds => config.suctionSeconds + (boosted ? config.boostExtraSeconds : 0f); // เวลาดูดรวมโบนัส
 
-        /// <summary>Marks the next suction as boosted (the Storm Crystal was picked up).</summary>
-        public void Boost()
+        /// <summary>ตั้งให้การดูดครั้งหน้าบูสต์ (เก็บคริสตัลแล้ว).</summary>
+        public void Boost() => boostPending = true; // จองบูสต์ไว้รอบหน้า
+
+        /// <summary>True ขณะที่ผู้เล่นเติมเกจได้.</summary>
+        public bool IsActive { get; private set; } // กำลังดูดอยู่หรือไม่
+
+        /// <summary>ปุ่มที่โชว์บน PC (Key.None ในโหมดสัมผัสหรือก่อน Begin ครั้งแรก).</summary>
+        public Key CurrentKey => currentKey; // อ่านปุ่มปัจจุบัน
+
+        /// <summary>True เมื่อเกจเต็ม.</summary>
+        public bool IsFull => gauge != null && gauge.IsFull; // เกจเต็มแล้วหรือยัง
+
+        /// <summary>ค่าเกจ 0..1 (0 ก่อน <see cref="Begin"/> ครั้งแรก).</summary>
+        public float Fill => gauge != null ? gauge.Normalized : 0f; // ค่าเกจแบบ 0..1
+
+        private void Awake() // ตั้งปุ่มแตะและซ่อน HUD
         {
-            boostPending = true;
-        }
-
-        /// <summary>True while the player may fill the gauge.</summary>
-        public bool IsActive { get; private set; }
-
-        /// <summary>The key shown on PC (Key.None in touch mode or before the first Begin).</summary>
-        public Key CurrentKey => currentKey;
-
-        /// <summary>True once the gauge is full.</summary>
-        public bool IsFull => gauge != null && gauge.IsFull;
-
-        /// <summary>Gauge value 0..1 (0 before the first <see cref="Begin"/>).</summary>
-        public float Fill => gauge != null ? gauge.Normalized : 0f;
-
-        private void Awake()
-        {
-            if (tapButton != null)
+            if (tapButton != null) // มีปุ่มแตะ
             {
-                // Pointer-down, not click, so fast taps count on press.
-                EventTrigger trigger = tapButton.GetComponent<EventTrigger>();
-                if (trigger == null) trigger = tapButton.gameObject.AddComponent<EventTrigger>();
-                var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
-                entry.callback.AddListener(OnTapPointerDown);
-                trigger.triggers.Add(entry);
+                EventTrigger trigger = tapButton.GetComponent<EventTrigger>(); // ใช้ตอนกดลง ไม่ใช่คลิก เพื่อให้แตะรัวนับได้
+                if (trigger == null) trigger = tapButton.gameObject.AddComponent<EventTrigger>(); // ไม่มีก็เพิ่มใหม่
+                var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown }; // เหตุการณ์กดลง
+                entry.callback.AddListener(OnTapPointerDown); // ผูกฟังก์ชันตอนแตะ
+                trigger.triggers.Add(entry); // ลงทะเบียนเหตุการณ์
             }
-            if (root != null) root.SetActive(false);
+            if (root != null) root.SetActive(false); // ซ่อน HUD ตอนเริ่ม
         }
 
-        /// <summary>Starts a fresh, empty gauge and shows the prompt.</summary>
-        public void Begin()
+        /// <summary>เริ่มเกจว่างใหม่และโชว์ข้อความบอกปุ่ม.</summary>
+        public void Begin() // เริ่มการดูดรอบใหม่
         {
-            boosted = boostPending;
-            boostPending = false;
-            gauge = new SuctionGauge(suctionConfig.gaugeMax, suctionConfig.stepSize, boosted ? 0f : suctionConfig.decayPerSecond * config.suctionDecayMultiplier);
-            sinceChange = 0f;
-            gauge.StepReached += OnStepReached;
-            IsActive = true;
-            touchMode = Touchscreen.current != null;
-            if (root != null) root.SetActive(true);
-            if (titleText != null) titleText.text = boosted ? config.boostedTitle : config.collectingTitle;
-            if (tapLabel != null) tapLabel.text = config.tapLabel;
-            if (keyPromptRoot != null) keyPromptRoot.SetActive(!touchMode);
-            if (tapButton != null) tapButton.gameObject.SetActive(touchMode);
-            if (!touchMode) DrawKey();
-            Refresh();
+            boosted = boostPending; // ใช้บูสต์ที่จองไว้
+            boostPending = false; // ล้างการจอง
+            gauge = new SuctionGauge(suctionConfig.gaugeMax, suctionConfig.stepSize, boosted ? 0f : suctionConfig.decayPerSecond * config.suctionDecayMultiplier); // สร้างเกจ (บูสต์ไม่ลด)
+            sinceChange = 0f; // รีเซ็ตตัวจับเวลาเปลี่ยนปุ่ม
+            gauge.StepReached += OnStepReached; // ฟังเมื่อถึงขั้นของเกจ
+            IsActive = true; // เปิดรับการกด
+            touchMode = Touchscreen.current != null; // มีจอสัมผัสใช้โหมดแตะ
+            if (root != null) root.SetActive(true); // โชว์ HUD
+            if (titleText != null) titleText.text = boosted ? config.boostedTitle : config.collectingTitle; // ตั้งหัวข้อ
+            if (tapLabel != null) tapLabel.text = config.tapLabel; // ตั้งข้อความปุ่มแตะ
+            if (keyPromptRoot != null) keyPromptRoot.SetActive(!touchMode); // โชว์ปุ่มคีย์บอร์ดบน PC
+            if (tapButton != null) tapButton.gameObject.SetActive(touchMode); // โชว์ปุ่มแตะบนมือถือ
+            if (!touchMode) DrawKey(); // สุ่มปุ่มแรก
+            Refresh(); // อัปเดตแถบเกจ
 
-            // Sam stands still, faces the boss and pulls with the bottle (the map suction pose).
-            if (player != null)
+            if (player != null) // Sam ยืนนิ่งหันหาบอสและดึงด้วยขวด
             {
-                player.SetVirtualMove(Vector2.zero);
-                player.ControlEnabled = false;
+                player.SetVirtualMove(Vector2.zero); // หยุดการเดิน
+                player.ControlEnabled = false; // ปิดการควบคุม
             }
-            if (pose != null && target != null) pose.BeginFacing(target, config.suctionStreakColor, config.suctionStreakRadius, config.bottleColour);
+            if (pose != null && target != null) pose.BeginFacing(target, config.suctionStreakColor, config.suctionStreakRadius, config.bottleColour); // เริ่มท่าดูดหันหาบอส
         }
 
-        /// <summary>Where the held bottle's mouth is: the boss is drawn in there.</summary>
-        public Vector3 BottleMouth => pose != null && pose.IsRunning ? pose.BottleMouth : transform.position;
+        /// <summary>ตำแหน่งปากขวดที่ถือ: บอสถูกดูดเข้าตรงนี้.</summary>
+        public Vector3 BottleMouth => pose != null && pose.IsRunning ? pose.BottleMouth : transform.position; // จุดปากขวด
 
         /// <summary>
-        /// Hides the prompt and stops reading input. With <paramref name="keepPose"/> Sam stays in the pulling pose, bottle in
-        /// hand (the final blow: the boss is drawn into the bottle); call <see cref="ReleasePose"/> afterwards.
+        /// ซ่อน HUD และหยุดรับ input. ถ้า <paramref name="keepPose"/> Sam ค้างท่าดูดถือขวด (ดูดครั้งสุดท้าย);
+        /// เรียก <see cref="ReleasePose"/> ทีหลัง.
         /// </summary>
-        public void End(bool keepPose = false)
+        public void End(bool keepPose = false) // จบการดูด
         {
-            IsActive = false;
-            if (gauge != null) gauge.StepReached -= OnStepReached;
-            if (root != null) root.SetActive(false);
-            if (keepPose) return;
-            ReleasePose();
+            IsActive = false; // ปิดรับการกด
+            if (gauge != null) gauge.StepReached -= OnStepReached; // เลิกฟังเกจ
+            if (root != null) root.SetActive(false); // ซ่อน HUD
+            if (!keepPose) ReleasePose(); // คืนท่าปกติถ้าไม่ต้องค้าง
         }
 
-        /// <summary>Puts the bottle away and gives Sam back to the player.</summary>
-        public void ReleasePose()
+        /// <summary>เก็บขวดและคืนการควบคุม Sam ให้ผู้เล่น.</summary>
+        public void ReleasePose() // ปล่อยท่าดูด
         {
-            if (pose != null) pose.End();
-            if (player != null) player.ControlEnabled = true;
+            if (pose != null) pose.End(); // จบท่าถือขวด
+            if (player != null) player.ControlEnabled = true; // คืนการควบคุม
         }
 
-        private void Update()
+        private void Update() // ทำงานทุกเฟรม
         {
-            if (!IsActive || gauge == null) return;
+            if (!IsActive || gauge == null) return; // ไม่ได้ดูด ข้าม
 
-            if (!touchMode && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
+            if (!touchMode && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame) // แตะจอครั้งแรก สลับเป็นโหมดแตะ
             {
-                touchMode = true;
-                if (keyPromptRoot != null) keyPromptRoot.SetActive(false);
-                if (tapButton != null) tapButton.gameObject.SetActive(true);
+                touchMode = true; // เปลี่ยนเป็นโหมดแตะ
+                if (keyPromptRoot != null) keyPromptRoot.SetActive(false); // ซ่อนปุ่มคีย์บอร์ด
+                if (tapButton != null) tapButton.gameObject.SetActive(true); // โชว์ปุ่มแตะ
             }
 
-            Keyboard keyboard = Keyboard.current;
-            if (!touchMode && keyboard != null && currentKey != Key.None && keyboard[currentKey].wasPressedThisFrame)
+            Keyboard keyboard = Keyboard.current; // คีย์บอร์ดปัจจุบัน
+            if (!touchMode && keyboard != null && currentKey != Key.None && keyboard[currentKey].wasPressedThisFrame) Pull(); // กดถูกปุ่ม เติมเกจ
+            gauge.Tick(Time.deltaTime); // ให้เกจลดตามเวลา
+            sinceChange += Time.deltaTime; // นับเวลาตั้งแต่เปลี่ยนปุ่ม
+            if (!touchMode && suctionConfig.changeEverySeconds > 0f && sinceChange >= suctionConfig.changeEverySeconds) DrawKey(); // ถึงเวลาเปลี่ยนปุ่ม
+            Refresh(); // อัปเดตแถบเกจ
+        }
+
+        private void OnTapPointerDown(BaseEventData _) // เมื่อแตะปุ่มบนจอ
+        {
+            if (!IsActive || !touchMode || gauge == null) return; // ไม่ได้อยู่โหมดแตะ ข้าม
+            Pull(); // เติมเกจ
+            Refresh(); // อัปเดตแถบเกจทันที
+        }
+
+        private void Pull() // เติมเกจหนึ่งครั้งและให้ Sam กระตุกขวด
+        {
+            gauge.Add(suctionConfig.amountPerPress * config.suctionGainMultiplier * (boosted ? config.boostGainMultiplier : 1f)); // เพิ่มค่าเกจ (บูสต์เพิ่มมากขึ้น)
+            if (pose != null) pose.NotifyPull(); // เล่นท่าดึง
+        }
+
+        private void OnStepReached(int step) // เมื่อเกจถึงขั้นใหม่
+        {
+            if (!touchMode) DrawKey(); // เปลี่ยนปุ่มบน PC
+        }
+
+        /// <summary>สุ่มปุ่มใหม่จากรายการของแมพ ไม่ซ้ำปุ่มเดิมติดกัน.</summary>
+        private void DrawKey() // สุ่มปุ่มที่ต้องกด
+        {
+            sinceChange = 0f; // รีเซ็ตตัวจับเวลา
+            Key[] keys = suctionConfig.keys; // รายการปุ่มที่ใช้ได้
+            if (keys == null || keys.Length == 0) currentKey = Key.Space; // ไม่มีรายการ ใช้ Space
+            else if (keys.Length == 1) currentKey = keys[0]; // มีปุ่มเดียว ใช้ปุ่มนั้น
+            else // มีหลายปุ่ม สุ่มไม่ซ้ำ
             {
-                gauge.Add(suctionConfig.amountPerPress * config.suctionGainMultiplier * (boosted ? config.boostGainMultiplier : 1f));
-                if (pose != null) pose.NotifyPull();
+                Key next; // ปุ่มที่สุ่มได้
+                int guard = 0; // กันวนไม่จบ
+                do { next = keys[Random.Range(0, keys.Length)]; } while ((next == currentKey || next == Key.None) && ++guard < 16); // สุ่มจนได้ปุ่มใหม่
+                currentKey = next; // ใช้ปุ่มใหม่
             }
-            gauge.Tick(Time.deltaTime);
-            sinceChange += Time.deltaTime;
-            if (!touchMode && suctionConfig.changeEverySeconds > 0f && sinceChange >= suctionConfig.changeEverySeconds) DrawKey();
-            Refresh();
+            if (keyCapText != null) keyCapText.text = KeyLabel(currentKey); // แสดงชื่อปุ่ม
+            if (promptText != null) promptText.text = string.Format(config.promptFormat, KeyLabel(currentKey)); // แสดงข้อความ "กด X!"
         }
 
-        private void OnTapPointerDown(BaseEventData _)
-        {
-            if (!IsActive || !touchMode || gauge == null) return;
-            gauge.Add(suctionConfig.amountPerPress * config.suctionGainMultiplier * (boosted ? config.boostGainMultiplier : 1f));
-            if (pose != null) pose.NotifyPull();
-            Refresh();
-        }
+        private static string KeyLabel(Key key) => key == Key.Space ? "SPACE" : key.ToString(); // ชื่อปุ่มที่โชว์
 
-        private void OnStepReached(int step)
+        private void Refresh() // อัปเดตแถบเกจ
         {
-            if (!touchMode) DrawKey();
-        }
-
-        /// <summary>A new key from the map suction's list, never the same one twice in a row.</summary>
-        private void DrawKey()
-        {
-            sinceChange = 0f;
-            Key[] keys = suctionConfig.keys;
-            if (keys == null || keys.Length == 0) currentKey = Key.Space;
-            else if (keys.Length == 1) currentKey = keys[0];
-            else
-            {
-                Key next;
-                int guard = 0;
-                do { next = keys[Random.Range(0, keys.Length)]; } while ((next == currentKey || next == Key.None) && ++guard < 16);
-                currentKey = next;
-            }
-            if (keyCapText != null) keyCapText.text = KeyLabel(currentKey);
-            if (promptText != null) promptText.text = string.Format(config.promptFormat, KeyLabel(currentKey));
-        }
-
-        private static string KeyLabel(Key key)
-        {
-            return key == Key.Space ? "SPACE" : key.ToString();
-        }
-
-        private void Refresh()
-        {
-            float f = Fill;
-            if (gaugeFill != null) gaugeFill.fillAmount = Mathf.Clamp01(f);
+            if (gaugeFill != null) gaugeFill.fillAmount = Mathf.Clamp01(Fill); // ตั้งความยาวแถบ
         }
     }
 }

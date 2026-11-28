@@ -1,83 +1,79 @@
-using System;
+using System; // ใช้ Action และ Math
 
-namespace WeatherForSale.Suction
+namespace WeatherForSale.Suction // กลุ่มโค้ดของมินิเกมดูดอากาศ
 {
     /// <summary>
-    /// The "Collecting" gauge of the suction minigame. Plain C# (no Unity dependency) so it can be
-    /// tested without a scene. Value runs 0..<see cref="Max"/>, starts at 0 and is clamped on every
-    /// change. Optional decay pulls it down over time until it is full; once full it stays full.
-    /// Every time the value first reaches a new multiple of <see cref="StepSize"/> below the top,
-    /// <see cref="StepReached"/> fires (the minigame draws a new key / moves the tap button). Decay
-    /// below a step never makes it fire again for the same step.
-    /// Implements: story-003 criteria 2-6 and Implementation Notes ("gauge logic in a plain C# class").
+    /// เกจ "Collecting" ของมินิเกมดูด เป็น C# ล้วนจึงทดสอบได้โดยไม่ต้องมี scene ค่าอยู่ช่วง 0..<see cref="Max"/>
+    /// เริ่มที่ 0 และลดลงเองได้จนกว่าจะเต็ม เต็มแล้วจะค้างไว้ ทุกครั้งที่แตะช่วงใหม่ (ทีละ <see cref="StepSize"/>)
+    /// จะยิง <see cref="StepReached"/> หนึ่งครั้ง ลดลงแล้วขึ้นใหม่จะไม่ยิงซ้ำ (story-003 ข้อ 2-6)
     /// </summary>
-    public sealed class SuctionGauge
+    public sealed class SuctionGauge // เกจการดูดอากาศ
     {
-        /// <summary>Raised with the 1-based step number when a new step is reached (not raised for the full gauge).</summary>
-        public event Action<int> StepReached;
+        /// <summary>ยิงพร้อมเลขช่วง (เริ่มที่ 1) เมื่อถึงช่วงใหม่ (ไม่ยิงตอนเต็ม)</summary>
+        public event Action<int> StepReached; // เหตุการณ์ถึงช่วงใหม่
 
-        /// <summary>Raised once, when the gauge reaches <see cref="Max"/>.</summary>
-        public event Action Filled;
+        /// <summary>ยิงครั้งเดียวเมื่อเกจถึง <see cref="Max"/></summary>
+        public event Action Filled; // เหตุการณ์เกจเต็ม
 
-        /// <summary>Top of the gauge (100 by default).</summary>
-        public float Max { get; }
+        /// <summary>ค่าสูงสุดของเกจ (ปกติ 100)</summary>
+        public float Max { get; } // ค่าเต็มของเกจ
 
-        /// <summary>Gauge units between re-randomise steps; 0 or less disables steps.</summary>
-        public float StepSize { get; }
+        /// <summary>ระยะต่อหนึ่งช่วงที่สุ่มปุ่มใหม่ 0 หรือน้อยกว่าคือไม่มีช่วง</summary>
+        public float StepSize { get; } // ขนาดของแต่ละช่วง
 
-        /// <summary>Gauge units lost per second while not full; 0 disables decay.</summary>
-        public float DecayPerSecond { get; }
+        /// <summary>ค่าที่ลดลงต่อวินาทีตอนยังไม่เต็ม 0 คือไม่ลด</summary>
+        public float DecayPerSecond { get; } // ความเร็วที่เกจลดลง
 
-        /// <summary>Current value, always within 0..<see cref="Max"/>.</summary>
-        public float Value { get; private set; }
+        /// <summary>ค่าปัจจุบัน อยู่ในช่วง 0..<see cref="Max"/> เสมอ</summary>
+        public float Value { get; private set; } // ค่าเกจตอนนี้
 
-        /// <summary>Value as a fraction 0..1.</summary>
-        public float Normalized => Max > 0f ? Value / Max : 1f;
+        /// <summary>ค่าเป็นสัดส่วน 0..1</summary>
+        public float Normalized => Max > 0f ? Value / Max : 1f; // แปลงเป็น 0-1 สำหรับวาดหลอด
 
-        /// <summary>True once the gauge reached <see cref="Max"/>; it no longer changes after that.</summary>
-        public bool IsFull { get; private set; }
+        /// <summary>true เมื่อเกจเต็มแล้ว หลังจากนั้นค่าไม่เปลี่ยนอีก</summary>
+        public bool IsFull { get; private set; } // เกจเต็มหรือยัง
 
-        /// <summary>Highest step reached so far (0 = none).</summary>
-        public int HighestStep { get; private set; }
+        /// <summary>ช่วงสูงสุดที่เคยถึง (0 = ยังไม่ถึง)</summary>
+        public int HighestStep { get; private set; } // ช่วงสูงสุดที่ผ่านมา
 
-        /// <summary>Creates an empty gauge.</summary>
-        /// <param name="max">Top value; values below 1 become 1.</param>
-        /// <param name="stepSize">Units per re-randomise step (e.g. 25 for every 25%); 0 = no steps.</param>
-        /// <param name="decayPerSecond">Units lost per second; 0 = no decay.</param>
-        public SuctionGauge(float max = 100f, float stepSize = 25f, float decayPerSecond = 0f)
+        /// <summary>สร้างเกจเปล่า</summary>
+        /// <param name="max">ค่าเต็ม ถ้าน้อยกว่า 1 จะเป็น 1</param>
+        /// <param name="stepSize">ขนาดช่วงที่สุ่มปุ่มใหม่ (เช่น 25 คือทุก 25%) 0 = ไม่มีช่วง</param>
+        /// <param name="decayPerSecond">ค่าที่ลดต่อวินาที 0 = ไม่ลด</param>
+        public SuctionGauge(float max = 100f, float stepSize = 25f, float decayPerSecond = 0f) // สร้างเกจ
         {
-            Max = Math.Max(1f, max);
-            StepSize = Math.Max(0f, stepSize);
-            DecayPerSecond = Math.Max(0f, decayPerSecond);
+            Max = Math.Max(1f, max); // ค่าเต็มอย่างน้อย 1
+            StepSize = Math.Max(0f, stepSize); // ขนาดช่วงไม่ติดลบ
+            DecayPerSecond = Math.Max(0f, decayPerSecond); // ความเร็วลดไม่ติดลบ
         }
 
-        /// <summary>Adds <paramref name="amount"/> (one correct press/tap). Ignored when not positive or already full.</summary>
-        public void Add(float amount)
+        /// <summary>เพิ่ม <paramref name="amount"/> (กดถูกหนึ่งครั้ง) ไม่ทำอะไรถ้าค่าไม่เป็นบวกหรือเต็มแล้ว</summary>
+        public void Add(float amount) // เพิ่มค่าเกจ
         {
-            if (IsFull || amount <= 0f) return;
-            Value = Math.Min(Max, Value + amount);
+            if (IsFull || amount <= 0f) return; // เต็มแล้วหรือค่าไม่ถูกต้อง
+            Value = Math.Min(Max, Value + amount); // บวกค่าแต่ไม่เกินค่าเต็ม
 
-            if (Value >= Max)
+            if (Value >= Max) // ถึงค่าเต็ม
             {
-                IsFull = true;
-                Filled?.Invoke();
-                return;
+                IsFull = true; // จำว่าเต็มแล้ว
+                Filled?.Invoke(); // แจ้งว่าเกจเต็ม
+                return; // จบ ไม่ต้องเช็คช่วง
             }
 
-            if (StepSize <= 0f) return;
-            int step = (int)Math.Floor(Value / StepSize);
-            while (HighestStep < step)
+            if (StepSize <= 0f) return; // ไม่มีระบบช่วง
+            int step = (int)Math.Floor(Value / StepSize); // ช่วงที่ค่าปัจจุบันอยู่
+            while (HighestStep < step) // ยังมีช่วงใหม่ที่ยังไม่แจ้ง
             {
-                HighestStep++;
-                StepReached?.Invoke(HighestStep);
+                HighestStep++; // ขยับช่วงสูงสุด
+                StepReached?.Invoke(HighestStep); // แจ้งว่าถึงช่วงใหม่
             }
         }
 
-        /// <summary>Applies decay for <paramref name="deltaSeconds"/>. Never goes below 0; does nothing once full.</summary>
-        public void Tick(float deltaSeconds)
+        /// <summary>ลดค่าตามเวลา <paramref name="deltaSeconds"/> ไม่ต่ำกว่า 0 และไม่ทำอะไรเมื่อเต็มแล้ว</summary>
+        public void Tick(float deltaSeconds) // ลดเกจตามเวลา
         {
-            if (IsFull || DecayPerSecond <= 0f || deltaSeconds <= 0f) return;
-            Value = Math.Max(0f, Value - DecayPerSecond * deltaSeconds);
+            if (IsFull || DecayPerSecond <= 0f || deltaSeconds <= 0f) return; // ไม่ต้องลด
+            Value = Math.Max(0f, Value - DecayPerSecond * deltaSeconds); // ลดค่าแต่ไม่ติดลบ
         }
     }
 }

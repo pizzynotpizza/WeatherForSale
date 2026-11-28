@@ -1,123 +1,116 @@
-using System;
-using System.Collections;
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
-using WeatherForSale.Suction;
+using System; // ใช้ Action และ Array
+using System.Collections; // ใช้ IEnumerator สำหรับ coroutine
+using UnityEngine; // ใช้ MonoBehaviour
+using UnityEngine.EventSystems; // ใช้ EventSystem
+using UnityEngine.UI; // ใช้ Text, Image, Button
+using WeatherForSale.Suction; // ใช้ SuctionStrings
 
-namespace WeatherForSale.UI
+namespace WeatherForSale.UI // กลุ่มโค้ด UI
 {
-    /// <summary>Numbers shown on the Complete screen.</summary>
-    public readonly struct StageResult
+    /// <summary>ตัวเลขที่โชว์ในหน้า Complete</summary>
+    public readonly struct StageResult // ผลของด่าน
     {
-        /// <summary>Stars earned, 0-3.</summary>
-        public readonly int Stars;
-        /// <summary>Total run time in seconds.</summary>
-        public readonly float TotalSeconds;
-        /// <summary>True when this run's Shard was collected.</summary>
-        public readonly bool ShardCollected;
+        /// <summary>ดาวที่ได้ 0-3</summary>
+        public readonly int Stars; // จำนวนดาว
+        /// <summary>เวลารวมเป็นวินาที</summary>
+        public readonly float TotalSeconds; // เวลารวม
+        /// <summary>true เมื่อเก็บ Shard ของรอบนี้ได้</summary>
+        public readonly bool ShardCollected; // เก็บ Shard ได้ไหม
 
-        /// <summary>Creates a result; stars are clamped to 0-3.</summary>
-        public StageResult(int stars, float totalSeconds, bool shardCollected)
+        /// <summary>สร้างผล ดาวถูกจำกัดไว้ 0-3</summary>
+        public StageResult(int stars, float totalSeconds, bool shardCollected) // สร้างผลด่าน
         {
-            Stars = Mathf.Clamp(stars, 0, 3);
-            TotalSeconds = Mathf.Max(0f, totalSeconds);
-            ShardCollected = shardCollected;
+            Stars = Mathf.Clamp(stars, 0, 3); // จำกัดดาว 0-3
+            TotalSeconds = Mathf.Max(0f, totalSeconds); // เวลาไม่ติดลบ
+            ShardCollected = shardCollected; // เก็บสถานะ Shard
         }
     }
 
     /// <summary>
-    /// Complete screen after Weather Collected: 0-3 stars, total time (mm:ss), Shard 0/1
-    /// and a Next button. Display only; it raises <see cref="NextRequested"/> and the loop returns
-    /// to the shop.
-    /// Implements: story-003 criterion 7 (design/game-brief.md "Goal &amp; fail state": Complete screen).
+    /// หน้า Complete หลัง Weather Collected: ดาว 0-3 เวลารวม (mm:ss) Shard 0/1 และปุ่ม Next
+    /// แสดงผลอย่างเดียว เรียก <see cref="NextRequested"/> แล้วลูปกลับไปร้าน (story-003 ข้อ 7)
     /// </summary>
-    public sealed class StageCompletePanel : MonoBehaviour
+    public sealed class StageCompletePanel : MonoBehaviour // แผงผ่านด่าน
     {
-        [SerializeField, Tooltip("Screen root; shown and hidden.")] private GameObject root;
-        [SerializeField] private Text titleText;
-        [SerializeField, Tooltip("Three star images, left to right.")] private Image[] starImages = Array.Empty<Image>();
-        [SerializeField] private Color starEarnedColor = Color.white;
-        [SerializeField] private Color starMissingColor = new Color(0.25f, 0.2f, 0.18f, 0.35f);
-        [SerializeField] private Text timeLabelText;
-        [SerializeField] private Text timeValueText;
-        [SerializeField] private Text keyItemLabelText;
-        [SerializeField] private Text keyItemValueText;
-        [SerializeField, Tooltip("Shard icon; dimmed when the Shard was not collected.")] private Image keyItemIcon;
-        [SerializeField] private Button nextButton;
-        [SerializeField] private Text nextLabel;
+        [SerializeField, Tooltip("Screen root; shown and hidden.")] private GameObject root; // ตัวหน้าจอ
+        [SerializeField] private Text titleText; // หัวข้อ
+        [SerializeField, Tooltip("Three star images, left to right.")] private Image[] starImages = Array.Empty<Image>(); // รูปดาวสามดวง
+        [SerializeField] private Color starEarnedColor = Color.white; // สีดาวที่ได้
+        [SerializeField] private Color starMissingColor = new Color(0.25f, 0.2f, 0.18f, 0.35f); // สีดาวที่ไม่ได้
+        [SerializeField] private Text timeLabelText; // ป้ายเวลา
+        [SerializeField] private Text timeValueText; // ค่าเวลา
+        [SerializeField] private Text keyItemLabelText; // ป้าย Shard
+        [SerializeField] private Text keyItemValueText; // ค่า Shard
+        [SerializeField, Tooltip("Shard icon; dimmed when the Shard was not collected.")] private Image keyItemIcon; // ไอคอน Shard
+        [SerializeField] private Button nextButton; // ปุ่ม Next
+        [SerializeField] private Text nextLabel; // ข้อความปุ่ม Next
 
-        private Coroutine unlockRoutine;
+        private Coroutine unlockRoutine; // coroutine ปลดล็อกปุ่ม
 
-        /// <summary>Raised when the player presses Next.</summary>
-        public event Action NextRequested;
+        /// <summary>เรียกเมื่อผู้เล่นกด Next</summary>
+        public event Action NextRequested; // อีเวนต์กด Next
 
-        /// <summary>True while the screen is showing.</summary>
-        public bool IsShowing => root != null && root.activeSelf;
+        /// <summary>true ขณะหน้านี้โชว์อยู่</summary>
+        public bool IsShowing => root != null && root.activeSelf; // หน้านี้โชว์อยู่ไหม
 
-        private void Awake()
+        private void Awake() // ตอนสร้าง
         {
-            if (nextButton != null) nextButton.onClick.AddListener(OnNext);
+            if (nextButton != null) nextButton.onClick.AddListener(OnNext); // ผูกปุ่ม Next
         }
 
-        private void OnDestroy()
+        private void OnDestroy() // ตอนถูกทำลาย
         {
-            if (nextButton != null) nextButton.onClick.RemoveListener(OnNext);
+            if (nextButton != null) nextButton.onClick.RemoveListener(OnNext); // ถอดปุ่ม Next
         }
 
-        /// <summary>
-        /// Shows <paramref name="result"/>. The Next button accepts input after
-        /// <paramref name="inputDelaySeconds"/> (unscaled).
-        /// </summary>
-        public void Show(SuctionStrings strings, StageResult result, float inputDelaySeconds)
+        /// <summary>โชว์ <paramref name="result"/> ปุ่ม Next รับการกดหลัง <paramref name="inputDelaySeconds"/> วินาที (เวลาจริง)</summary>
+        public void Show(SuctionStrings strings, StageResult result, float inputDelaySeconds) // โชว์หน้าผล
         {
-            if (strings != null)
+            if (strings != null) // มีชุดข้อความ
             {
-                if (titleText != null) titleText.text = strings.stageCompleteTitle;
-                if (timeLabelText != null) timeLabelText.text = strings.timeLabel;
-                if (timeValueText != null) timeValueText.text = strings.FormatTime(result.TotalSeconds);
-                if (keyItemLabelText != null) keyItemLabelText.text = strings.keyItemLabel;
-                if (keyItemValueText != null) keyItemValueText.text = string.Format(strings.keyItemValueFormat, result.ShardCollected ? 1 : 0);
-                if (nextLabel != null) nextLabel.text = strings.nextLabel;
+                if (titleText != null) titleText.text = strings.stageCompleteTitle; // ใส่หัวข้อ
+                if (timeLabelText != null) timeLabelText.text = strings.timeLabel; // ใส่ป้ายเวลา
+                if (timeValueText != null) timeValueText.text = strings.FormatTime(result.TotalSeconds); // ใส่ค่าเวลา
+                if (keyItemLabelText != null) keyItemLabelText.text = strings.keyItemLabel; // ใส่ป้าย Shard
+                if (keyItemValueText != null) keyItemValueText.text = string.Format(strings.keyItemValueFormat, result.ShardCollected ? 1 : 0); // ใส่ค่า Shard 0/1
+                if (nextLabel != null) nextLabel.text = strings.nextLabel; // ใส่ข้อความปุ่ม
             }
-            for (int i = 0; i < starImages.Length; i++)
+            for (int i = 0; i < starImages.Length; i++) // ไล่ดาว
+                if (starImages[i] != null) starImages[i].color = i < result.Stars ? starEarnedColor : starMissingColor; // สีดาวตามที่ได้
+            if (keyItemIcon != null) keyItemIcon.color = result.ShardCollected ? starEarnedColor : starMissingColor; // สีไอคอน Shard
+            if (root != null) root.SetActive(true); // โชว์หน้า
+
+            if (unlockRoutine != null) StopCoroutine(unlockRoutine); // หยุดการรอเก่า
+            unlockRoutine = StartCoroutine(UnlockAfter(inputDelaySeconds)); // เริ่มรอปลดล็อกปุ่ม
+        }
+
+        /// <summary>ซ่อนหน้านี้</summary>
+        public void Hide() // ซ่อนหน้า
+        {
+            if (unlockRoutine != null) StopCoroutine(unlockRoutine); // หยุดการรอ
+            unlockRoutine = null; // ลืม coroutine
+            if (root != null) root.SetActive(false); // ซ่อนหน้า
+        }
+
+        private IEnumerator UnlockAfter(float seconds) // รอแล้วปลดล็อกปุ่ม Next
+        {
+            if (nextButton == null) yield break; // ไม่มีปุ่มก็จบ
+            nextButton.interactable = false; // ล็อกปุ่มไว้ก่อน
+            float waited = 0f; // เวลาที่รอแล้ว
+            while (waited < seconds) // ยังไม่ครบเวลา
             {
-                if (starImages[i] != null) starImages[i].color = i < result.Stars ? starEarnedColor : starMissingColor;
+                waited += Time.unscaledDeltaTime; // นับเวลาจริง
+                yield return null; // รอเฟรมถัดไป
             }
-            if (keyItemIcon != null) keyItemIcon.color = result.ShardCollected ? starEarnedColor : starMissingColor;
-            if (root != null) root.SetActive(true);
-
-            if (unlockRoutine != null) StopCoroutine(unlockRoutine);
-            unlockRoutine = StartCoroutine(UnlockAfter(inputDelaySeconds));
+            nextButton.interactable = true; // ปลดล็อกปุ่ม
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(nextButton.gameObject); // เลือกปุ่มให้กดด้วยคีย์บอร์ดได้
+            unlockRoutine = null; // ลืม coroutine
         }
 
-        /// <summary>Hides the screen.</summary>
-        public void Hide()
+        private void OnNext() // เมื่อกด Next
         {
-            if (unlockRoutine != null) StopCoroutine(unlockRoutine);
-            unlockRoutine = null;
-            if (root != null) root.SetActive(false);
-        }
-
-        private IEnumerator UnlockAfter(float seconds)
-        {
-            if (nextButton == null) yield break;
-            nextButton.interactable = false;
-            float waited = 0f;
-            while (waited < seconds)
-            {
-                waited += Time.unscaledDeltaTime;
-                yield return null;
-            }
-            nextButton.interactable = true;
-            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(nextButton.gameObject);
-            unlockRoutine = null;
-        }
-
-        private void OnNext()
-        {
-            if (!IsShowing) return;
-            NextRequested?.Invoke();
+            if (!IsShowing) return; // หน้าไม่โชว์ก็ข้าม
+            NextRequested?.Invoke(); // แจ้งว่าขอไปต่อ
         }
     }
 }

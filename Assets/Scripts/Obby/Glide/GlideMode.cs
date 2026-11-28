@@ -1,265 +1,242 @@
-using System;
-using UnityEngine;
+using System; // ใช้ Action สำหรับ event
+using UnityEngine; // ใช้คลาสของ Unity
 
-namespace WeatherForSale.Obby
+namespace WeatherForSale.Obby // กลุ่มโค้ดของด่าน Obby
 {
     /// <summary>
-    /// The player's glide. Added to the player by the first <see cref="GlideZone"/> they launch into, then
-    /// reused. While gliding the normal walk / jump / gravity of <see cref="PlayerController"/> is suspended
-    /// and this component moves the <see cref="CharacterController"/> itself: automatic forward flight along
-    /// the zone's forward, A / D steers sideways, W (or holding jump: the JUMP button on phones) climbs (never
-    /// above the zone's ceiling), S dives, and a
-    /// gentle constant sink otherwise. Climbing costs forward speed, diving gains it.
-    /// The glide ends when the player touches ground (lands), enters a <see cref="GlideLandingZone"/>,
-    /// bumps a solid side (stalls and drops), or respawns (<see cref="PlayerController.TeleportTo"/>).
-    /// Input comes from <see cref="PlayerController.MoveInput"/> (the same Input System actions and touch stick).
-    /// Implements: story-004, Valley 1 "Canyon glide".
+    /// การร่อนของผู้เล่น. ถูกเพิ่มโดย <see cref="GlideZone"/> แรกที่ผู้เล่นเข้าไป แล้วใช้ซ้ำ. ขณะร่อน การเดิน/กระโดด/
+    /// แรงโน้มถ่วงของ <see cref="PlayerController"/> ถูกพักไว้ และคอมโพเนนต์นี้ขยับ <see cref="CharacterController"/> เอง:
+    /// บินไปหน้าอัตโนมัติ, A/D เลี้ยว, W (หรือกดกระโดดค้าง) ไต่ (ไม่เกินเพดาน), S ดิ่ง, ไม่กดก็ร่วงช้า ๆ.
+    /// จบเมื่อแตะพื้น, เข้า <see cref="GlideLandingZone"/>, ชนด้านข้าง หรือเกิดใหม่ (<see cref="PlayerController.TeleportTo"/>).
+    /// อินพุตมาจาก <see cref="PlayerController.MoveInput"/>. Implements: story-004 Valley 1 "Canyon glide".
     /// </summary>
-    [RequireComponent(typeof(PlayerController))]
-    [RequireComponent(typeof(CharacterController))]
-    public sealed class GlideMode : MonoBehaviour
+    [RequireComponent(typeof(PlayerController))] // ต้องมีตัวควบคุมผู้เล่น
+    [RequireComponent(typeof(CharacterController))] // ต้องมี CharacterController
+    public sealed class GlideMode : MonoBehaviour // โหมดร่อน
     {
-        /// <summary>Glider pitch per metre per second of vertical speed, degrees (clamped by the zone's max pitch).</summary>
-        private const float PitchDegreesPerSpeed = 4f;
+        /// <summary>มุมเชิดของเครื่องร่อนต่อความเร็วแนวตั้ง 1 m/s (องศา, จำกัดด้วยค่าสูงสุดของโซน)</summary>
+        private const float PitchDegreesPerSpeed = 4f; // องศาต่อความเร็วแนวตั้ง
 
-        private PlayerController player;
-        private CharacterController motor;
-        private ThirdPersonCamera followCamera;
-        private GlideZone zone;
-        private Transform glider;
+        private PlayerController player; // ตัวควบคุมผู้เล่น
+        private CharacterController motor; // ตัวขยับตัวละคร
+        private ThirdPersonCamera followCamera; // กล้องที่ตาม
+        private GlideZone zone; // โซนที่เริ่มร่อน (เก็บค่าปรับ)
+        private Transform glider; // โมเดลเครื่องร่อน
 
-        private Vector3 forward = Vector3.forward;
-        private Vector3 right = Vector3.right;
-        private float ceilingY;
-        private float forwardSpeed;
-        private float sideSpeed;
-        private float verticalSpeed;
-        private float updraftSpeed;
-        private float updraftAcceleration;
+        private Vector3 forward = Vector3.forward; // ทิศบินไปข้างหน้า
+        private Vector3 right = Vector3.right; // ทิศขวาของการบิน
+        private float ceilingY; // ความสูงเพดาน
+        private float forwardSpeed; // ความเร็วไปหน้า
+        private float sideSpeed; // ความเร็วด้านข้าง
+        private float verticalSpeed; // ความเร็วแนวตั้ง
+        private float updraftSpeed; // ความเร็วลมยกของเฟรมนี้
+        private float updraftAcceleration; // ความเร่งลมยกของเฟรมนี้
 
-        /// <summary>True while the player is gliding.</summary>
-        public bool IsGliding { get; private set; }
+        /// <summary>true ขณะกำลังร่อน</summary>
+        public bool IsGliding { get; private set; } // กำลังร่อนไหม
 
-        /// <summary>Current glide velocity, world space, metres per second (zero when not gliding).</summary>
-        public Vector3 Velocity => IsGliding ? forward * forwardSpeed + right * sideSpeed + Vector3.up * verticalSpeed : Vector3.zero;
+        /// <summary>ความเร็วร่อนในโลก (ศูนย์เมื่อไม่ได้ร่อน)</summary>
+        public Vector3 Velocity => IsGliding ? forward * forwardSpeed + right * sideSpeed + Vector3.up * verticalSpeed : Vector3.zero; // รวมความเร็วทุกแกน
 
-        /// <summary>The glider model while gliding (its origin is between its two handle poles at grip height, X across to the poles), else null.</summary>
-        public Transform Glider => IsGliding ? glider : null;
+        /// <summary>โมเดลเครื่องร่อนขณะร่อน (จุดกำเนิดอยู่กลางเสาจับ แกน X ไปทางเสา) ไม่งั้น null</summary>
+        public Transform Glider => IsGliding ? glider : null; // ส่งเครื่องร่อนเฉพาะตอนร่อน
 
-        /// <summary>World feet height the current glide cannot climb above.</summary>
-        public float CeilingY => ceilingY;
+        /// <summary>ความสูงเท้าที่ร่อนขึ้นไม่เกิน</summary>
+        public float CeilingY => ceilingY; // เพดานของการร่อนนี้
 
-        /// <summary>Raised when a glide starts.</summary>
-        public event Action GlideStarted;
+        /// <summary>เกิดเมื่อเริ่มร่อน</summary>
+        public event Action GlideStarted; // แจ้งว่าเริ่มร่อน
 
-        /// <summary>Raised when a glide ends; true when it ended by landing (ground or landing zone).</summary>
-        public event Action<bool> GlideEnded;
+        /// <summary>เกิดเมื่อจบการร่อน; true ถ้าจบด้วยการลงจอด</summary>
+        public event Action<bool> GlideEnded; // แจ้งว่าจบการร่อน
 
-        private void Awake()
+        private void Awake() // ตั้งค่าตอนเริ่ม
         {
-            player = GetComponent<PlayerController>();
-            motor = GetComponent<CharacterController>();
+            player = GetComponent<PlayerController>(); // เก็บตัวควบคุม
+            motor = GetComponent<CharacterController>(); // เก็บตัวขยับ
         }
 
-        private void OnEnable()
+        private void OnEnable() // เปิดใช้งาน
         {
-            if (player != null) player.Teleported += OnTeleported;
+            if (player != null) player.Teleported += OnTeleported; // ฟังตอนผู้เล่นถูกย้าย
         }
 
-        private void OnDisable()
+        private void OnDisable() // ปิดใช้งาน
         {
-            if (player != null) player.Teleported -= OnTeleported;
-            End(false);
+            if (player != null) player.Teleported -= OnTeleported; // เลิกฟัง
+            End(false); // หยุดร่อน
+        }
+
+        /// <summary>เริ่มร่อนด้วยค่าของ <paramref name="from"/>. ไม่ทำงานถ้าร่อนอยู่หรือควบคุมไม่ได้. คืน true เมื่อเริ่มได้</summary>
+        public bool Begin(GlideZone from) // เริ่มร่อน
+        {
+            if (IsGliding || from == null || player == null || !player.ControlEnabled) return false; // เริ่มไม่ได้
+
+            zone = from; // จำโซน
+            forward = from.transform.forward; // ทิศของโซน
+            forward.y = 0f; // ตัดแนวตั้งออก
+            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward; // กันทิศเป็นศูนย์
+            forward.Normalize(); // ทำให้ยาว 1
+            right = new Vector3(forward.z, 0f, -forward.x); // ทิศขวาตั้งฉาก
+            ceilingY = from.CeilingY; // ตั้งเพดาน
+
+            Vector3 v = player.Velocity; // ความเร็วผู้เล่นตอนเข้า
+            forwardSpeed = Mathf.Clamp(Vector3.Dot(v, forward), from.EntryForwardSpeed, Mathf.Max(from.EntryForwardSpeed, from.DiveForwardSpeed)); // ความเร็วไปหน้าเริ่มต้น
+            sideSpeed = Mathf.Clamp(Vector3.Dot(v, right), -from.SteerSpeed, from.SteerSpeed); // ความเร็วข้างเริ่มต้น
+            verticalSpeed = Mathf.Clamp(v.y, -from.DiveSpeed, from.MaxEntryClimbSpeed); // ความเร็วแนวตั้งเริ่มต้น
+            ClearUpdraft(); // ล้างลมยก
+
+            player.SuspendMovement(); // พักการเดินปกติ
+            IsGliding = true; // เริ่มร่อน
+            AttachGlider(from.GliderVisual, from.GliderOffset); // แสดงเครื่องร่อน
+
+            if (followCamera == null && Camera.main != null) Camera.main.TryGetComponent(out followCamera); // หากล้องหลัก
+            if (followCamera != null) // มีกล้องก็ให้ตามอัตโนมัติ
+            {
+                float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg; // มุมของทิศบิน
+                followCamera.BeginAutoFollow(yaw, from.CameraPitch, from.CameraDistance, from.CameraSharpness); // เริ่มให้กล้องตาม
+            }
+
+            GlideStarted?.Invoke(); // แจ้งว่าเริ่มร่อน
+            return true; // เริ่มสำเร็จ
         }
 
         /// <summary>
-        /// Starts a glide with the tuning of <paramref name="from"/>. Ignored while already gliding or while
-        /// player control is off. Returns true when a glide started.
+        /// จบการร่อนและคืนการควบคุมให้ <see cref="PlayerController"/>. ลงจอดจะเก็บความเร็วแนวราบบางส่วน
+        /// (<see cref="GlideZone.LandingSpeedKeep"/>); ชนจะตกตรงลง. ไม่ได้ร่อนก็ไม่ทำอะไร.
         /// </summary>
-        public bool Begin(GlideZone from)
+        public void End(bool landed) // จบการร่อน
         {
-            if (IsGliding || from == null || player == null || !player.ControlEnabled) return false;
+            if (!IsGliding) return; // ไม่ได้ร่อนก็ข้าม
+            IsGliding = false; // หยุดร่อน
 
-            zone = from;
-            forward = from.transform.forward;
-            forward.y = 0f;
-            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
-            forward.Normalize();
-            right = new Vector3(forward.z, 0f, -forward.x);
-            ceilingY = from.CeilingY;
+            Vector3 horizontal = forward * forwardSpeed + right * sideSpeed; // ความเร็วแนวราบ
+            float keep = zone != null ? zone.LandingSpeedKeep : 0.5f; // สัดส่วนที่เก็บ
+            Vector3 handover = (landed ? horizontal * keep : Vector3.zero) + Vector3.up * Mathf.Min(verticalSpeed, 0f); // ความเร็วที่ส่งต่อ
+            if (player != null && player.MovementSuspended) player.ResumeMovement(handover); // คืนการเดิน (หลังเกิดใหม่ถูกคืนไปแล้ว)
 
-            Vector3 v = player.Velocity;
-            forwardSpeed = Mathf.Clamp(Vector3.Dot(v, forward), from.EntryForwardSpeed, Mathf.Max(from.EntryForwardSpeed, from.DiveForwardSpeed));
-            sideSpeed = Mathf.Clamp(Vector3.Dot(v, right), -from.SteerSpeed, from.SteerSpeed);
-            verticalSpeed = Mathf.Clamp(v.y, -from.DiveSpeed, from.MaxEntryClimbSpeed);
-            ClearUpdraft();
-
-            player.SuspendMovement();
-            IsGliding = true;
-            AttachGlider(from.GliderVisual, from.GliderOffset);
-
-            if (followCamera == null)
+            if (glider != null) // มีเครื่องร่อน
             {
-                Camera main = Camera.main;
-                if (main != null) main.TryGetComponent(out followCamera);
+                glider.localRotation = Quaternion.identity; // รีเซ็ตมุม
+                glider.gameObject.SetActive(false); // ซ่อน
             }
-            if (followCamera != null)
-            {
-                float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
-                followCamera.BeginAutoFollow(yaw, from.CameraPitch, from.CameraDistance, from.CameraSharpness);
-            }
+            if (followCamera != null) followCamera.EndAutoFollow(); // กล้องกลับปกติ
 
-            GlideStarted?.Invoke();
-            return true;
+            zone = null; // ลืมโซน
+            forwardSpeed = 0f; // ล้างความเร็วไปหน้า
+            sideSpeed = 0f; // ล้างความเร็วข้าง
+            verticalSpeed = 0f; // ล้างความเร็วแนวตั้ง
+            ClearUpdraft(); // ล้างลมยก
+            GlideEnded?.Invoke(landed); // แจ้งว่าจบการร่อน
         }
 
         /// <summary>
-        /// Ends the glide and hands control back to <see cref="PlayerController"/>. A landing keeps part of the
-        /// horizontal speed (<see cref="GlideZone.LandingSpeedKeep"/>); a stall drops straight down.
-        /// Does nothing when not gliding.
+        /// ยกเครื่องร่อนเฉพาะการอัปเดตครั้งถัดไป (เสาลม): ต้องเรียกทุกเฟรม. ความเร็วแนวตั้งถูกดึงเข้าหา
+        /// <paramref name="upSpeed"/> ด้วย <paramref name="acceleration"/>. เพดานยังชนะเสมอ.
         /// </summary>
-        public void End(bool landed)
+        public void AddUpdraft(float upSpeed, float acceleration) // เพิ่มลมยก
         {
-            if (!IsGliding) return;
-            IsGliding = false;
+            if (!IsGliding) return; // ไม่ได้ร่อนก็ข้าม
+            updraftSpeed = Mathf.Max(updraftSpeed, upSpeed); // ใช้ค่าที่แรงที่สุด
+            updraftAcceleration = Mathf.Max(updraftAcceleration, acceleration); // ใช้ความเร่งที่สูงที่สุด
+        }
 
-            Vector3 horizontal = forward * forwardSpeed + right * sideSpeed;
-            float keep = zone != null ? zone.LandingSpeedKeep : 0.5f;
-            Vector3 handover = (landed ? horizontal * keep : Vector3.zero) + Vector3.up * Mathf.Min(verticalSpeed, 0f);
-            // After a respawn the controller has already taken back control (and cleared all momentum).
-            if (player != null && player.MovementSuspended) player.ResumeMovement(handover);
+        private void ClearUpdraft() // ล้างลมยก
+        {
+            updraftSpeed = 0f; // ไม่มีลมยก
+            updraftAcceleration = 0f; // ไม่มีความเร่งลม
+        }
 
-            if (glider != null)
+        private void OnTeleported() => End(false); // ถูกย้าย (เกิดใหม่) ก็หยุดร่อน
+
+        private void Update() // ทุกเฟรม
+        {
+            if (!IsGliding) return; // ไม่ได้ร่อนก็ข้าม
+            if (zone == null) // โซนหาย
             {
-                glider.localRotation = Quaternion.identity;
-                glider.gameObject.SetActive(false);
-            }
-            if (followCamera != null) followCamera.EndAutoFollow();
-
-            zone = null;
-            forwardSpeed = 0f;
-            sideSpeed = 0f;
-            verticalSpeed = 0f;
-            ClearUpdraft();
-            GlideEnded?.Invoke(landed);
-        }
-
-        /// <summary>
-        /// Lifts the glider for the next update only (an updraft column): call it every frame while it applies.
-        /// The vertical speed is pulled up toward <paramref name="upSpeed"/> at <paramref name="acceleration"/>.
-        /// The ceiling still wins above it.
-        /// </summary>
-        public void AddUpdraft(float upSpeed, float acceleration)
-        {
-            if (!IsGliding) return;
-            updraftSpeed = Mathf.Max(updraftSpeed, upSpeed);
-            updraftAcceleration = Mathf.Max(updraftAcceleration, acceleration);
-        }
-
-        private void ClearUpdraft()
-        {
-            updraftSpeed = 0f;
-            updraftAcceleration = 0f;
-        }
-
-        private void OnTeleported()
-        {
-            End(false);
-        }
-
-        private void Update()
-        {
-            if (!IsGliding) return;
-            if (zone == null)
-            {
-                End(false);
-                return;
+                End(false); // หยุดร่อน
+                return; // จบ
             }
 
-            float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            float dt = Time.deltaTime; // เวลาของเฟรมนี้
+            if (dt <= 0f) return; // เกมหยุดอยู่ก็ข้าม
 
-            // Level over (timer, finish): hold still in the air until the scene changes.
-            if (!player.ControlEnabled)
+            if (!player.ControlEnabled) // ด่านจบ: ลอยนิ่งรอเปลี่ยนฉาก
             {
-                player.ReportSuspendedVelocity(Vector3.zero);
-                ClearUpdraft();
-                return;
+                player.ReportSuspendedVelocity(Vector3.zero); // แจ้งว่าไม่เคลื่อนที่
+                ClearUpdraft(); // ล้างลมยก
+                return; // จบ
             }
 
-            Vector2 input = player.MoveInput;
+            Vector2 input = player.MoveInput; // อินพุตการเคลื่อนที่
 
-            // A / D: sideways.
-            sideSpeed = Mathf.MoveTowards(sideSpeed, input.x * zone.SteerSpeed, zone.SteerAcceleration * dt);
+            sideSpeed = Mathf.MoveTowards(sideSpeed, input.x * zone.SteerSpeed, zone.SteerAcceleration * dt); // A/D เลี้ยวซ้ายขวา
 
-            // W / S: climb or dive around a gentle sink; W fades out near the ceiling, above it the air pushes down.
-            float y = transform.position.y;
-            float climbRoom = Mathf.Clamp01((ceilingY - y) / Mathf.Max(0.01f, zone.CeilingSoftBand));
-            // Holding jump (the on-screen JUMP button on phones) climbs too, at full rate.
-            float lift = player.JumpHeld ? 1f : input.y;
-            float targetVertical = lift >= 0f
-                ? Mathf.Lerp(-zone.SinkSpeed, zone.ClimbSpeed * climbRoom, lift)
-                : Mathf.Lerp(-zone.SinkSpeed, -zone.DiveSpeed, -lift);
-            float verticalAccel = zone.VerticalAcceleration;
-            if (updraftSpeed > 0f)
+            float y = transform.position.y; // ความสูงตอนนี้
+            float climbRoom = Mathf.Clamp01((ceilingY - y) / Mathf.Max(0.01f, zone.CeilingSoftBand)); // ใกล้เพดานแรงไต่ยิ่งน้อย
+            float lift = player.JumpHeld ? 1f : input.y; // กดกระโดดค้างเท่ากับไต่เต็มที่
+            float targetVertical = lift >= 0f // ความเร็วแนวตั้งเป้าหมาย
+                ? Mathf.Lerp(-zone.SinkSpeed, zone.ClimbSpeed * climbRoom, lift) // ไต่ขึ้น
+                : Mathf.Lerp(-zone.SinkSpeed, -zone.DiveSpeed, -lift); // ดิ่งลง
+            float verticalAccel = zone.VerticalAcceleration; // ความเร่งแนวตั้ง
+            if (updraftSpeed > 0f) // อยู่ในเสาลม
             {
-                targetVertical = Mathf.Max(targetVertical, updraftSpeed);
-                verticalAccel = Mathf.Max(verticalAccel, updraftAcceleration);
+                targetVertical = Mathf.Max(targetVertical, updraftSpeed); // ลมดันขึ้น
+                verticalAccel = Mathf.Max(verticalAccel, updraftAcceleration); // ใช้ความเร่งที่แรงกว่า
             }
-            if (y > ceilingY) targetVertical = Mathf.Min(targetVertical, -zone.CeilingPushSpeed);
-            ClearUpdraft();
-            verticalSpeed = Mathf.MoveTowards(verticalSpeed, targetVertical, verticalAccel * dt);
+            if (y > ceilingY) targetVertical = Mathf.Min(targetVertical, -zone.CeilingPushSpeed); // เหนือเพดานถูกกดลง
+            ClearUpdraft(); // ลมยกใช้แค่เฟรมเดียว
+            verticalSpeed = Mathf.MoveTowards(verticalSpeed, targetVertical, verticalAccel * dt); // ปรับความเร็วแนวตั้ง
 
-            // Forward: automatic; climbing trades speed for height, diving gains it.
-            float climbBlend = Mathf.Clamp01(verticalSpeed / Mathf.Max(0.01f, zone.ClimbSpeed));
-            float diveBlend = Mathf.Clamp01((-verticalSpeed - zone.SinkSpeed) / Mathf.Max(0.01f, zone.DiveSpeed - zone.SinkSpeed));
-            float targetForward = zone.CruiseSpeed
-                                  + (zone.ClimbForwardSpeed - zone.CruiseSpeed) * climbBlend
-                                  + (zone.DiveForwardSpeed - zone.CruiseSpeed) * diveBlend;
-            forwardSpeed = Mathf.MoveTowards(forwardSpeed, targetForward, zone.ForwardAcceleration * dt);
+            float climbBlend = Mathf.Clamp01(verticalSpeed / Mathf.Max(0.01f, zone.ClimbSpeed)); // ไต่มากแค่ไหน
+            float diveBlend = Mathf.Clamp01((-verticalSpeed - zone.SinkSpeed) / Mathf.Max(0.01f, zone.DiveSpeed - zone.SinkSpeed)); // ดิ่งมากแค่ไหน
+            float targetForward = zone.CruiseSpeed // ความเร็วไปหน้าเป้าหมาย
+                                  + (zone.ClimbForwardSpeed - zone.CruiseSpeed) * climbBlend // ไต่แล้วช้าลง
+                                  + (zone.DiveForwardSpeed - zone.CruiseSpeed) * diveBlend; // ดิ่งแล้วเร็วขึ้น
+            forwardSpeed = Mathf.MoveTowards(forwardSpeed, targetForward, zone.ForwardAcceleration * dt); // ปรับความเร็วไปหน้า
 
-            Vector3 velocity = forward * forwardSpeed + right * sideSpeed + Vector3.up * verticalSpeed;
-            CollisionFlags flags = motor.Move(velocity * dt);
-            if (!IsGliding) return;
+            Vector3 velocity = forward * forwardSpeed + right * sideSpeed + Vector3.up * verticalSpeed; // ความเร็วรวม
+            CollisionFlags flags = motor.Move(velocity * dt); // ขยับตัวละคร
+            if (!IsGliding) return; // ระหว่างขยับอาจจบการร่อนไปแล้ว
 
-            player.ReportSuspendedVelocity(velocity);
-            Face(velocity, dt);
-            PoseGlider();
+            player.ReportSuspendedVelocity(velocity); // แจ้งความเร็วให้ผู้เล่น
+            Face(velocity, dt); // หันตัวตามทิศบิน
+            PoseGlider(); // เอียงเครื่องร่อน
 
-            if ((flags & CollisionFlags.Below) != 0)
+            if ((flags & CollisionFlags.Below) != 0) // แตะพื้นด้านล่าง
             {
-                End(true); // touched down on solid ground (a landing ledge's top)
-                return;
+                End(true); // ลงจอด
+                return; // จบ
             }
-            if ((flags & CollisionFlags.Sides) != 0) End(false); // bumped a solid face: stall and drop
+            if ((flags & CollisionFlags.Sides) != 0) End(false); // ชนผนังด้านข้าง: ร่วงลง
         }
 
-        private void Face(Vector3 velocity, float dt)
+        private void Face(Vector3 velocity, float dt) // หันตัวผู้เล่นตามทิศบิน
         {
-            var flat = new Vector3(velocity.x, 0f, velocity.z);
-            if (flat.sqrMagnitude < 0.01f) return;
-            Quaternion target = Quaternion.LookRotation(flat, Vector3.up);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, target, zone.TurnSpeedDegrees * dt);
+            var flat = new Vector3(velocity.x, 0f, velocity.z); // ทิศแนวราบ
+            if (flat.sqrMagnitude < 0.01f) return; // ช้ามากก็ไม่หัน
+            Quaternion target = Quaternion.LookRotation(flat, Vector3.up); // มุมที่ต้องการ
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, target, zone.TurnSpeedDegrees * dt); // ค่อย ๆ หัน
         }
 
-        private void PoseGlider()
+        private void PoseGlider() // เอียงและเชิดเครื่องร่อน
         {
-            if (glider == null) return;
-            float steer = zone.SteerSpeed > 0.01f ? sideSpeed / zone.SteerSpeed : 0f;
-            float roll = -steer * zone.MaxBankDegrees;
-            float pitch = Mathf.Clamp(-verticalSpeed * PitchDegreesPerSpeed, -zone.MaxPitchDegrees, zone.MaxPitchDegrees);
-            glider.localRotation = Quaternion.Euler(pitch, 0f, roll);
+            if (glider == null) return; // ไม่มีเครื่องร่อนก็ข้าม
+            float steer = zone.SteerSpeed > 0.01f ? sideSpeed / zone.SteerSpeed : 0f; // สัดส่วนการเลี้ยว
+            float roll = -steer * zone.MaxBankDegrees; // มุมเอียง
+            float pitch = Mathf.Clamp(-verticalSpeed * PitchDegreesPerSpeed, -zone.MaxPitchDegrees, zone.MaxPitchDegrees); // มุมเชิด
+            glider.localRotation = Quaternion.Euler(pitch, 0f, roll); // ตั้งมุมเครื่องร่อน
         }
 
-        private void AttachGlider(Transform visual, Vector3 offset)
+        private void AttachGlider(Transform visual, Vector3 offset) // ติดเครื่องร่อนเข้ากับผู้เล่น
         {
-            if (glider != null && glider != visual) glider.gameObject.SetActive(false);
-            glider = visual;
-            if (glider == null) return;
-            glider.SetParent(transform, false);
-            glider.localPosition = offset;
-            glider.localRotation = Quaternion.identity;
-            glider.gameObject.SetActive(true);
+            if (glider != null && glider != visual) glider.gameObject.SetActive(false); // ซ่อนอันเก่าถ้าเปลี่ยน
+            glider = visual; // ใช้อันใหม่
+            if (glider == null) return; // ไม่มีโมเดลก็จบ
+            glider.SetParent(transform, false); // ให้เป็นลูกของผู้เล่น
+            glider.localPosition = offset; // วางตำแหน่ง
+            glider.localRotation = Quaternion.identity; // รีเซ็ตมุม
+            glider.gameObject.SetActive(true); // แสดง
         }
     }
 }

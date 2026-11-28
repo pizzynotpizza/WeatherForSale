@@ -1,136 +1,126 @@
-using UnityEngine;
+using UnityEngine; // ใช้คลาสของ Unity
 
-namespace WeatherForSale.Obby
+namespace WeatherForSale.Obby // กลุ่มโค้ดของด่าน Obby
 {
-    /// <summary>The flight path a <see cref="Hawk"/> repeats.</summary>
-    public enum HawkPattern
+    /// <summary>เส้นทางบินที่ <see cref="Hawk"/> บินซ้ำ</summary>
+    public enum HawkPattern // รูปแบบการบินของเหยี่ยว
     {
-        /// <summary>An oval across the canyon (x = sin, z = cos), tilted by the Y radius (high on one side, low on the other).</summary>
-        Loop = 0,
-        /// <summary>A figure-8 across the canyon (x = sin, z = sin 2x), bobbing by the Y radius.</summary>
-        FigureEight = 1,
-        /// <summary>A fast swoop across the path (high, low in the middle, high on the far side), then a slow high return arc.</summary>
-        Dive = 2,
-        /// <summary>A back-and-forth line across the canyon with a small wave in Y and Z.</summary>
-        Sweep = 3,
+        /// <summary>วงรีข้ามหุบเขา (x = sin, z = cos) เอียงตามรัศมี Y</summary>
+        Loop = 0, // บินเป็นวง
+        /// <summary>เลข 8 ข้ามหุบเขา (x = sin, z = sin 2x) ขึ้นลงตามรัศมี Y</summary>
+        FigureEight = 1, // บินเลข 8
+        /// <summary>โฉบเร็วข้ามทาง (สูง ต่ำกลาง สูงอีกฝั่ง) แล้วบินโค้งสูงกลับช้า ๆ</summary>
+        Dive = 2, // โฉบลง
+        /// <summary>บินไปมาข้ามหุบเขาพร้อมคลื่นเล็ก ๆ ใน Y และ Z</summary>
+        Sweep = 3, // กวาดไปมา
     }
 
     /// <summary>
-    /// A hawk hazard for the glide: flies a repeating path around its start position (in the parent's
-    /// space) and faces where it is going, flapping its wings (wings held still during a dive's swoop).
-    /// Put a trigger collider and a <see cref="KillVolume"/> on the same object: touching it respawns the
-    /// player. Driven by absolute time, so every run has the same rhythm and it is frame-rate independent.
-    /// Implements: story-004, Valley 1 "Canyon glide" (hawks: patrols, figure-8s, dives, stacked pairs).
+    /// เหยี่ยวอันตรายตอนร่อน: บินเส้นทางซ้ำรอบตำแหน่งเริ่ม (พิกัดของ parent) หันตามทิศบินและกระพือปีก
+    /// (ปีกนิ่งตอนโฉบ). ใส่ trigger collider และ <see cref="KillVolume"/> บนวัตถุเดียวกัน. ใช้เวลาจริงจึง
+    /// จังหวะเหมือนเดิมทุกรอบ. Implements: story-004 Valley 1 "Canyon glide".
     /// </summary>
-    [RequireComponent(typeof(Collider))]
-    [DefaultExecutionOrder(-50)]
-    public sealed class Hawk : MonoBehaviour
+    [RequireComponent(typeof(Collider))] // บังคับให้มี Collider
+    [DefaultExecutionOrder(-50)] // ทำงานก่อนสคริปต์ทั่วไป
+    public sealed class Hawk : MonoBehaviour // เหยี่ยว
     {
-        /// <summary>Seconds ahead sampled to find the facing direction.</summary>
-        private const float LookAheadSeconds = 0.05f;
-        /// <summary>Fastest the hawk turns to face its flight, degrees per second (no snapping round).</summary>
-        private const float TurnDegreesPerSecond = 360f;
+        /// <summary>มองล่วงหน้ากี่วินาทีเพื่อหาทิศที่จะหัน</summary>
+        private const float LookAheadSeconds = 0.05f; // เวลามองล่วงหน้า
+        /// <summary>หันตัวเร็วสุด (องศา/วินาที) ไม่ให้หมุนกระตุก</summary>
+        private const float TurnDegreesPerSecond = 360f; // ความเร็วหันสูงสุด
 
-        [SerializeField, Tooltip("Path shape.")]
-        private HawkPattern pattern = HawkPattern.Loop;
+        [SerializeField, Tooltip("Path shape.")] // รูปเส้นทาง
+        private HawkPattern pattern = HawkPattern.Loop; // รูปแบบการบิน
 
-        [SerializeField, Tooltip("Path half-size in the parent's space, metres: x = across the canyon, y = up, z = along the canyon. For a Dive, y is the swoop depth and z the return arc (negative = back toward the player).")]
-        private Vector3 radii = new Vector3(4f, 1f, 2.5f);
+        [SerializeField, Tooltip("Path half-size in the parent's space, metres: x = across the canyon, y = up, z = along the canyon. For a Dive, y is the swoop depth and z the return arc (negative = back toward the player).")] // ขนาดเส้นทาง
+        private Vector3 radii = new Vector3(4f, 1f, 2.5f); // รัศมีแต่ละแกน
 
-        [SerializeField, Min(0.2f), Tooltip("Seconds for one full path.")]
-        private float periodSeconds = 4f;
+        [SerializeField, Min(0.2f), Tooltip("Seconds for one full path.")] // คาบ
+        private float periodSeconds = 4f; // วินาทีต่อรอบ
 
-        [SerializeField, Tooltip("Time offset of the path, seconds (half a period = the opposite side).")]
-        private float phaseSeconds;
+        [SerializeField, Tooltip("Time offset of the path, seconds (half a period = the opposite side).")] // เลื่อนเฟส
+        private float phaseSeconds; // เลื่อนเวลา
 
-        [SerializeField, Range(0.05f, 0.95f), Tooltip("Dive only: fraction of the period spent on the fast swoop.")]
-        private float diveFraction = 0.45f;
+        [SerializeField, Range(0.05f, 0.95f), Tooltip("Dive only: fraction of the period spent on the fast swoop.")] // สัดส่วนโฉบ
+        private float diveFraction = 0.45f; // ช่วงเวลาที่โฉบ
 
-        [SerializeField, Tooltip("Dive only: extra height of the return arc above the swoop's ends, metres (keep it above the glide ceiling).")]
-        private float returnLift = 6f;
+        [SerializeField, Tooltip("Dive only: extra height of the return arc above the swoop's ends, metres (keep it above the glide ceiling).")] // ความสูงขากลับ
+        private float returnLift = 6f; // บินกลับสูงกว่าเดิมกี่เมตร
 
-        [SerializeField, Tooltip("Left wing pivot (flaps around its local Z). Optional.")]
-        private Transform leftWing;
+        [SerializeField, Tooltip("Left wing pivot (flaps around its local Z). Optional.")] // ปีกซ้าย
+        private Transform leftWing; // จุดหมุนปีกซ้าย
 
-        [SerializeField, Tooltip("Right wing pivot (flaps around its local Z). Optional.")]
-        private Transform rightWing;
+        [SerializeField, Tooltip("Right wing pivot (flaps around its local Z). Optional.")] // ปีกขวา
+        private Transform rightWing; // จุดหมุนปีกขวา
 
-        [SerializeField, Range(0f, 80f), Tooltip("Wing flap angle each way, degrees.")]
-        private float flapDegrees = 28f;
+        [SerializeField, Range(0f, 80f), Tooltip("Wing flap angle each way, degrees.")] // มุมกระพือ
+        private float flapDegrees = 28f; // กระพือกี่องศา
 
-        [SerializeField, Min(0.05f), Tooltip("Seconds per wing beat.")]
-        private float flapPeriodSeconds = 0.5f;
+        [SerializeField, Min(0.05f), Tooltip("Seconds per wing beat.")] // คาบกระพือ
+        private float flapPeriodSeconds = 0.5f; // วินาทีต่อการกระพือ
 
-        private Vector3 homeLocalPosition;
-        private Quaternion leftBase = Quaternion.identity;
-        private Quaternion rightBase = Quaternion.identity;
+        private Vector3 homeLocalPosition; // ตำแหน่งเริ่มต้น
+        private Quaternion leftBase = Quaternion.identity; // มุมเริ่มปีกซ้าย
+        private Quaternion rightBase = Quaternion.identity; // มุมเริ่มปีกขวา
 
-        /// <summary>True while a Dive hawk is on its fast swoop (at the current time).</summary>
-        public bool IsDiving => pattern == HawkPattern.Dive && Mathf.Repeat((Time.time + phaseSeconds) / periodSeconds, 1f) < diveFraction;
+        /// <summary>true ขณะเหยี่ยวแบบ Dive กำลังโฉบเร็ว</summary>
+        public bool IsDiving => pattern == HawkPattern.Dive && Mathf.Repeat((Time.time + phaseSeconds) / periodSeconds, 1f) < diveFraction; // อยู่ในช่วงโฉบไหม
 
-        /// <summary>
-        /// Offset from the start position (parent space, metres) at path time <paramref name="time"/>
-        /// (seconds, phase included). Pure function of its inputs.
-        /// </summary>
-        public Vector3 OffsetAt(float time)
+        /// <summary>ระยะจากตำแหน่งเริ่ม (พิกัด parent) ณ เวลา <paramref name="time"/> (รวมเฟสแล้ว). ฟังก์ชันบริสุทธิ์</summary>
+        public Vector3 OffsetAt(float time) // คำนวณตำแหน่งบนเส้นทาง
         {
-            float u = Mathf.Repeat(time / periodSeconds, 1f);
-            float a = u * 2f * Mathf.PI;
-            switch (pattern)
+            float u = Mathf.Repeat(time / periodSeconds, 1f); // ความคืบหน้าในรอบ 0 ถึง 1
+            float a = u * 2f * Mathf.PI; // มุมในรอบ
+            switch (pattern) // ตามรูปแบบ
             {
-                case HawkPattern.FigureEight:
-                    return new Vector3(radii.x * Mathf.Sin(a), radii.y * Mathf.Cos(2f * a), radii.z * Mathf.Sin(2f * a));
-                case HawkPattern.Dive:
-                    return DiveOffset(u);
-                case HawkPattern.Sweep:
-                    // A flat oval across the path (never straight back along the same line: play-test, hawks seemed
-                    // to fly backwards), dipping twice per lap.
-                    return new Vector3(radii.x * Mathf.Sin(a), radii.y * Mathf.Sin(2f * a), Mathf.Max(radii.z, 0.6f) * Mathf.Cos(a));
-                default:
-                    return new Vector3(radii.x * Mathf.Sin(a), radii.y * Mathf.Sin(a), radii.z * Mathf.Cos(a));
+                case HawkPattern.FigureEight: // เลข 8
+                    return new Vector3(radii.x * Mathf.Sin(a), radii.y * Mathf.Cos(2f * a), radii.z * Mathf.Sin(2f * a)); // จุดบนเลข 8
+                case HawkPattern.Dive: // โฉบ
+                    return DiveOffset(u); // จุดบนเส้นทางโฉบ
+                case HawkPattern.Sweep: // วงรีแบน (ไม่บินถอยหลังเส้นเดิม) ลงต่ำสองครั้งต่อรอบ
+                    return new Vector3(radii.x * Mathf.Sin(a), radii.y * Mathf.Sin(2f * a), Mathf.Max(radii.z, 0.6f) * Mathf.Cos(a)); // จุดบนวงรีแบน
+                default: // แบบวง (Loop)
+                    return new Vector3(radii.x * Mathf.Sin(a), radii.y * Mathf.Sin(a), radii.z * Mathf.Cos(a)); // จุดบนวงรีเอียง
             }
         }
 
-        private Vector3 DiveOffset(float u)
+        private Vector3 DiveOffset(float u) // ตำแหน่งบนเส้นทางโฉบ
         {
-            float d = Mathf.Clamp(diveFraction, 0.05f, 0.95f);
-            if (u < d)
+            float d = Mathf.Clamp(diveFraction, 0.05f, 0.95f); // สัดส่วนโฉบในขอบเขต
+            if (u < d) // ช่วงโฉบ: จาก -x สูง ลงกลาง ขึ้นไป +x สูง
             {
-                // Swoop: from -x high, down through the middle, up to +x high.
-                float p = u / d;
-                return new Vector3(-radii.x * Mathf.Cos(Mathf.PI * p), radii.y * Mathf.Cos(2f * Mathf.PI * p), 0f);
+                float p = u / d; // ความคืบหน้าในช่วงโฉบ
+                return new Vector3(-radii.x * Mathf.Cos(Mathf.PI * p), radii.y * Mathf.Cos(2f * Mathf.PI * p), 0f); // จุดบนการโฉบ
             }
-            // Return: back from +x to -x on a high arc that bends along z.
-            float q = (u - d) / (1f - d);
-            float s = Mathf.Sin(Mathf.PI * q);
-            return new Vector3(radii.x * Mathf.Cos(Mathf.PI * q), radii.y + returnLift * s, radii.z * s);
+            float q = (u - d) / (1f - d); // ความคืบหน้าขากลับ
+            float s = Mathf.Sin(Mathf.PI * q); // โค้งขากลับ
+            return new Vector3(radii.x * Mathf.Cos(Mathf.PI * q), radii.y + returnLift * s, radii.z * s); // บินโค้งสูงจาก +x กลับ -x
         }
 
-        private void Awake()
+        private void Awake() // ตั้งค่าตอนเริ่ม
         {
-            ObstacleUtility.EnsureKinematicBody(gameObject);
-            homeLocalPosition = transform.localPosition;
-            if (leftWing != null) leftBase = leftWing.localRotation;
-            if (rightWing != null) rightBase = rightWing.localRotation;
+            ObstacleUtility.EnsureKinematicBody(gameObject); // ใส่ Rigidbody kinematic
+            homeLocalPosition = transform.localPosition; // จำตำแหน่งเริ่ม
+            if (leftWing != null) leftBase = leftWing.localRotation; // จำมุมปีกซ้าย
+            if (rightWing != null) rightBase = rightWing.localRotation; // จำมุมปีกขวา
         }
 
-        private void Update()
+        private void Update() // ทุกเฟรม
         {
-            float t = Time.time + phaseSeconds;
-            Vector3 offset = OffsetAt(t);
-            Vector3 ahead = OffsetAt(t + LookAheadSeconds) - offset;
-            transform.localPosition = homeLocalPosition + offset;
-            // Face the way it flies, mostly level (pitch at most half the climb angle), turning smoothly.
-            Vector3 flat = new Vector3(ahead.x, ahead.y * 0.5f, ahead.z);
-            if (flat.sqrMagnitude > 1e-8f)
+            float t = Time.time + phaseSeconds; // เวลารวมเฟส
+            Vector3 offset = OffsetAt(t); // ตำแหน่งตอนนี้
+            Vector3 ahead = OffsetAt(t + LookAheadSeconds) - offset; // ทิศที่กำลังไป
+            transform.localPosition = homeLocalPosition + offset; // ย้ายเหยี่ยว
+            Vector3 flat = new Vector3(ahead.x, ahead.y * 0.5f, ahead.z); // ทิศหัน (เชิดแค่ครึ่งเดียว)
+            if (flat.sqrMagnitude > 1e-8f) // มีทิศให้หัน
             {
-                Quaternion want = Quaternion.LookRotation(flat, Vector3.up);
-                transform.localRotation = Quaternion.RotateTowards(transform.localRotation, want, TurnDegreesPerSecond * Time.deltaTime);
+                Quaternion want = Quaternion.LookRotation(flat, Vector3.up); // มุมที่ต้องการ
+                transform.localRotation = Quaternion.RotateTowards(transform.localRotation, want, TurnDegreesPerSecond * Time.deltaTime); // ค่อย ๆ หัน
             }
 
-            float flap = IsDiving ? 0f : flapDegrees * Mathf.Sin(t * 2f * Mathf.PI / flapPeriodSeconds);
-            if (leftWing != null) leftWing.localRotation = leftBase * Quaternion.Euler(0f, 0f, -flap);
-            if (rightWing != null) rightWing.localRotation = rightBase * Quaternion.Euler(0f, 0f, flap);
+            float flap = IsDiving ? 0f : flapDegrees * Mathf.Sin(t * 2f * Mathf.PI / flapPeriodSeconds); // มุมกระพือ (ตอนโฉบปีกนิ่ง)
+            if (leftWing != null) leftWing.localRotation = leftBase * Quaternion.Euler(0f, 0f, -flap); // หมุนปีกซ้าย
+            if (rightWing != null) rightWing.localRotation = rightBase * Quaternion.Euler(0f, 0f, flap); // หมุนปีกขวา
         }
     }
 }

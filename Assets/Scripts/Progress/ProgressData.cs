@@ -1,99 +1,90 @@
-using System;
-using System.Collections.Generic;
+using System; // ใช้ [Serializable]
+using System.Collections.Generic; // ใช้ List
 
-namespace WeatherForSale.Progress
+namespace WeatherForSale.Progress // กลุ่มโค้ดระบบเซฟความคืบหน้า
 {
-    /// <summary>Best star count earned on one map.</summary>
-    [Serializable]
-    public sealed class MapStars
+    /// <summary>ดาวที่ดีที่สุดของหนึ่งแมพ</summary>
+    [Serializable] // ให้ JsonUtility เซฟได้
+    public sealed class MapStars // ดาวของแมพหนึ่ง
     {
-        /// <summary>Map id (MapEntry.id), e.g. "rainforest".</summary>
-        public string mapId = "";
+        /// <summary>รหัสแมพ (MapEntry.id) เช่น "rainforest"</summary>
+        public string mapId = ""; // รหัสแมพ
 
-        /// <summary>Best stars earned on the map, 0-3.</summary>
-        public int stars;
+        /// <summary>ดาวที่ดีที่สุดของแมพ 0-3</summary>
+        public int stars; // จำนวนดาว
     }
 
     /// <summary>
-    /// Everything the game remembers between visits, saved as one JSON string (JsonUtility).
-    /// Lists keep string ids rather than enum indexes so reordering an enum never shifts saved data.
-    /// Implements: story-005 criterion 1 (what is saved) and the Implementation Notes (JSON + version).
+    /// ทุกอย่างที่เกมจำไว้ระหว่างการเล่น เซฟเป็น JSON ก้อนเดียว (JsonUtility)
+    /// ลิสต์เก็บรหัสเป็นข้อความ ไม่ใช่เลข enum เพื่อให้เรียง enum ใหม่แล้วเซฟไม่เพี้ยน (story-005 ข้อ 1)
     /// </summary>
-    [Serializable]
-    public sealed class ProgressData
+    [Serializable] // ให้ JsonUtility เซฟได้
+    public sealed class ProgressData // ข้อมูลเซฟทั้งหมด
     {
-        /// <summary>Save format version written by this build.</summary>
-        public const int CurrentVersion = 1;
+        /// <summary>เวอร์ชันรูปแบบเซฟที่บิลด์นี้เขียน</summary>
+        public const int CurrentVersion = 1; // เวอร์ชันเซฟปัจจุบัน
 
-        /// <summary>Save format version of this data.</summary>
-        public int version = CurrentVersion;
+        /// <summary>เวอร์ชันรูปแบบเซฟของข้อมูลนี้</summary>
+        public int version = CurrentVersion; // เวอร์ชันของเซฟนี้
 
-        /// <summary>Ids of the maps whose purple Shard has been collected.</summary>
-        public List<string> shardMaps = new List<string>();
+        /// <summary>รหัสแมพที่เก็บ Shard สีม่วงแล้ว</summary>
+        public List<string> shardMaps = new List<string>(); // แมพที่เก็บ Shard แล้ว
 
-        /// <summary>Best stars per map.</summary>
-        public List<MapStars> bestStars = new List<MapStars>();
+        /// <summary>ดาวที่ดีที่สุดของแต่ละแมพ</summary>
+        public List<MapStars> bestStars = new List<MapStars>(); // ดาวดีที่สุดรายแมพ
 
-        /// <summary>True once the Normal Ending has been seen.</summary>
-        public bool normalEndingSeen;
+        /// <summary>true เมื่อเคยดูฉากจบปกติ</summary>
+        public bool normalEndingSeen; // เคยดูฉากจบปกติ
 
-        /// <summary>True once the True Ending has been seen.</summary>
-        public bool trueEndingSeen;
+        /// <summary>true เมื่อเคยดูฉากจบจริง</summary>
+        public bool trueEndingSeen; // เคยดูฉากจบจริง
 
-        /// <summary>Unlocked achievements, by <see cref="WeatherForSale.Shop.AchievementId"/> name.</summary>
-        public List<string> achievements = new List<string>();
+        /// <summary>achievement ที่ปลดล็อกแล้ว เก็บตามชื่อ <see cref="WeatherForSale.Shop.AchievementId"/></summary>
+        public List<string> achievements = new List<string>(); // achievement ที่ได้แล้ว
 
-        /// <summary>Deaths/falls across every run ever played.</summary>
-        public int totalDeaths;
+        /// <summary>จำนวนตาย/ตกรวมทุกรอบที่เคยเล่น</summary>
+        public int totalDeaths; // ตายรวมทั้งหมด
 
-        /// <summary>Ids of the maps that have been cleared at least once.</summary>
-        public List<string> unlockedMaps = new List<string>();
+        /// <summary>รหัสแมพที่เคยผ่านอย่างน้อยหนึ่งครั้ง</summary>
+        public List<string> unlockedMaps = new List<string>(); // แมพที่เคยผ่าน
 
-        /// <summary>Secret boss flag (stored here; set and read by stories 006/007).</summary>
-        public bool secretBossUnlocked;
+        /// <summary>ธงบอสลับ (story 006/007 เป็นคนตั้งและอ่าน)</summary>
+        public bool secretBossUnlocked; // ปลดล็อกบอสลับแล้วไหม
 
-        /// <summary>Best secret stars (0-3) from sealing Tempest, by time (Story or from Level Select).</summary>
-        public int secretStars;
+        /// <summary>ดาวลับที่ดีที่สุด (0-3) จากการผนึก Tempest ตามเวลา</summary>
+        public int secretStars; // ดาวลับที่ดีที่สุด
 
-        /// <summary>Sum of the best stars of every map.</summary>
-        public int TotalStars
+        /// <summary>ผลรวมดาวที่ดีที่สุดของทุกแมพ</summary>
+        public int TotalStars // ดาวรวมทุกแมพ
         {
-            get
+            get // คำนวณตอนอ่าน
             {
-                int total = 0;
-                foreach (MapStars entry in bestStars)
-                {
-                    if (entry != null) total += entry.stars;
-                }
-                return total;
+                int total = 0; // ตัวนับผลรวม
+                foreach (MapStars entry in bestStars) // ไล่ทุกแมพ
+                    if (entry != null) total += entry.stars; // บวกดาวของแมพนั้น
+                return total; // คืนผลรวม
             }
         }
 
-        /// <summary>Best stars earned on <paramref name="mapId"/>, 0 when never cleared.</summary>
-        public int BestStars(string mapId)
+        /// <summary>ดาวที่ดีที่สุดของ <paramref name="mapId"/> เป็น 0 ถ้ายังไม่เคยผ่าน</summary>
+        public int BestStars(string mapId) => FindStars(mapId)?.stars ?? 0; // หาดาวของแมพ ไม่เจอให้ 0
+
+        /// <summary>ข้อมูลดาวของ <paramref name="mapId"/> หรือ null</summary>
+        public MapStars FindStars(string mapId) // หาข้อมูลดาวของแมพ
         {
-            MapStars entry = FindStars(mapId);
-            return entry != null ? entry.stars : 0;
+            foreach (MapStars entry in bestStars) // ไล่ทุกแมพ
+                if (entry != null && entry.mapId == mapId) return entry; // เจอแมพที่ตรงกัน
+            return null; // ไม่เจอ
         }
 
-        /// <summary>The star entry of <paramref name="mapId"/>, or null.</summary>
-        public MapStars FindStars(string mapId)
+        /// <summary>เปลี่ยนลิสต์ที่เป็น null (หายจาก JSON เก่าหรือแก้มือ) ให้เป็นลิสต์ว่าง</summary>
+        public void FillMissing() // ซ่อมข้อมูลที่ขาดหาย
         {
-            foreach (MapStars entry in bestStars)
-            {
-                if (entry != null && entry.mapId == mapId) return entry;
-            }
-            return null;
-        }
-
-        /// <summary>Replaces null lists (missing from old or hand-edited JSON) with empty ones.</summary>
-        public void FillMissing()
-        {
-            shardMaps ??= new List<string>();
-            bestStars ??= new List<MapStars>();
-            achievements ??= new List<string>();
-            unlockedMaps ??= new List<string>();
-            if (totalDeaths < 0) totalDeaths = 0;
+            shardMaps ??= new List<string>(); // ลิสต์ Shard หายก็สร้างใหม่
+            bestStars ??= new List<MapStars>(); // ลิสต์ดาวหายก็สร้างใหม่
+            achievements ??= new List<string>(); // ลิสต์ achievement หายก็สร้างใหม่
+            unlockedMaps ??= new List<string>(); // ลิสต์แมพที่ผ่านหายก็สร้างใหม่
+            if (totalDeaths < 0) totalDeaths = 0; // จำนวนตายติดลบให้เป็น 0
         }
     }
 }

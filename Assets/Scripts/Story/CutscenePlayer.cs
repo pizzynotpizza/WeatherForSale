@@ -1,234 +1,225 @@
-using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
-using WeatherForSale.Progress;
+using UnityEngine; // ใช้ MonoBehaviour
+using UnityEngine.InputSystem; // ใช้ Keyboard และ Pointer ของ Input System
+using UnityEngine.SceneManagement; // ใช้โหลดฉาก
+using UnityEngine.UI; // ใช้ Image, Text, Button
+using WeatherForSale.Progress; // ใช้ ProgressService และ EndingKind
 
-namespace WeatherForSale.Story
+namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเนื้อเรื่อง
 {
     /// <summary>
-    /// Plays the cutscene <see cref="GameModeState.PendingCutscene"/> names: one still at a time with its
-    /// text typed out; a click, tap, Space or Enter finishes the line or moves on, Skip jumps to the end.
-    /// At the end it saves the ending (and the secret boss flag after the True Ending), then loads the
-    /// next scene or shows the Story Complete screen (day stars and time, Menu back to Title).
-    /// Implements: story-006 criteria 3, 6, 7, 8, 9, 10.
+    /// เล่นคัตซีนที่ <see cref="GameModeState.PendingCutscene"/> ระบุ: ทีละภาพ พิมพ์ข้อความทีละตัว
+    /// คลิก แตะ Space หรือ Enter เพื่อพิมพ์ให้จบหรือไปต่อ ปุ่ม Skip ข้ามไปท้าย ตอนจบจะเซฟฉากจบ
+    /// (และธงบอสลับหลังฉากจบจริง) แล้วโหลดฉากถัดไปหรือโชว์หน้า Story Complete (story-006 ข้อ 3, 6-10)
     /// </summary>
-    public sealed class CutscenePlayer : MonoBehaviour
+    public sealed class CutscenePlayer : MonoBehaviour // ตัวเล่นคัตซีน
     {
-        [SerializeField] private GameModeState state;
-        [SerializeField] private ProgressService progress;
-        [SerializeField, Tooltip("Every cutscene; the one whose id matches the pending cutscene plays.")]
-        private CutsceneData[] cutscenes;
-        [SerializeField] private FrontEndStrings strings;
+        [SerializeField] private GameModeState state; // สถานะโหมดเกม
+        [SerializeField] private ProgressService progress; // ข้อมูลเซฟ
+        [SerializeField, Tooltip("Every cutscene; the one whose id matches the pending cutscene plays.")] // คำอธิบายใน Inspector
+        private CutsceneData[] cutscenes; // คัตซีนทั้งหมด
+        [SerializeField] private FrontEndStrings strings; // ข้อความในเกม
 
-        [Header("Slide")]
-        [SerializeField] private Image background;
-        [SerializeField] private RectTransform backgroundRect;
-        [SerializeField] private Image portraitLeft;
-        [SerializeField] private Image portraitRight;
-        [SerializeField] private GameObject textBox;
-        [SerializeField] private Text speakerText;
-        [SerializeField] private Text bodyText;
-        [SerializeField] private Text bigText;
-        [SerializeField] private Text continueHint;
-        [SerializeField] private Image flash;
-        [SerializeField] private Button skipButton;
-        [SerializeField] private Text skipLabel;
+        [Header("Slide")] // หัวข้อ: ส่วนประกอบสไลด์
+        [SerializeField] private Image background; // รูปพื้นหลัง
+        [SerializeField] private RectTransform backgroundRect; // ตำแหน่งพื้นหลัง (ใช้ตอนสั่น)
+        [SerializeField] private Image portraitLeft; // รูปตัวละครฝั่งซ้าย
+        [SerializeField] private Image portraitRight; // รูปตัวละครฝั่งขวา
+        [SerializeField] private GameObject textBox; // กล่องข้อความ
+        [SerializeField] private Text speakerText; // ชื่อคนพูด
+        [SerializeField] private Text bodyText; // ข้อความในกล่อง
+        [SerializeField] private Text bigText; // ตัวหนังสือใหญ่กลางจอ
+        [SerializeField] private Text continueHint; // คำใบ้แตะเพื่อไปต่อ
+        [SerializeField] private Image flash; // ภาพแฟลชฟ้าแลบ
+        [SerializeField] private Button skipButton; // ปุ่มข้าม
+        [SerializeField] private Text skipLabel; // ข้อความปุ่มข้าม
 
-        [Header("Story Complete")]
-        [SerializeField] private GameObject completeRoot;
-        [SerializeField] private Text completeTitle;
-        [SerializeField] private Text starsText;
-        [SerializeField] private Text timeText;
-        [SerializeField, Tooltip("Secret stars from the Tempest fight, out of 3.")] private Text secretStarsText;
-        [SerializeField] private Button menuButton;
-        [SerializeField] private Text menuLabel;
+        [Header("Story Complete")] // หัวข้อ: หน้าจบเนื้อเรื่อง
+        [SerializeField] private GameObject completeRoot; // แผงหน้าจบเนื้อเรื่อง
+        [SerializeField] private Text completeTitle; // หัวข้อหน้าจบ
+        [SerializeField] private Text starsText; // ข้อความดาว
+        [SerializeField] private Text timeText; // ข้อความเวลา
+        [SerializeField, Tooltip("Secret stars from the Tempest fight, out of 3.")] private Text secretStarsText; // ข้อความดาวลับ
+        [SerializeField] private Button menuButton; // ปุ่มกลับเมนู
+        [SerializeField] private Text menuLabel; // ข้อความปุ่มเมนู
 
-        [Header("Feel")]
-        [SerializeField, Min(1f), Tooltip("Letters typed per second.")] private float lettersPerSecond = 45f;
-        [SerializeField, Min(0.05f), Tooltip("Seconds the lightning flash takes to fade.")] private float flashSeconds = 0.5f;
-        [SerializeField, Min(0f), Tooltip("Picture shake strength on stormy slides, canvas units.")] private float shakeAmount = 10f;
+        [Header("Feel")] // หัวข้อ: ความรู้สึกตอนเล่น
+        [SerializeField, Min(1f), Tooltip("Letters typed per second.")] private float lettersPerSecond = 45f; // พิมพ์กี่ตัวต่อวินาที
+        [SerializeField, Min(0.05f), Tooltip("Seconds the lightning flash takes to fade.")] private float flashSeconds = 0.5f; // แฟลชจางกี่วินาที
+        [SerializeField, Min(0f), Tooltip("Picture shake strength on stormy slides, canvas units.")] private float shakeAmount = 10f; // แรงสั่นของภาพ
 
-        private CutsceneData data;
-        private int index = -1;
-        private float typed;
-        private float flashLeft;
-        private bool finished;
-        private bool loading;
+        private CutsceneData data; // คัตซีนที่กำลังเล่น
+        private int index = -1; // สไลด์ปัจจุบัน
+        private float typed; // จำนวนตัวอักษรที่พิมพ์แล้ว
+        private float flashLeft; // เวลาแฟลชที่เหลือ
+        private bool finished; // จบคัตซีนแล้วหรือยัง
+        private bool loading; // กำลังโหลดฉากอยู่ไหม
 
-        private void Start()
+        private void Start() // ตอนเริ่มฉาก
         {
-            data = Find(state != null ? state.PendingCutscene : CutsceneId.Opening);
-            if (completeRoot != null) completeRoot.SetActive(false);
-            if (flash != null) flash.color = new Color(1f, 1f, 1f, 0f);
-            if (skipButton != null) skipButton.onClick.AddListener(Finish);
-            if (menuButton != null) menuButton.onClick.AddListener(GoToTitle);
-            if (strings != null)
+            data = Find(state != null ? state.PendingCutscene : CutsceneId.Opening); // หาคัตซีนที่ต้องเล่น
+            if (completeRoot != null) completeRoot.SetActive(false); // ซ่อนหน้าจบไว้ก่อน
+            if (flash != null) flash.color = new Color(1f, 1f, 1f, 0f); // แฟลชเริ่มแบบใส
+            if (skipButton != null) skipButton.onClick.AddListener(Finish); // ปุ่มข้ามสั่งจบ
+            if (menuButton != null) menuButton.onClick.AddListener(GoToTitle); // ปุ่มเมนูกลับหน้าแรก
+            if (strings != null) // มีชุดข้อความ
             {
-                if (skipLabel != null) skipLabel.text = strings.skipLabel;
-                if (continueHint != null) continueHint.text = strings.continueHint;
-                if (menuLabel != null) menuLabel.text = strings.menuLabel;
-                if (completeTitle != null) completeTitle.text = strings.storyCompleteTitle;
+                if (skipLabel != null) skipLabel.text = strings.skipLabel; // ใส่ข้อความปุ่มข้าม
+                if (continueHint != null) continueHint.text = strings.continueHint; // ใส่คำใบ้ไปต่อ
+                if (menuLabel != null) menuLabel.text = strings.menuLabel; // ใส่ข้อความปุ่มเมนู
+                if (completeTitle != null) completeTitle.text = strings.storyCompleteTitle; // ใส่หัวข้อหน้าจบ
             }
-            if (data == null || data.slides == null || data.slides.Length == 0)
+            if (data == null || data.slides == null || data.slides.Length == 0) // ไม่มีคัตซีนให้เล่น
             {
-                Debug.LogWarning("[CutscenePlayer] No cutscene for " + (state != null ? state.PendingCutscene.ToString() : "?") + "; skipping.");
-                Finish();
-                return;
+                Debug.LogWarning("[CutscenePlayer] No cutscene for " + (state != null ? state.PendingCutscene.ToString() : "?") + "; skipping."); // เตือนว่าไม่มีคัตซีน
+                Finish(); // ข้ามไปจบเลย
+                return; // จบ
             }
-            Show(0);
+            Show(0); // เริ่มสไลด์แรก
         }
 
-        private CutsceneData Find(CutsceneId id)
+        private CutsceneData Find(CutsceneId id) // หาคัตซีนตามรหัส
         {
-            if (cutscenes == null) return null;
-            foreach (CutsceneData c in cutscenes) if (c != null && c.id == id) return c;
-            return null;
+            if (cutscenes == null) return null; // ไม่มีรายการก็ไม่เจอ
+            foreach (CutsceneData c in cutscenes) if (c != null && c.id == id) return c; // เจออันที่รหัสตรง
+            return null; // ไม่เจอ
         }
 
-        private void Update()
+        private void Update() // เรียกทุกเฟรม
         {
-            if (finished || data == null) return;
-            CutsceneSlide slide = data.slides[index];
-            string full = slide.text ?? "";
+            if (finished || data == null) return; // จบแล้วหรือไม่มีข้อมูลก็ไม่ทำอะไร
+            CutsceneSlide slide = data.slides[index]; // สไลด์ปัจจุบัน
+            string full = slide.text ?? ""; // ข้อความเต็มของสไลด์
 
-            if (typed < full.Length)
+            if (typed < full.Length) // ยังพิมพ์ไม่ครบ
             {
-                typed = Mathf.Min(full.Length, typed + lettersPerSecond * Time.deltaTime);
-                SetBody(slide, full.Substring(0, Mathf.FloorToInt(typed)));
+                typed = Mathf.Min(full.Length, typed + lettersPerSecond * Time.deltaTime); // พิมพ์เพิ่มตามเวลา
+                SetBody(slide, full.Substring(0, Mathf.FloorToInt(typed))); // โชว์ส่วนที่พิมพ์แล้ว
             }
-            if (continueHint != null) continueHint.enabled = typed >= full.Length;
+            if (continueHint != null) continueHint.enabled = typed >= full.Length; // โชว์คำใบ้เมื่อพิมพ์ครบ
 
-            if (flash != null && flashLeft > 0f)
+            if (flash != null && flashLeft > 0f) // แฟลชยังไม่จางหมด
             {
-                flashLeft -= Time.deltaTime;
-                flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(flashLeft / flashSeconds) * 0.9f);
+                flashLeft -= Time.deltaTime; // ลดเวลาแฟลช
+                flash.color = new Color(1f, 1f, 1f, Mathf.Clamp01(flashLeft / flashSeconds) * 0.9f); // ค่อยๆ จางลง
             }
-            if (backgroundRect != null)
+            if (backgroundRect != null) // มีพื้นหลังให้สั่น
             {
-                // CGI pictures stay still; only a plain colour slide shakes.
-                backgroundRect.anchoredPosition = slide.shake && slide.background == null
-                    ? new Vector2(Mathf.Sin(Time.time * 41f), Mathf.Cos(Time.time * 37f)) * shakeAmount
-                    : Vector2.zero;
+                backgroundRect.anchoredPosition = slide.shake && slide.background == null // สั่นเฉพาะสไลด์สีล้วน ภาพ CGI นิ่ง
+                    ? new Vector2(Mathf.Sin(Time.time * 41f), Mathf.Cos(Time.time * 37f)) * shakeAmount // ตำแหน่งสั่นไปมา
+                    : Vector2.zero; // ไม่สั่นก็อยู่กลาง
             }
 
-            if (AdvancePressed())
+            if (AdvancePressed()) // ผู้เล่นกดไปต่อ
             {
-                if (typed < full.Length)
+                if (typed < full.Length) // ยังพิมพ์ไม่ครบ
                 {
-                    typed = full.Length;
-                    SetBody(slide, full);
+                    typed = full.Length; // ข้ามไปพิมพ์ครบ
+                    SetBody(slide, full); // โชว์ข้อความเต็ม
                 }
-                else if (index + 1 < data.slides.Length) Show(index + 1);
-                else Finish();
+                else if (index + 1 < data.slides.Length) Show(index + 1); // ไปสไลด์ถัดไป
+                else Finish(); // สไลด์สุดท้ายแล้วก็จบ
             }
         }
 
-        private bool AdvancePressed()
+        private bool AdvancePressed() // เช็กว่ากดไปต่อไหม
         {
-            Keyboard k = Keyboard.current;
-            if (k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame)) return true;
-            Pointer p = Pointer.current;
-            if (p == null || !p.press.wasPressedThisFrame) return false;
-            // A press on the Skip button is the button's, not an advance.
-            var skipRect = skipButton != null ? skipButton.transform as RectTransform : null;
-            return skipRect == null || !skipButton.gameObject.activeInHierarchy
-                   || !RectTransformUtility.RectangleContainsScreenPoint(skipRect, p.position.ReadValue(), null);
+            Keyboard k = Keyboard.current; // คีย์บอร์ด
+            if (k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame)) return true; // กด Space หรือ Enter
+            Pointer p = Pointer.current; // เมาส์หรือนิ้ว
+            if (p == null || !p.press.wasPressedThisFrame) return false; // ไม่ได้คลิกหรือแตะ
+            var skipRect = skipButton != null ? skipButton.transform as RectTransform : null; // พื้นที่ปุ่มข้าม
+            return skipRect == null || !skipButton.gameObject.activeInHierarchy // ไม่มีปุ่มข้าม หรือปุ่มซ่อนอยู่
+                   || !RectTransformUtility.RectangleContainsScreenPoint(skipRect, p.position.ReadValue(), null); // หรือไม่ได้กดโดนปุ่มข้าม
         }
 
-        private void Show(int i)
+        private void Show(int i) // แสดงสไลด์ที่ i
         {
-            index = i;
-            typed = 0f;
-            CutsceneSlide slide = data.slides[i];
-            if (background != null)
+            index = i; // จำสไลด์ปัจจุบัน
+            typed = 0f; // เริ่มพิมพ์ใหม่
+            CutsceneSlide slide = data.slides[i]; // ข้อมูลสไลด์
+            if (background != null) // มีพื้นหลัง
             {
-                background.sprite = slide.background;
-                background.color = slide.background != null ? Color.white : slide.backgroundColor;
-                background.preserveAspect = false;
+                background.sprite = slide.background; // ใส่รูปพื้นหลัง
+                background.color = slide.background != null ? Color.white : slide.backgroundColor; // มีรูปใช้สีขาว ไม่มีใช้สีพื้น
+                background.preserveAspect = false; // ยืดเต็มจอ
             }
-            // Portraits stand in for a missing CGI picture; with a picture the characters are in it,
-            // unless the slide says the speaker is not drawn there.
-            Sprite portrait = slide.background == null || slide.portraitOverPicture ? slide.portrait : null;
-            SetPortrait(portraitLeft, !slide.portraitRight ? portrait : null);
-            SetPortrait(portraitRight, slide.portraitRight ? portrait : null);
-            if (textBox != null) textBox.SetActive(!slide.bigCentredText);
-            if (bigText != null) bigText.gameObject.SetActive(slide.bigCentredText);
-            if (speakerText != null)
+            Sprite portrait = slide.background == null || slide.portraitOverPicture ? slide.portrait : null; // รูปตัวละครโชว์เมื่อไม่มี CGI หรือสั่งให้ทับ
+            SetPortrait(portraitLeft, !slide.portraitRight ? portrait : null); // ใส่รูปฝั่งซ้าย
+            SetPortrait(portraitRight, slide.portraitRight ? portrait : null); // ใส่รูปฝั่งขวา
+            if (textBox != null) textBox.SetActive(!slide.bigCentredText); // โชว์กล่องข้อความถ้าไม่ใช่ตัวใหญ่
+            if (bigText != null) bigText.gameObject.SetActive(slide.bigCentredText); // โชว์ตัวใหญ่ถ้าสไลด์สั่ง
+            if (speakerText != null) // มีช่องชื่อคนพูด
             {
-                speakerText.text = slide.speaker ?? "";
-                speakerText.gameObject.SetActive(!string.IsNullOrEmpty(slide.speaker));
+                speakerText.text = slide.speaker ?? ""; // ใส่ชื่อคนพูด
+                speakerText.gameObject.SetActive(!string.IsNullOrEmpty(slide.speaker)); // ไม่มีชื่อก็ซ่อน
             }
-            SetBody(slide, "");
-            if (slide.flash && flash != null) flashLeft = flashSeconds;
+            SetBody(slide, ""); // ล้างข้อความ
+            if (slide.flash && flash != null) flashLeft = flashSeconds; // เริ่มแฟลชถ้าสไลด์สั่ง
         }
 
-        private void SetBody(CutsceneSlide slide, string text)
+        private void SetBody(CutsceneSlide slide, string text) // ใส่ข้อความของสไลด์
         {
-            if (slide.bigCentredText) { if (bigText != null) bigText.text = text; }
-            else if (bodyText != null) bodyText.text = text;
+            if (slide.bigCentredText) { if (bigText != null) bigText.text = text; } // ใส่ในตัวหนังสือใหญ่
+            else if (bodyText != null) bodyText.text = text; // ใส่ในกล่องข้อความ
         }
 
-        private static void SetPortrait(Image image, Sprite sprite)
+        private static void SetPortrait(Image image, Sprite sprite) // ตั้งรูปตัวละคร
         {
-            if (image == null) return;
-            image.sprite = sprite;
-            image.preserveAspect = true;
-            image.gameObject.SetActive(sprite != null);
+            if (image == null) return; // ไม่มีช่องรูปก็ข้าม
+            image.sprite = sprite; // ใส่รูป
+            image.preserveAspect = true; // รักษาสัดส่วนรูป
+            image.gameObject.SetActive(sprite != null); // ไม่มีรูปก็ซ่อน
         }
 
-        /// <summary>Ends the cutscene (last slide or Skip): saves the ending, then moves on.</summary>
-        public void Finish()
+        /// <summary>จบคัตซีน (สไลด์สุดท้ายหรือ Skip): เซฟฉากจบ แล้วไปต่อ</summary>
+        public void Finish() // จบคัตซีน
         {
-            if (finished) return;
-            finished = true;
-            if (skipButton != null) skipButton.gameObject.SetActive(false);
-            if (data != null && data.recordsEnding && progress != null)
+            if (finished) return; // จบไปแล้วไม่ทำซ้ำ
+            finished = true; // จดว่าจบแล้ว
+            if (skipButton != null) skipButton.gameObject.SetActive(false); // ซ่อนปุ่มข้าม
+            if (data != null && data.recordsEnding && progress != null) // คัตซีนนี้ต้องบันทึกฉากจบ
             {
-                progress.RecordEnding(data.ending);
-                if (data.ending == EndingKind.True) progress.SetSecretBossUnlocked(true);
+                progress.RecordEnding(data.ending); // บันทึกฉากจบ
+                if (data.ending == EndingKind.True) progress.SetSecretBossUnlocked(true); // ฉากจบจริงปลดล็อกบอสลับ
             }
 
-            CutsceneNext next = data != null ? data.next : CutsceneNext.Shop;
-            switch (next)
+            CutsceneNext next = data != null ? data.next : CutsceneNext.Shop; // ไปไหนต่อ
+            switch (next) // แยกตามปลายทาง
             {
-                case CutsceneNext.Shop: Load(state != null ? state.shopScene : "Shop"); break;
-                case CutsceneNext.Boss: Load(state != null ? state.bossScene : "Boss_Tempest"); break;
-                case CutsceneNext.Title: Load(state != null ? state.titleScene : "Title"); break;
-                case CutsceneNext.CompleteScreen: ShowComplete(); break;
+                case CutsceneNext.Shop: Load(state != null ? state.shopScene : "Shop"); break; // ไปร้าน
+                case CutsceneNext.Boss: Load(state != null ? state.bossScene : "Boss_Tempest"); break; // ไปฉากบอส
+                case CutsceneNext.Title: Load(state != null ? state.titleScene : "Title"); break; // กลับหน้าแรก
+                case CutsceneNext.CompleteScreen: ShowComplete(); break; // โชว์หน้าจบเนื้อเรื่อง
             }
         }
 
-        private void ShowComplete()
+        private void ShowComplete() // แสดงหน้า Story Complete
         {
-            if (textBox != null) textBox.SetActive(false);
-            if (bigText != null) bigText.gameObject.SetActive(false);
-            SetPortrait(portraitLeft, null);
-            SetPortrait(portraitRight, null);
-            if (completeRoot == null) { GoToTitle(); return; }
-            completeRoot.SetActive(true);
-            int stars = state != null ? state.DayStars : 0;
-            float seconds = state != null ? state.DaySeconds : 0f;
-            if (starsText != null) starsText.text = stars + " / 12";
-            if (secretStarsText != null) secretStarsText.text = (state != null ? state.SecretStars : 0) + " / 3";
-            if (timeText != null) timeText.text = string.Format("{0:00}:{1:00}", Mathf.FloorToInt(seconds / 60f), Mathf.FloorToInt(seconds % 60f));
+            if (textBox != null) textBox.SetActive(false); // ซ่อนกล่องข้อความ
+            if (bigText != null) bigText.gameObject.SetActive(false); // ซ่อนตัวหนังสือใหญ่
+            SetPortrait(portraitLeft, null); // ซ่อนรูปซ้าย
+            SetPortrait(portraitRight, null); // ซ่อนรูปขวา
+            if (completeRoot == null) { GoToTitle(); return; } // ไม่มีหน้าจบก็กลับหน้าแรก
+            completeRoot.SetActive(true); // โชว์หน้าจบ
+            int stars = state != null ? state.DayStars : 0; // ดาวรวมของวัน
+            float seconds = state != null ? state.DaySeconds : 0f; // เวลารวมของวัน
+            if (starsText != null) starsText.text = stars + " / 12"; // โชว์ดาวจาก 12
+            if (secretStarsText != null) secretStarsText.text = (state != null ? state.SecretStars : 0) + " / 3"; // โชว์ดาวลับจาก 3
+            if (timeText != null) timeText.text = string.Format("{0:00}:{1:00}", Mathf.FloorToInt(seconds / 60f), Mathf.FloorToInt(seconds % 60f)); // โชว์เวลาแบบ นาที:วินาที
         }
 
-        private void GoToTitle()
-        {
-            Load(state != null ? state.titleScene : "Title");
-        }
+        private void GoToTitle() => Load(state != null ? state.titleScene : "Title"); // กลับหน้าแรก
 
-        private void Load(string scene)
+        private void Load(string scene) // โหลดฉาก
         {
-            if (loading) return;
-            if (!Application.CanStreamedLevelBeLoaded(scene))
+            if (loading) return; // กำลังโหลดอยู่ไม่ซ้ำ
+            if (!Application.CanStreamedLevelBeLoaded(scene)) // ฉากไม่อยู่ใน Build
             {
-                Debug.LogWarning("[CutscenePlayer] Scene '" + scene + "' is not in Build Settings.");
-                return;
+                Debug.LogWarning("[CutscenePlayer] Scene '" + scene + "' is not in Build Settings."); // เตือน
+                return; // ไม่โหลด
             }
-            loading = true;
-            SceneManager.LoadScene(scene);
+            loading = true; // จดว่ากำลังโหลด
+            SceneManager.LoadScene(scene); // โหลดฉาก
         }
     }
 }

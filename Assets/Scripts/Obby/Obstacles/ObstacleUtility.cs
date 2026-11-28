@@ -1,19 +1,19 @@
-using UnityEngine;
+using UnityEngine; // ใช้คลาสของ Unity
 
-namespace WeatherForSale.Obby
+namespace WeatherForSale.Obby // กลุ่มโค้ดของด่าน Obby
 {
-    /// <summary>Small helpers shared by the obstacle scripts.</summary>
-    internal static class ObstacleUtility
+    /// <summary>ตัวช่วยเล็ก ๆ ที่สคริปต์สิ่งกีดขวางใช้ร่วมกัน</summary>
+    internal static class ObstacleUtility // คลาสตัวช่วย
     {
         /// <summary>
-        /// Gives a moving obstacle a kinematic Rigidbody so Unity treats its colliders as dynamic
-        /// (cheap to move every frame) instead of re-building the static collision tree.
+        /// ใส่ Rigidbody แบบ kinematic ให้สิ่งกีดขวางที่ขยับ เพื่อให้ Unity ขยับ collider ได้ถูก
+        /// แทนการสร้างโครงชนแบบ static ใหม่ทุกเฟรม
         /// </summary>
-        internal static void EnsureKinematicBody(GameObject target)
+        internal static void EnsureKinematicBody(GameObject target) // ใส่ Rigidbody kinematic
         {
-            if (!target.TryGetComponent(out Rigidbody body)) body = target.AddComponent<Rigidbody>();
-            body.isKinematic = true;
-            body.useGravity = false;
+            if (!target.TryGetComponent(out Rigidbody body)) body = target.AddComponent<Rigidbody>(); // ไม่มีก็เพิ่มใหม่
+            body.isKinematic = true; // ไม่ให้ฟิสิกส์ผลัก
+            body.useGravity = false; // ไม่ตกตามแรงโน้มถ่วง
         }
     }
 }

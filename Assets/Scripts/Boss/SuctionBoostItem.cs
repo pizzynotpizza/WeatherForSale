@@ -1,51 +1,47 @@
-using System;
-using UnityEngine;
-using WeatherForSale.Obby;
+using System; // ใช้ Action สำหรับ event
+using UnityEngine; // API หลักของ Unity
+using WeatherForSale.Obby; // ใช้ PlayerController
 
-namespace WeatherForSale.Boss
+namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
 {
     /// <summary>
-    /// The Storm Crystal the boss drops in the later phases after every successful suction. It floats, spins and
-    /// glows; Sam picks it up by walking into it, and the next suction is easier (more gain, longer window, no decay).
-    /// Implements: user change request for story-008 (important item drop that eases the suction).
+    /// คริสตัลพายุที่บอสดรอปในเฟสหลังหลังดูดสำเร็จ. ลอย หมุน เรืองแสง; Sam เดินชนเพื่อเก็บ
+    /// แล้วการดูดครั้งถัดไปง่ายขึ้น (แรงขึ้น นานขึ้น เกจไม่ลด).
     /// </summary>
-    [RequireComponent(typeof(SphereCollider))]
-    public sealed class SuctionBoostItem : MonoBehaviour
+    [RequireComponent(typeof(SphereCollider))] // ต้องมี SphereCollider เสมอ
+    public sealed class SuctionBoostItem : MonoBehaviour // ไอเทมคริสตัลบูสต์การดูด
     {
-        [SerializeField, Min(0f), Tooltip("Spin speed, degrees per second.")] private float spinDegreesPerSecond = 90f;
-        [SerializeField, Min(0f), Tooltip("Height of the bob, metres.")] private float bobHeight = 0.35f;
-        [SerializeField, Min(0.1f), Tooltip("Radius within which Sam picks it up, metres.")] private float pickupRadius = 1.8f;
+        [SerializeField, Min(0f), Tooltip("Spin speed, degrees per second.")] private float spinDegreesPerSecond = 90f; // ความเร็วหมุน (องศา/วินาที)
+        [SerializeField, Min(0f), Tooltip("Height of the bob, metres.")] private float bobHeight = 0.35f; // ระยะลอยขึ้นลง
+        [SerializeField, Min(0.1f), Tooltip("Radius within which Sam picks it up, metres.")] private float pickupRadius = 1.8f; // รัศมีที่เก็บได้
 
-        private Vector3 basePosition;
-        private bool taken;
+        private Vector3 basePosition; // ตำแหน่งตั้งต้นสำหรับลอยขึ้นลง
+        private bool taken; // เก็บไปแล้วหรือยัง
 
-        /// <summary>Raised once, when the player picks the crystal up.</summary>
-        public event Action Collected;
+        /// <summary>เรียกครั้งเดียวเมื่อผู้เล่นเก็บคริสตัล.</summary>
+        public event Action Collected; // แจ้งเมื่อถูกเก็บ
 
-        private void Awake()
+        private void Awake() // ตั้งค่า collider ตอนสร้าง
         {
-            var sphere = GetComponent<SphereCollider>();
-            sphere.isTrigger = true;
-            sphere.radius = pickupRadius / Mathf.Max(0.01f, transform.lossyScale.x);
+            var sphere = GetComponent<SphereCollider>(); // หยิบ collider ทรงกลม
+            sphere.isTrigger = true; // ให้เป็น trigger ไม่ชนจริง
+            sphere.radius = pickupRadius / Mathf.Max(0.01f, transform.lossyScale.x); // ปรับรัศมีตามสเกลของวัตถุ
         }
 
-        private void Start()
+        private void Start() => basePosition = transform.position; // จำตำแหน่งเริ่มต้น
+
+        private void Update() // ทำงานทุกเฟรม
         {
-            basePosition = transform.position;
+            transform.Rotate(0f, spinDegreesPerSecond * Time.deltaTime, 0f, Space.World); // หมุนรอบแกนตั้ง
+            transform.position = basePosition + Vector3.up * (Mathf.Sin(Time.time * 2.2f) * bobHeight); // ลอยขึ้นลงแบบคลื่น sine
         }
 
-        private void Update()
+        private void OnTriggerEnter(Collider other) // มีอะไรชนเข้ามา
         {
-            transform.Rotate(0f, spinDegreesPerSecond * Time.deltaTime, 0f, Space.World);
-            transform.position = basePosition + Vector3.up * (Mathf.Sin(Time.time * 2.2f) * bobHeight);
-        }
-
-        private void OnTriggerEnter(Collider other)
-        {
-            if (taken || other.GetComponentInParent<PlayerController>() == null) return;
-            taken = true;
-            Collected?.Invoke();
-            Destroy(gameObject);
+            if (taken || other.GetComponentInParent<PlayerController>() == null) return; // ไม่ใช่ผู้เล่นหรือเก็บแล้ว ข้าม
+            taken = true; // จำว่าเก็บแล้ว
+            Collected?.Invoke(); // แจ้งว่าถูกเก็บ
+            Destroy(gameObject); // ลบคริสตัลออกจากฉาก
         }
     }
 }

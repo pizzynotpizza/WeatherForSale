@@ -1,489 +1,412 @@
-using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine; // ใช้คลาสของ Unity
+using UnityEngine.InputSystem; // ใช้ระบบอินพุตใหม่
 
-namespace WeatherForSale.Obby
+namespace WeatherForSale.Obby // กลุ่มโค้ดของด่าน Obby
 {
     /// <summary>
-    /// Third-person character controller for the obby. Camera-relative walking and jumping on a
-    /// <see cref="CharacterController"/>. Reads keyboard / gamepad through the Input System and
-    /// also accepts virtual (touch) input through <see cref="SetVirtualMove"/> and
-    /// <see cref="RequestJump"/>, so touch and keyboard drive the very same controller.
-    /// Implements: design/game-brief.md Controls, story-001 criterion 1.
+    /// ตัวควบคุมผู้เล่นบุคคลที่สามของ obby: เดินและกระโดดตามทิศกล้องบน <see cref="CharacterController"/>.
+    /// อ่านคีย์บอร์ด/จอยผ่าน Input System และรับอินพุตเสมือน (ทัชสกรีน) ผ่าน <see cref="SetVirtualMove"/>
+    /// และ <see cref="RequestJump"/> จึงใช้ตัวควบคุมเดียวกัน. Implements: design/game-brief.md Controls, story-001 criterion 1.
     /// </summary>
-    [RequireComponent(typeof(CharacterController))]
-    public sealed class PlayerController : MonoBehaviour
+    [RequireComponent(typeof(CharacterController))] // ต้องมี CharacterController
+    public sealed class PlayerController : MonoBehaviour // ตัวควบคุมผู้เล่น
     {
-        [SerializeField, Tooltip("Tunable movement values.")]
-        private ObbyLevelConfig config;
+        [SerializeField, Tooltip("Tunable movement values.")] // ค่าการเคลื่อนที่
+        private ObbyLevelConfig config; // ไฟล์ตั้งค่าด่าน
 
-        [SerializeField, Tooltip("Camera whose yaw defines 'forward'. Only its horizontal facing is used.")]
-        private Transform cameraReference;
+        [SerializeField, Tooltip("Camera whose yaw defines 'forward'. Only its horizontal facing is used.")] // กล้องที่กำหนดทิศหน้า
+        private Transform cameraReference; // กล้องอ้างอิง
 
-        [SerializeField, Min(0f), Tooltip("Safety limit, metres per frame: if the surface under the player moves further than this in one frame (a platform snapping back), the carry is skipped.")]
-        private float maxCarryDistance = 2f;
+        [SerializeField, Min(0f), Tooltip("Safety limit, metres per frame: if the surface under the player moves further than this in one frame (a platform snapping back), the carry is skipped.")] // ระยะพาสูงสุด
+        private float maxCarryDistance = 2f; // ถ้าแท่นขยับเกินนี้ในเฟรมเดียวจะไม่พาไป
 
-        [SerializeField, Range(0f, 1f), Tooltip("A contact counts as ground when its normal points up at least this much (1 = flat floor only).")]
-        private float groundNormalMinY = 0.5f;
+        [SerializeField, Range(0f, 1f), Tooltip("A contact counts as ground when its normal points up at least this much (1 = flat floor only).")] // เกณฑ์พื้น
+        private float groundNormalMinY = 0.5f; // normal ชี้ขึ้นอย่างน้อยเท่านี้ถึงนับว่าพื้น
 
-        [Header("Slippery slopes")]
-        [SerializeField, Min(0f), Tooltip("Multiplier on the downhill pull on a tilted slippery surface. The pull is gravity projected on the slope, times (1 - Traction). 0 = no sliding.")]
-        private float slideGravityScale = 1f;
+        [Header("Slippery slopes")] // หมวดเนินลื่น
+        [SerializeField, Min(0f), Tooltip("Multiplier on the downhill pull on a tilted slippery surface. The pull is gravity projected on the slope, times (1 - Traction). 0 = no sliding.")] // แรงดึงลงเนิน
+        private float slideGravityScale = 1f; // ตัวคูณแรงไถลลงเนิน
 
-        [SerializeField, Min(0.1f), Tooltip("Drag on the slide, per second. Standing still, the player slides down at (downhill pull / drag); running uphill nets moveSpeed minus that.")]
-        private float slideDrag = 2f;
+        [SerializeField, Min(0.1f), Tooltip("Drag on the slide, per second. Standing still, the player slides down at (downhill pull / drag); running uphill nets moveSpeed minus that.")] // แรงต้านการไถล
+        private float slideDrag = 2f; // แรงต้านต่อวินาที
 
-        [SerializeField, Range(0f, 45f), Tooltip("Surfaces tilted less than this many degrees count as flat (no slide).")]
-        private float slideMinAngle = 3f;
+        [SerializeField, Range(0f, 45f), Tooltip("Surfaces tilted less than this many degrees count as flat (no slide).")] // มุมขั้นต่ำ
+        private float slideMinAngle = 3f; // เอียงน้อยกว่านี้นับว่าเรียบ
 
-        // Ground probe for the slope normal: a ray from this high above the feet, reaching this far below them.
-        private const float SlopeProbeHeight = 0.5f;
-        private const float SlopeProbeDepth = 0.4f;
+        private const float SlopeProbeHeight = 0.5f; // ยิง ray จากเหนือเท้าเท่านี้
+        private const float SlopeProbeDepth = 0.4f; // ยิงลงต่ำกว่าเท้าเท่านี้
 
-        private CharacterController characterController;
-        private InputAction moveAction;
-        private InputAction jumpAction;
+        private CharacterController characterController; // ตัวขยับตัวละคร
+        private InputAction moveAction; // action เดิน
+        private InputAction jumpAction; // action กระโดด
 
-        private Vector2 virtualMove;
-        private bool virtualJumpHeld;
-        private float horizontalSpeedX;
-        private float horizontalSpeedZ;
-        private float verticalSpeed;
-        private float timeSinceGrounded = float.MaxValue;
-        private float jumpBufferRemaining;
+        private Vector2 virtualMove; // ค่าจอยบนจอ
+        private bool virtualJumpHeld; // ปุ่มกระโดดบนจอถูกกดค้างไหม
+        private float horizontalSpeedX; // ความเร็วแกน X
+        private float horizontalSpeedZ; // ความเร็วแกน Z
+        private float verticalSpeed; // ความเร็วแนวตั้ง
+        private float timeSinceGrounded = float.MaxValue; // เวลาตั้งแต่ออกจากพื้น
+        private float jumpBufferRemaining; // เวลาที่ยังจำปุ่มกระโดดอยู่
 
-        // Moving-platform support: the surface the player stood on after the last move, and the player's
-        // position in that surface's local space (so translation and rotation of the surface carry them).
-        private RideableSurface surface;
-        private Transform carrier;
-        private Vector3 carrierLocalPoint;
-        private RideableSurface groundSurfaceHit;
-        private Collider lastGroundCollider;
-        private RideableSurface lastGroundSurface;
-        private Vector3 externalVelocity;
-        private float pendingLiftAcceleration;
-        private float pendingLiftMaxSpeed;
+        private RideableSurface surface; // พื้นที่ยืนอยู่ตอนนี้
+        private Transform carrier; // transform ของพื้นที่พาไป
+        private Vector3 carrierLocalPoint; // ตำแหน่งผู้เล่นในพิกัดของพื้น
+        private RideableSurface groundSurfaceHit; // พื้นที่ชนในการขยับครั้งนี้
+        private Collider lastGroundCollider; // collider พื้นล่าสุด (cache)
+        private RideableSurface lastGroundSurface; // RideableSurface ของ collider ล่าสุด
+        private Vector3 externalVelocity; // แรงผลักภายนอกของเฟรมนี้ (ลม)
+        private float pendingLiftAcceleration; // แรงยกของเฟรมนี้ (ช่องลม)
+        private float pendingLiftMaxSpeed; // ความเร็วขึ้นสูงสุดของแรงยก
 
-        // Downhill slide on a tilted slippery surface (horizontal, world space). Zero everywhere else, so
-        // normal ground and flat ice behave exactly as without it.
-        private Vector3 slideVelocity;
+        private Vector3 slideVelocity; // ความเร็วไถลลงเนินลื่น (ศูนย์บนพื้นอื่น)
 
-        /// <summary>The <see cref="RideableSurface"/> the player is standing on, or null (static ground or airborne).</summary>
-        public RideableSurface CurrentSurface => surface;
+        /// <summary><see cref="RideableSurface"/> ที่ยืนอยู่ หรือ null (พื้นนิ่งหรือลอยอยู่)</summary>
+        public RideableSurface CurrentSurface => surface; // พื้นปัจจุบัน
 
-        /// <summary>When false the player ignores all input and stands still (game over / level complete).</summary>
-        public bool ControlEnabled { get; set; } = true;
+        /// <summary>false = ไม่รับอินพุตและยืนนิ่ง (แพ้ / ผ่านด่าน)</summary>
+        public bool ControlEnabled { get; set; } = true; // ควบคุมได้ไหม
 
-        /// <summary>True if the controller was touching the ground at the end of the last update.</summary>
-        public bool IsGrounded { get; private set; }
+        /// <summary>true ถ้าแตะพื้นตอนจบการอัปเดตล่าสุด</summary>
+        public bool IsGrounded { get; private set; } // อยู่บนพื้นไหม
 
-        /// <summary>Current velocity in world space (metres per second), as applied in the last update (own movement plus any slope slide).</summary>
-        public Vector3 Velocity => new Vector3(horizontalSpeedX + slideVelocity.x, verticalSpeed, horizontalSpeedZ + slideVelocity.z);
+        /// <summary>ความเร็วในโลก (m/s) จากการอัปเดตล่าสุด (การเดินเอง + การไถล)</summary>
+        public Vector3 Velocity => new Vector3(horizontalSpeedX + slideVelocity.x, verticalSpeed, horizontalSpeedZ + slideVelocity.z); // ความเร็วรวม
 
-        /// <summary>Top horizontal speed from the config, used to normalise <see cref="Velocity"/> for animation.</summary>
-        public float MaxMoveSpeed => config != null ? config.moveSpeed : 1f;
+        /// <summary>ความเร็วสูงสุดจาก config ใช้ปรับ <see cref="Velocity"/> สำหรับแอนิเมชัน</summary>
+        public float MaxMoveSpeed => config != null ? config.moveSpeed : 1f; // ความเร็ววิ่งสูงสุด
 
-        /// <summary>Raised on the frame a jump actually starts (after coyote time / jump buffer checks).</summary>
-        public event System.Action Jumped;
+        /// <summary>เกิดในเฟรมที่เริ่มกระโดดจริง</summary>
+        public event System.Action Jumped; // แจ้งว่ากระโดด
 
-        /// <summary>
-        /// True while another component (the glide, <see cref="GlideMode"/>) moves the player: walking, jumping,
-        /// gravity and pushes are paused here. See <see cref="SuspendMovement"/> / <see cref="ResumeMovement"/>.
-        /// </summary>
-        public bool MovementSuspended { get; private set; }
+        /// <summary>true ขณะคอมโพเนนต์อื่น (<see cref="GlideMode"/>) ขยับผู้เล่นอยู่. ดู <see cref="SuspendMovement"/> / <see cref="ResumeMovement"/></summary>
+        public bool MovementSuspended { get; private set; } // การเดินถูกพักไหม
 
-        /// <summary>Raised at the end of every <see cref="TeleportTo"/> (respawn). An external movement mode ends itself here.</summary>
-        public event System.Action Teleported;
+        /// <summary>เกิดตอนจบ <see cref="TeleportTo"/> (เกิดใหม่) ทุกครั้ง</summary>
+        public event System.Action Teleported; // แจ้งว่าถูกย้าย
 
-        /// <summary>
-        /// The current move input from the same Input System Move action (WASD, arrows, left stick) plus the
-        /// on-screen stick: x = right, y = forward, length 0..1. Zero while <see cref="ControlEnabled"/> is false.
-        /// </summary>
-        public Vector2 MoveInput
+        /// <summary>อินพุตเดินปัจจุบัน (WASD, ลูกศร, จอยซ้าย + จอยบนจอ): x = ขวา, y = หน้า, ยาว 0..1. ศูนย์เมื่อควบคุมไม่ได้</summary>
+        public Vector2 MoveInput => !ControlEnabled || moveAction == null ? Vector2.zero : Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>() + virtualMove, 1f); // รวมอินพุตทุกแหล่ง
+
+        /// <summary>true ขณะกดปุ่มกระโดด (คีย์/จอย/บนจอ) ค้าง; false เมื่อควบคุมไม่ได้</summary>
+        public bool JumpHeld => ControlEnabled && ((jumpAction != null && jumpAction.IsPressed()) || virtualJumpHeld); // กดกระโดดค้างไหม
+
+        /// <summary>ตั้งว่าปุ่มกระโดดบนจอถูกกดค้างไหม</summary>
+        public void SetVirtualJumpHeld(bool held) => virtualJumpHeld = held; // จำสถานะปุ่มบนจอ
+
+        /// <summary>ส่งการเคลื่อนที่ให้คอมโพเนนต์อื่นจนกว่า <see cref="ResumeMovement"/> (หรือเกิดใหม่): ออกจากพื้นและนับว่าลอย</summary>
+        public void SuspendMovement() // พักการเดิน
         {
-            get
+            if (MovementSuspended) return; // พักอยู่แล้วก็ข้าม
+            MovementSuspended = true; // บันทึกว่าพัก
+            SetSurface(null); // ออกจากพื้น
+            IsGrounded = false; // นับว่าลอย
+            slideVelocity = Vector3.zero; // ล้างการไถล
+            externalVelocity = Vector3.zero; // ล้างแรงผลัก
+            timeSinceGrounded = float.MaxValue; // ไม่มี coyote time
+            jumpBufferRemaining = 0f; // ล้างปุ่มกระโดดที่จำไว้
+        }
+
+        /// <summary>รับการเคลื่อนที่กลับหลัง <see cref="SuspendMovement"/> เริ่มจาก <paramref name="velocity"/> (m/s)</summary>
+        public void ResumeMovement(Vector3 velocity) // คืนการเดิน
+        {
+            MovementSuspended = false; // เลิกพัก
+            SetSpeeds(velocity); // ตั้งความเร็วเริ่ม
+            timeSinceGrounded = float.MaxValue; // ห้ามกระโดด coyote ออกจากการร่อน
+            jumpBufferRemaining = 0f; // ล้างปุ่มกระโดดที่จำไว้
+        }
+
+        /// <summary>ขณะพักการเดิน ตั้งค่าที่ <see cref="Velocity"/> รายงาน (ใช้กับแอนิเมชัน)</summary>
+        public void ReportSuspendedVelocity(Vector3 velocity) // รายงานความเร็วตอนพัก
+        {
+            if (MovementSuspended) SetSpeeds(velocity); // ตั้งเฉพาะตอนพักอยู่
+        }
+
+        private void SetSpeeds(Vector3 velocity) // ตั้งความเร็วทั้งสามแกน
+        {
+            horizontalSpeedX = velocity.x; // แกน X
+            horizontalSpeedZ = velocity.z; // แกน Z
+            verticalSpeed = velocity.y; // แนวตั้ง
+        }
+
+        /// <summary>ใส่ config และกล้องเมื่อสร้างผู้เล่นจากโค้ด (ไม่จำเป็นถ้าตั้งใน Inspector แล้ว)</summary>
+        public void Initialize(ObbyLevelConfig levelConfig, Transform cameraTransform) // ตั้งค่าจากโค้ด
+        {
+            config = levelConfig; // ตั้ง config
+            cameraReference = cameraTransform; // ตั้งกล้อง
+        }
+
+        /// <summary>ตั้งค่าจอยบนจอ (x = ขวา, y = หน้า, ยาว 0..1). ส่งศูนย์เมื่อปล่อย</summary>
+        public void SetVirtualMove(Vector2 value) => virtualMove = Vector2.ClampMagnitude(value, 1f); // จำค่าจอยบนจอ
+
+        /// <summary>สั่งกระโดดเหมือนเพิ่งกดปุ่ม (ปุ่มบนจอ)</summary>
+        public void RequestJump() // ขอกระโดด
+        {
+            if (config != null) jumpBufferRemaining = config.jumpBufferTime; // จำปุ่มกระโดดไว้
+        }
+
+        /// <summary>
+        /// เปลี่ยนความเร็วทันที (แท่นเด้ง). แนวราบบวกเพิ่มเข้าไป; แนวตั้งที่ไม่ใช่ศูนย์แทนที่ความเร็วเดิม
+        /// และถ้าขึ้นจะยกผู้เล่นออกจากพื้นโดยไม่มี coyote time.
+        /// </summary>
+        public void Launch(Vector3 velocity) // ดีดผู้เล่น
+        {
+            horizontalSpeedX += velocity.x; // เพิ่มความเร็ว X
+            horizontalSpeedZ += velocity.z; // เพิ่มความเร็ว Z
+            if (Mathf.Approximately(velocity.y, 0f)) return; // ไม่มีแนวตั้งก็จบ
+
+            verticalSpeed = velocity.y; // แทนที่ความเร็วแนวตั้ง
+            if (velocity.y > 0f) // ดีดขึ้น
             {
-                if (!ControlEnabled || moveAction == null) return Vector2.zero;
-                return Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>() + virtualMove, 1f);
+                IsGrounded = false; // ออกจากพื้น
+                timeSinceGrounded = float.MaxValue; // ไม่มี coyote time
+                jumpBufferRemaining = 0f; // ล้างปุ่มกระโดด
+                Jumped?.Invoke(); // เล่นท่ากระโดดตอนเด้งด้วย
             }
         }
 
-        /// <summary>
-        /// True while the jump key / gamepad button or the on-screen jump button is held (the glide climbs on it).
-        /// False while <see cref="ControlEnabled"/> is false.
-        /// </summary>
-        public bool JumpHeld => ControlEnabled && ((jumpAction != null && jumpAction.IsPressed()) || virtualJumpHeld);
-
-        /// <summary>Sets whether the on-screen jump button is held (touch controls call it on press and release).</summary>
-        public void SetVirtualJumpHeld(bool held)
-        {
-            virtualJumpHeld = held;
-        }
+        /// <summary>เพิ่มความเร็วลอย (m/s) สำหรับการขยับครั้งถัดไปเท่านั้น: เรียกทุกเฟรมขณะมีผล (ลม). ไม่เปลี่ยนความเร็วของผู้เล่นเอง</summary>
+        public void AddExternalVelocity(Vector3 velocity) => externalVelocity += velocity; // สะสมแรงผลัก
 
         /// <summary>
-        /// Hands movement to another component until <see cref="ResumeMovement"/> (or a respawn): this controller
-        /// stops moving the CharacterController, leaves the surface it rode and counts as airborne.
+        /// เพิ่มความเร่งขึ้นสำหรับการอัปเดตครั้งถัดไปเท่านั้น (ช่องลม): เรียกทุกเฟรม. บวกบนแรงโน้มถ่วง จึงต้องมากกว่า
+        /// แรงโน้มถ่วงถึงจะยก; ไม่ดันความเร็วขึ้นเกิน <paramref name="maxUpSpeed"/>.
         /// </summary>
-        public void SuspendMovement()
+        public void AddLift(float acceleration, float maxUpSpeed) // เพิ่มแรงยก
         {
-            if (MovementSuspended) return;
-            MovementSuspended = true;
-            SetSurface(null);
-            IsGrounded = false;
-            slideVelocity = Vector3.zero;
-            externalVelocity = Vector3.zero;
-            timeSinceGrounded = float.MaxValue;
-            jumpBufferRemaining = 0f;
+            pendingLiftAcceleration = Mathf.Max(pendingLiftAcceleration, acceleration); // ใช้ค่าที่แรงที่สุด
+            pendingLiftMaxSpeed = Mathf.Max(pendingLiftMaxSpeed, maxUpSpeed); // ใช้เพดานที่สูงที่สุด
         }
 
-        /// <summary>Takes movement back after <see cref="SuspendMovement"/>, starting from <paramref name="velocity"/> (world, metres per second).</summary>
-        public void ResumeMovement(Vector3 velocity)
+        /// <summary>ย้ายผู้เล่นไปตำแหน่งและทิศที่กำหนดทันที ล้างโมเมนตัมทั้งหมด. ใช้ตอนเกิดใหม่ ไม่แตะตัวจับเวลา</summary>
+        public void TeleportTo(Vector3 position, float yawDegrees) // วาร์ปผู้เล่น
         {
-            MovementSuspended = false;
-            horizontalSpeedX = velocity.x;
-            horizontalSpeedZ = velocity.z;
-            verticalSpeed = velocity.y;
-            timeSinceGrounded = float.MaxValue; // no coyote jump out of a glide
-            jumpBufferRemaining = 0f;
+            SetSurface(null); // ออกจากพื้น
+            externalVelocity = Vector3.zero; // ล้างแรงผลัก
+            slideVelocity = Vector3.zero; // ล้างการไถล
+
+            characterController.enabled = false; // ปิดก่อน เพราะ CharacterController จะทับการย้าย transform
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yawDegrees, 0f)); // ย้ายและหมุน
+            characterController.enabled = true; // เปิดกลับ
+
+            horizontalSpeedX = 0f; // ล้างความเร็ว X
+            horizontalSpeedZ = 0f; // ล้างความเร็ว Z
+            verticalSpeed = 0f; // ล้างความเร็วแนวตั้ง
+            jumpBufferRemaining = 0f; // ล้างปุ่มกระโดด
+            timeSinceGrounded = float.MaxValue; // ไม่มี coyote time
+
+            MovementSuspended = false; // เกิดใหม่จบโหมดภายนอก (ร่อน) เสมอ
+            Teleported?.Invoke(); // แจ้งว่าถูกย้าย
         }
 
-        /// <summary>While movement is suspended, sets what <see cref="Velocity"/> reports (animation), metres per second.</summary>
-        public void ReportSuspendedVelocity(Vector3 velocity)
+        private void Awake() // ตั้งค่าตอนเริ่ม
         {
-            if (!MovementSuspended) return;
-            horizontalSpeedX = velocity.x;
-            horizontalSpeedZ = velocity.z;
-            verticalSpeed = velocity.y;
+            characterController = GetComponent<CharacterController>(); // เก็บ CharacterController
+
+            moveAction = new InputAction("Move", InputActionType.Value, expectedControlType: "Vector2"); // สร้าง action เดิน
+            moveAction.AddCompositeBinding("2DVector") // ผูกปุ่ม WASD
+                .With("Up", "<Keyboard>/w") // W ขึ้น
+                .With("Down", "<Keyboard>/s") // S ลง
+                .With("Left", "<Keyboard>/a") // A ซ้าย
+                .With("Right", "<Keyboard>/d"); // D ขวา
+            moveAction.AddCompositeBinding("2DVector") // ผูกปุ่มลูกศร
+                .With("Up", "<Keyboard>/upArrow") // ลูกศรขึ้น
+                .With("Down", "<Keyboard>/downArrow") // ลูกศรลง
+                .With("Left", "<Keyboard>/leftArrow") // ลูกศรซ้าย
+                .With("Right", "<Keyboard>/rightArrow"); // ลูกศรขวา
+            moveAction.AddBinding("<Gamepad>/leftStick"); // จอยซ้าย
+
+            jumpAction = new InputAction("Jump", InputActionType.Button); // สร้าง action กระโดด
+            jumpAction.AddBinding("<Keyboard>/space"); // ปุ่ม Space
+            jumpAction.AddBinding("<Gamepad>/buttonSouth"); // ปุ่มล่างของจอย
         }
 
-        /// <summary>
-        /// Injects the config and camera when the player is created from code. Optional when the
-        /// serialized fields are already assigned.
-        /// </summary>
-        public void Initialize(ObbyLevelConfig levelConfig, Transform cameraTransform)
+        private void OnEnable() // เปิดใช้งาน
         {
-            config = levelConfig;
-            cameraReference = cameraTransform;
+            moveAction.Enable(); // เปิดอินพุตเดิน
+            jumpAction.Enable(); // เปิดอินพุตกระโดด
         }
 
-        /// <summary>Sets the on-screen stick value (x = right, y = forward, length 0..1). Pass zero to release.</summary>
-        public void SetVirtualMove(Vector2 value)
+        private void OnDisable() // ปิดใช้งาน
         {
-            virtualMove = Vector2.ClampMagnitude(value, 1f);
+            SetSurface(null); // ออกจากพื้น
+            moveAction.Disable(); // ปิดอินพุตเดิน
+            jumpAction.Disable(); // ปิดอินพุตกระโดด
         }
 
-        /// <summary>Queues a jump, as if the jump key had just been pressed (on-screen jump button).</summary>
-        public void RequestJump()
+        private void OnControllerColliderHit(ControllerColliderHit hit) // ชนอะไรระหว่างขยับ
         {
-            if (config != null) jumpBufferRemaining = config.jumpBufferTime;
-        }
+            if (hit.normal.y < groundNormalMinY) return; // ไม่ใช่พื้นก็ข้าม
 
-        /// <summary>
-        /// Gives the player an instant velocity change (bounce pad, launcher). Horizontal parts are added
-        /// to the current horizontal speed (air control then pulls it back toward the input); a non-zero
-        /// vertical part replaces the vertical speed, and an upward one lifts the player off the ground
-        /// without coyote time.
-        /// </summary>
-        public void Launch(Vector3 velocity)
-        {
-            horizontalSpeedX += velocity.x;
-            horizontalSpeedZ += velocity.z;
-            if (Mathf.Approximately(velocity.y, 0f)) return;
-
-            verticalSpeed = velocity.y;
-            if (velocity.y > 0f)
+            Collider ground = hit.collider; // collider ที่เหยียบ
+            if (ground != lastGroundCollider) // เปลี่ยน collider ใหม่
             {
-                IsGrounded = false;
-                timeSinceGrounded = float.MaxValue;
-                jumpBufferRemaining = 0f;
-                Jumped?.Invoke(); // plays the jump animation for bounces too
+                lastGroundCollider = ground; // จำ collider
+                lastGroundSurface = ground != null ? ground.GetComponentInParent<RideableSurface>() : null; // หา RideableSurface ครั้งเดียว
             }
+            if (lastGroundSurface != null) groundSurfaceHit = lastGroundSurface; // บันทึกพื้นที่เหยียบ
         }
 
-        /// <summary>
-        /// Adds a drift velocity (metres per second, world space) for the next move only: call it every
-        /// frame while it applies (wind gust, current). It moves the player without changing their own speed.
-        /// </summary>
-        public void AddExternalVelocity(Vector3 velocity)
+        /// <summary>เปลี่ยนพื้นที่ขี่อยู่ แจ้งพื้นเก่าและใหม่ แล้วจำจุดพาใหม่</summary>
+        private void SetSurface(RideableSurface next) // ตั้งพื้นที่ยืน
         {
-            externalVelocity += velocity;
-        }
-
-        /// <summary>
-        /// Adds upward acceleration for the next update only (wind vent): call it every frame while it
-        /// applies. It is added on top of gravity, so it must exceed gravity to lift; it never pushes
-        /// the vertical speed above <paramref name="maxUpSpeed"/>. A grounded player is lifted off the floor.
-        /// </summary>
-        public void AddLift(float acceleration, float maxUpSpeed)
-        {
-            pendingLiftAcceleration = Mathf.Max(pendingLiftAcceleration, acceleration);
-            pendingLiftMaxSpeed = Mathf.Max(pendingLiftMaxSpeed, maxUpSpeed);
-        }
-
-        /// <summary>
-        /// Moves the player instantly to a position and facing, clearing all momentum.
-        /// Used for respawning; does not touch the level timer.
-        /// </summary>
-        public void TeleportTo(Vector3 position, float yawDegrees)
-        {
-            SetSurface(null);
-            externalVelocity = Vector3.zero;
-            slideVelocity = Vector3.zero;
-
-            // A CharacterController overrides transform changes while enabled.
-            characterController.enabled = false;
-            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yawDegrees, 0f));
-            characterController.enabled = true;
-
-            horizontalSpeedX = 0f;
-            horizontalSpeedZ = 0f;
-            verticalSpeed = 0f;
-            jumpBufferRemaining = 0f;
-            timeSinceGrounded = float.MaxValue;
-
-            // A respawn always ends an external movement mode (glide).
-            MovementSuspended = false;
-            Teleported?.Invoke();
-        }
-
-        private void Awake()
-        {
-            characterController = GetComponent<CharacterController>();
-
-            moveAction = new InputAction("Move", InputActionType.Value, expectedControlType: "Vector2");
-            moveAction.AddCompositeBinding("2DVector")
-                .With("Up", "<Keyboard>/w")
-                .With("Down", "<Keyboard>/s")
-                .With("Left", "<Keyboard>/a")
-                .With("Right", "<Keyboard>/d");
-            moveAction.AddCompositeBinding("2DVector")
-                .With("Up", "<Keyboard>/upArrow")
-                .With("Down", "<Keyboard>/downArrow")
-                .With("Left", "<Keyboard>/leftArrow")
-                .With("Right", "<Keyboard>/rightArrow");
-            moveAction.AddBinding("<Gamepad>/leftStick");
-
-            jumpAction = new InputAction("Jump", InputActionType.Button);
-            jumpAction.AddBinding("<Keyboard>/space");
-            jumpAction.AddBinding("<Gamepad>/buttonSouth");
-        }
-
-        private void OnEnable()
-        {
-            moveAction.Enable();
-            jumpAction.Enable();
-        }
-
-        private void OnDisable()
-        {
-            SetSurface(null);
-            moveAction.Disable();
-            jumpAction.Disable();
-        }
-
-        private void OnControllerColliderHit(ControllerColliderHit hit)
-        {
-            if (hit.normal.y < groundNormalMinY) return;
-
-            Collider ground = hit.collider;
-            if (ground != lastGroundCollider)
+            if (next != surface) // เปลี่ยนพื้น
             {
-                lastGroundCollider = ground;
-                lastGroundSurface = ground != null ? ground.GetComponentInParent<RideableSurface>() : null;
-            }
-            if (lastGroundSurface != null) groundSurfaceHit = lastGroundSurface;
-        }
-
-        /// <summary>Switches the surface the player rides, telling the old and new one, and re-samples the carry point.</summary>
-        private void SetSurface(RideableSurface next)
-        {
-            if (next != surface)
-            {
-                RideableSurface previous = surface;
-                surface = next;
-                if (previous != null) previous.SetRider(null);
-                if (next != null) next.SetRider(this);
+                RideableSurface previous = surface; // พื้นเก่า
+                surface = next; // พื้นใหม่
+                if (previous != null) previous.SetRider(null); // บอกพื้นเก่าว่าออกแล้ว
+                if (next != null) next.SetRider(this); // บอกพื้นใหม่ว่ามาแล้ว
             }
 
-            carrier = surface != null ? surface.transform : null;
-            if (carrier != null) carrierLocalPoint = carrier.InverseTransformPoint(transform.position);
+            carrier = surface != null ? surface.transform : null; // transform ที่พาไป
+            if (carrier != null) carrierLocalPoint = carrier.InverseTransformPoint(transform.position); // จำตำแหน่งในพิกัดพื้น
         }
 
         /// <summary>
-        /// Face normal of the ground straight under the player, when it belongs to the surface they stand on
-        /// and is tilted between <see cref="slideMinAngle"/> and the walkable limit. A ray (not the contact
-        /// normal) so standing on a pad's edge never reads as a slope.
+        /// normal ของพื้นใต้ผู้เล่น ถ้าเป็นพื้นเดียวกับที่ยืนและเอียงระหว่าง <see cref="slideMinAngle"/> กับขีดจำกัดที่เดินได้.
+        /// ใช้ ray (ไม่ใช่ contact normal) จึงยืนขอบแท่นแล้วไม่นับเป็นเนิน.
         /// </summary>
-        private bool TryGetSlopeNormal(out Vector3 normal)
+        private bool TryGetSlopeNormal(out Vector3 normal) // หา normal ของเนิน
         {
-            normal = Vector3.up;
-            Vector3 origin = transform.position + Vector3.up * SlopeProbeHeight; // inside the capsule: the ray ignores it
-            if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, SlopeProbeHeight + SlopeProbeDepth,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            normal = Vector3.up; // ค่าเริ่มต้นคือพื้นเรียบ
+            Vector3 origin = transform.position + Vector3.up * SlopeProbeHeight; // จุดยิงอยู่ในแคปซูล (ray ไม่ชนตัวเอง)
+            if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, SlopeProbeHeight + SlopeProbeDepth, // ยิง ray ลง
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false; // ไม่โดนอะไรก็ไม่ใช่เนิน
 
-            RideableSurface hitSurface = hit.collider == lastGroundCollider ? lastGroundSurface : hit.collider.GetComponentInParent<RideableSurface>();
-            if (hitSurface != surface) return false;
-            if (hit.normal.y < groundNormalMinY || hit.normal.y > Mathf.Cos(slideMinAngle * Mathf.Deg2Rad)) return false;
-            normal = hit.normal;
-            return true;
+            RideableSurface hitSurface = hit.collider == lastGroundCollider ? lastGroundSurface : hit.collider.GetComponentInParent<RideableSurface>(); // พื้นที่ ray โดน
+            if (hitSurface != surface) return false; // ไม่ใช่พื้นที่ยืนอยู่
+            if (hit.normal.y < groundNormalMinY || hit.normal.y > Mathf.Cos(slideMinAngle * Mathf.Deg2Rad)) return false; // ชันเกินหรือเรียบเกิน
+            normal = hit.normal; // ส่ง normal ของเนิน
+            return true; // เป็นเนิน
         }
 
-        private void OnDestroy()
+        private void OnDestroy() // ถูกทำลาย
         {
-            moveAction?.Dispose();
-            jumpAction?.Dispose();
+            moveAction?.Dispose(); // คืนทรัพยากร action เดิน
+            jumpAction?.Dispose(); // คืนทรัพยากร action กระโดด
         }
 
-        private void Update()
+        private void Update() // ทุกเฟรม
         {
-            if (config == null) return;
+            if (config == null) return; // ไม่มีค่าตั้งก็ข้าม
 
-            if (MovementSuspended)
+            if (MovementSuspended) // คอมโพเนนต์อื่น (ร่อน) ขยับอยู่: ทิ้งแรงรายเฟรมไม่ให้สะสม
             {
-                // Another component (glide) moves the player; drop per-frame pushes so they do not pile up.
-                externalVelocity = Vector3.zero;
-                pendingLiftAcceleration = 0f;
-                pendingLiftMaxSpeed = 0f;
-                jumpBufferRemaining = 0f;
-                return;
+                externalVelocity = Vector3.zero; // ล้างแรงผลัก
+                pendingLiftAcceleration = 0f; // ล้างแรงยก
+                pendingLiftMaxSpeed = 0f; // ล้างเพดานแรงยก
+                jumpBufferRemaining = 0f; // ล้างปุ่มกระโดด
+                return; // จบเฟรม
             }
 
-            float dt = Time.deltaTime;
+            float dt = Time.deltaTime; // เวลาของเฟรมนี้
 
-            Vector2 input = Vector2.zero;
-            if (ControlEnabled)
+            Vector2 input = Vector2.zero; // อินพุตเดิน
+            if (ControlEnabled) // ควบคุมได้
             {
-                input = moveAction.ReadValue<Vector2>() + virtualMove;
-                input = Vector2.ClampMagnitude(input, 1f);
-                if (jumpAction.WasPressedThisFrame()) jumpBufferRemaining = config.jumpBufferTime;
+                input = Vector2.ClampMagnitude(moveAction.ReadValue<Vector2>() + virtualMove, 1f); // รวมคีย์บอร์ด/จอย/จอยบนจอ
+                if (jumpAction.WasPressedThisFrame()) jumpBufferRemaining = config.jumpBufferTime; // จำการกดกระโดด
             }
-            else
-            {
-                jumpBufferRemaining = 0f;
-            }
+            else jumpBufferRemaining = 0f; // ควบคุมไม่ได้ก็ล้างปุ่มกระโดด
 
-            // Camera-relative move direction on the horizontal plane.
-            Vector3 moveDir = Vector3.zero;
-            if (input.sqrMagnitude > 0.0001f)
+            Vector3 moveDir = Vector3.zero; // ทิศเดินแนวราบตามกล้อง
+            if (input.sqrMagnitude > 0.0001f) // มีอินพุต
             {
-                Vector3 forward = cameraReference != null ? cameraReference.forward : transform.forward;
-                forward.y = 0f;
-                if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
-                forward.Normalize();
-                Vector3 right = new Vector3(forward.z, 0f, -forward.x);
-                moveDir = forward * input.y + right * input.x;
+                Vector3 forward = cameraReference != null ? cameraReference.forward : transform.forward; // ทิศหน้าของกล้อง
+                forward.y = 0f; // ตัดแนวตั้ง
+                if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward; // กันทิศเป็นศูนย์
+                forward.Normalize(); // ทำให้ยาว 1
+                Vector3 right = new Vector3(forward.z, 0f, -forward.x); // ทิศขวา
+                moveDir = forward * input.y + right * input.x; // ทิศเดินรวม
             }
 
-            // Tilted slippery ground (story-004, Glacier 2 snow ramp): gravity projected on the slope plane,
-            // times (1 - Traction), pulls the player downhill; drag caps it at a terminal slide speed. The slide
-            // is kept in the air and handed to the normal movement on any other ground (grip / ice then apply).
-            float slopeStick = 0f;
-            if (IsGrounded && surface != null && surface.Traction < 1f && TryGetSlopeNormal(out Vector3 slopeNormal))
+            float slopeStick = 0f; // แรงกดเพิ่มบนเนิน
+            if (IsGrounded && surface != null && surface.Traction < 1f && TryGetSlopeNormal(out Vector3 slopeNormal)) // อยู่บนเนินลื่น: แรงโน้มถ่วงดึงลงเนิน
             {
-                float pull = config.gravity * slideGravityScale * (1f - surface.Traction) * slopeNormal.y;
-                slideVelocity += new Vector3(slopeNormal.x, 0f, slopeNormal.z) * (pull * dt);
-                slideVelocity -= slideVelocity * Mathf.Min(1f, slideDrag * dt);
+                float pull = config.gravity * slideGravityScale * (1f - surface.Traction) * slopeNormal.y; // แรงดึงลงเนิน
+                slideVelocity += new Vector3(slopeNormal.x, 0f, slopeNormal.z) * (pull * dt); // เร่งการไถล
+                slideVelocity -= slideVelocity * Mathf.Min(1f, slideDrag * dt); // แรงต้านจำกัดความเร็วไถล
 
-                // Moving downhill, push down a little harder so the controller stays on the slope.
-                Vector3 downhill = new Vector3(slopeNormal.x, 0f, slopeNormal.z);
-                float tilt = downhill.magnitude;
-                if (tilt > 0.0001f)
+                Vector3 downhill = new Vector3(slopeNormal.x, 0f, slopeNormal.z); // ทิศลงเนิน
+                float tilt = downhill.magnitude; // ความชัน
+                if (tilt > 0.0001f) // เอียงจริง
                 {
-                    float downhillSpeed = Vector3.Dot(new Vector3(horizontalSpeedX, 0f, horizontalSpeedZ) + slideVelocity, downhill / tilt);
-                    slopeStick = Mathf.Max(0f, downhillSpeed) * (tilt / Mathf.Max(0.05f, slopeNormal.y));
+                    float downhillSpeed = Vector3.Dot(new Vector3(horizontalSpeedX, 0f, horizontalSpeedZ) + slideVelocity, downhill / tilt); // ความเร็วลงเนิน
+                    slopeStick = Mathf.Max(0f, downhillSpeed) * (tilt / Mathf.Max(0.05f, slopeNormal.y)); // กดลงแรงขึ้นตอนวิ่งลงเนิน
                 }
             }
-            else if (IsGrounded && slideVelocity.sqrMagnitude > 0f)
+            else if (IsGrounded && slideVelocity.sqrMagnitude > 0f) // ออกจากเนินมาพื้นอื่น
             {
-                horizontalSpeedX += slideVelocity.x;
-                horizontalSpeedZ += slideVelocity.z;
-                slideVelocity = Vector3.zero;
+                horizontalSpeedX += slideVelocity.x; // ส่งการไถลเข้าความเร็วปกติ
+                horizontalSpeedZ += slideVelocity.z; // ส่งการไถลเข้าความเร็วปกติ
+                slideVelocity = Vector3.zero; // ล้างการไถล
             }
 
-            // Horizontal velocity: accelerate toward the target (less control in the air).
-            // Slippery ground (ice) scales the ground acceleration down: the player keeps their momentum.
-            float grip = IsGrounded && surface != null ? surface.Traction : 1f;
-            float accel = config.groundAcceleration * (IsGrounded ? grip : config.airControl);
-            float maxDelta = accel * dt;
-            float targetX = moveDir.x * config.moveSpeed;
-            float targetZ = moveDir.z * config.moveSpeed;
-            float dx = targetX - horizontalSpeedX;
-            float dz = targetZ - horizontalSpeedZ;
-            float deltaLen = Mathf.Sqrt(dx * dx + dz * dz);
-            if (deltaLen <= maxDelta || deltaLen < 0.0001f)
+            float grip = IsGrounded && surface != null ? surface.Traction : 1f; // การยึดเกาะ (น้ำแข็งน้อย)
+            float accel = config.groundAcceleration * (IsGrounded ? grip : config.airControl); // ความเร่ง (กลางอากาศน้อยกว่า)
+            float maxDelta = accel * dt; // เปลี่ยนความเร็วได้สูงสุดในเฟรมนี้
+            float targetX = moveDir.x * config.moveSpeed; // ความเร็ว X เป้าหมาย
+            float targetZ = moveDir.z * config.moveSpeed; // ความเร็ว Z เป้าหมาย
+            float dx = targetX - horizontalSpeedX; // ส่วนต่าง X
+            float dz = targetZ - horizontalSpeedZ; // ส่วนต่าง Z
+            float deltaLen = Mathf.Sqrt(dx * dx + dz * dz); // ขนาดส่วนต่าง
+            if (deltaLen <= maxDelta || deltaLen < 0.0001f) // ถึงเป้าได้ในเฟรมนี้
             {
-                horizontalSpeedX = targetX;
-                horizontalSpeedZ = targetZ;
+                horizontalSpeedX = targetX; // ตั้งเท่าเป้า
+                horizontalSpeedZ = targetZ; // ตั้งเท่าเป้า
             }
-            else
+            else // ยังไม่ถึง
             {
-                float k = maxDelta / deltaLen;
-                horizontalSpeedX += dx * k;
-                horizontalSpeedZ += dz * k;
+                float k = maxDelta / deltaLen; // สัดส่วนที่ขยับได้
+                horizontalSpeedX += dx * k; // เข้าหาเป้า X
+                horizontalSpeedZ += dz * k; // เข้าหาเป้า Z
             }
 
-            // Vertical: coyote time + jump buffer + gravity.
-            if (IsGrounded) timeSinceGrounded = 0f;
-            else timeSinceGrounded += dt;
+            if (IsGrounded) timeSinceGrounded = 0f; // อยู่บนพื้นรีเซ็ตเวลา
+            else timeSinceGrounded += dt; // ลอยอยู่นับเวลา
 
-            jumpBufferRemaining -= dt;
-            bool canJump = timeSinceGrounded <= config.coyoteTime;
-            if (jumpBufferRemaining > 0f && canJump)
+            jumpBufferRemaining -= dt; // ลดเวลาจำปุ่มกระโดด
+            bool canJump = timeSinceGrounded <= config.coyoteTime; // ยังอยู่ใน coyote time ไหม
+            if (jumpBufferRemaining > 0f && canJump) // กระโดดได้
             {
-                verticalSpeed = config.jumpSpeed;
-                jumpBufferRemaining = 0f;
-                timeSinceGrounded = float.MaxValue; // consume coyote window: no double jump
-                Jumped?.Invoke();
+                verticalSpeed = config.jumpSpeed; // ความเร็วกระโดด
+                jumpBufferRemaining = 0f; // ใช้ปุ่มแล้ว
+                timeSinceGrounded = float.MaxValue; // ใช้ coyote แล้ว: ห้ามกระโดดซ้อน
+                Jumped?.Invoke(); // แจ้งว่ากระโดด
             }
-            else if (IsGrounded && verticalSpeed <= 0f)
-            {
-                verticalSpeed = -(config.groundedStickSpeed + slopeStick);
-            }
-            else
-            {
-                verticalSpeed = Mathf.Max(verticalSpeed - config.gravity * dt, -config.maxFallSpeed);
-            }
+            else if (IsGrounded && verticalSpeed <= 0f) verticalSpeed = -(config.groundedStickSpeed + slopeStick); // อยู่บนพื้น: กดติดพื้น
+            else verticalSpeed = Mathf.Max(verticalSpeed - config.gravity * dt, -config.maxFallSpeed); // ลอยอยู่: ตกตามแรงโน้มถ่วง
 
-            // Wind vent lift (on top of gravity / the grounded stick).
-            if (pendingLiftAcceleration > 0f)
+            if (pendingLiftAcceleration > 0f) // มีแรงยกจากช่องลม
             {
-                if (IsGrounded && verticalSpeed < 0f) verticalSpeed = 0f;
-                if (verticalSpeed < pendingLiftMaxSpeed)
-                {
-                    verticalSpeed = Mathf.Min(verticalSpeed + pendingLiftAcceleration * dt, pendingLiftMaxSpeed);
-                }
-                pendingLiftAcceleration = 0f;
-                pendingLiftMaxSpeed = 0f;
+                if (IsGrounded && verticalSpeed < 0f) verticalSpeed = 0f; // ยกออกจากพื้น
+                if (verticalSpeed < pendingLiftMaxSpeed) verticalSpeed = Mathf.Min(verticalSpeed + pendingLiftAcceleration * dt, pendingLiftMaxSpeed); // เร่งขึ้นไม่เกินเพดาน
+                pendingLiftAcceleration = 0f; // ใช้แล้วล้าง
+                pendingLiftMaxSpeed = 0f; // ใช้แล้วล้าง
             }
 
-            // Riding a moving surface: follow its movement since the last frame (plus its own drift).
-            Vector3 carry = Vector3.zero;
-            if (IsGrounded && surface != null && carrier != null)
+            Vector3 carry = Vector3.zero; // ระยะที่พื้นพาไป
+            if (IsGrounded && surface != null && carrier != null) // ยืนบนพื้นที่เคลื่อนที่
             {
-                Physics.SyncTransforms(); // let the controller see the platform where it is drawn
-                carry = carrier.TransformPoint(carrierLocalPoint) - transform.position;
-                carry += surface.SurfaceVelocity * dt;
-                if (carry.sqrMagnitude > maxCarryDistance * maxCarryDistance) carry = Vector3.zero;
+                Physics.SyncTransforms(); // ให้ฟิสิกส์เห็นแท่นในตำแหน่งที่วาด
+                carry = carrier.TransformPoint(carrierLocalPoint) - transform.position; // ระยะที่พื้นขยับตั้งแต่เฟรมก่อน
+                carry += surface.SurfaceVelocity * dt; // บวกการไหลของผิว
+                if (carry.sqrMagnitude > maxCarryDistance * maxCarryDistance) carry = Vector3.zero; // ขยับไกลเกินไม่พา
             }
 
-            Vector3 velocity = new Vector3(horizontalSpeedX + slideVelocity.x, verticalSpeed, horizontalSpeedZ + slideVelocity.z);
-            Vector3 motion = (velocity + externalVelocity) * dt + carry;
-            externalVelocity = Vector3.zero;
-            groundSurfaceHit = null;
-            characterController.Move(motion);
-            IsGrounded = characterController.isGrounded;
-            SetSurface(IsGrounded ? groundSurfaceHit : null);
+            Vector3 velocity = new Vector3(horizontalSpeedX + slideVelocity.x, verticalSpeed, horizontalSpeedZ + slideVelocity.z); // ความเร็วรวม
+            Vector3 motion = (velocity + externalVelocity) * dt + carry; // ระยะที่จะขยับเฟรมนี้
+            externalVelocity = Vector3.zero; // แรงผลักใช้ครั้งเดียว
+            groundSurfaceHit = null; // ล้างพื้นที่ชนก่อนขยับ
+            characterController.Move(motion); // ขยับตัวละคร
+            IsGrounded = characterController.isGrounded; // อัปเดตสถานะพื้น
+            SetSurface(IsGrounded ? groundSurfaceHit : null); // ตั้งพื้นที่ยืน
 
-            // Bumping into a ceiling cancels upward speed.
-            if ((characterController.collisionFlags & CollisionFlags.Above) != 0 && verticalSpeed > 0f)
-            {
-                verticalSpeed = 0f;
-            }
+            if ((characterController.collisionFlags & CollisionFlags.Above) != 0 && verticalSpeed > 0f) verticalSpeed = 0f; // ชนเพดานหยุดขึ้น
 
-            // Face the direction of travel.
-            if (moveDir.sqrMagnitude > 0.0001f)
+            if (moveDir.sqrMagnitude > 0.0001f) // มีทิศเดิน
             {
-                Quaternion target = Quaternion.LookRotation(moveDir, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, target, config.turnSpeed * dt);
+                Quaternion target = Quaternion.LookRotation(moveDir, Vector3.up); // มุมที่ต้องการ
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, target, config.turnSpeed * dt); // หันตามทิศเดิน
             }
         }
     }

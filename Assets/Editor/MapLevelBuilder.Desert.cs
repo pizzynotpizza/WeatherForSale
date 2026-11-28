@@ -1,1072 +1,999 @@
 #if UNITY_EDITOR
-using System.Collections.Generic;
-using UnityEditor;
-using UnityEngine;
-using UnityEngine.Rendering;
-using WeatherForSale.Obby;
+using System.Collections.Generic; // ใช้ List
+using UnityEditor; // ใช้ AssetDatabase
+using UnityEngine; // API หลักของ Unity
+using UnityEngine.Rendering; // ใช้ ShadowCastingMode, IndexFormat
+using WeatherForSale.Obby; // คอมโพเนนต์อุปสรรคของ obby
 
-namespace WeatherForSale.EditorTools
+namespace WeatherForSale.EditorTools // เครื่องมือฝั่ง Editor ของเกม
 {
     /// <summary>
-    /// Desert layouts (story 004): level 1 "Cacti and stone pillars" (กระบองเพชรกับเสาไฟ) and level 2
-    /// "Quicksand pits" (บ่อทรายดูด). The course runs along +Z from the start pad at the origin over rippled
-    /// golden quicksand (the kill slab); pads are KayKit hills in colour set 5 (golden sand top).
-    /// Level 1 (play-test pass): a tumbleweed canyon (one continuous path; four lanes of tumbleweeds tumble in over
-    /// the dune banks on both sides, drop into the canyon, cross the path and bounce away over the far bank),
-    /// collapsing sandstone pillars, a narrow winding path that weaves between cacti in a light sandstorm, a timed
-    /// sand geyser up to checkpoint 2, a rotating sandstone turnstile, and a sandstone bridge that crumbles span by
-    /// span as you run. Level 2: sinking slabs, sand ferries, a tumbleweed slab, a sandstorm ledge, a narrow
-    /// winding cactus path, crumbling pillars.
-    /// Reach used to place everything (moveSpeed 6, jumpSpeed 9, gravity 25): about 4 m flat or 3.9 m with a
-    /// 0.5 m rise, 1.6 m jump apex. Main-path gaps (edge to edge) are 0.9 - 2.75 m with 0 - 0.4 m rises (the geyser
-    /// ledges rise 3.0 - 3.2 m and are reachable only by the geyser); the hidden-Shard branches use 3.35 - 3.46 m gaps.
+    /// Layout ทะเลทราย (story 004): ด่าน 1 "Cacti and stone pillars" (กระบองเพชรกับเสาไฟ) และด่าน 2
+    /// "Quicksand pits" (บ่อทรายดูด). เส้นทางวิ่งไปทาง +Z จากแท่นเริ่มที่จุดกำเนิด เหนือทรายดูดสีทอง (พื้นตาย);
+    /// แท่นเป็นเนิน KayKit ชุดสี 5 (ยอดทรายทอง).
+    /// ด่าน 1: หุบผาลูกหญ้ากลิ้ง, แผ่นจม, ทางแคบคดเคี้ยวผ่านกระบองเพชรในพายุทราย, geyser ทราย, ประตูหมุน, สะพานหินถล่ม.
+    /// ด่าน 2: แผ่นจม, แพทราย, แผ่นยาวกับลูกหญ้ากลิ้ง, ขอบแคบในพายุทราย, ทางคดเคี้ยวกระบองเพชร.
+    /// ระยะที่ใช้วาง (moveSpeed 6, jumpSpeed 9, gravity 25): กระโดดราบได้ราว 4 ม., สูงสุด 1.6 ม.
+    /// ช่องว่างทางหลัก 0.9 - 2.75 ม. สูงขึ้น 0 - 0.4 ม.; ทางลับไป Shard ใช้ช่อง 3.35 - 3.46 ม.
     /// </summary>
-    internal static partial class MapLevelBuilder
+    internal static partial class MapLevelBuilder // ส่วนทะเลทรายของคลาส partial
     {
-        /// <summary>Surface of the quicksand (top of the kill slab).</summary>
-        private const float SandTopY = -2f;
+        /// <summary>ผิวทรายดูด (ด้านบนของพื้นตาย).</summary>
+        private const float SandTopY = -2f; // ความสูงผิวทรายดูด
 
-        // ---- Difficulty tuning (story 004 difficulty pass). Layout coordinates stay inline in the builders;
-        // per-instance timings (tumbleweed speed / phase, ferry period) are written next to each call.
+        // ---- ค่าปรับความยาก (story 004). พิกัดอยู่ในตัวสร้างด่าน; เวลาเฉพาะชิ้นเขียนไว้ตรงที่เรียก.
 
-        /// <summary>Rise speed of every sinking slab after the player steps off, metres per second.</summary>
-        private const float DesertSinkRiseSpeed = 1.0f;
-        /// <summary>Level 2 opening chain and last slab: a slab 2 m above the sand is under in about 1.7 s.</summary>
-        private const float DesertSinkChainSpeed = 1.2f;
-        /// <summary>Level 2 long slab with the tumbleweeds: slower, about 6.5 s from rest to under the sand.</summary>
-        private const float DesertSinkLongSpeed = 0.55f;
-        /// <summary>Hidden-Shard branch slabs (level 2), faster than the main path.</summary>
-        private const float DesertSinkSecretSpeed = 1.4f;
+        /// <summary>ความเร็วลอยกลับของแผ่นจมหลังผู้เล่นลงจากแผ่น (ม./วิ).</summary>
+        private const float DesertSinkRiseSpeed = 1.0f; // ความเร็วลอยกลับ
+        /// <summary>ด่าน 2 แผ่นจมช่วงแรกและแผ่นสุดท้าย: แผ่นสูง 2 ม. จมมิดใน ~1.7 วิ.</summary>
+        private const float DesertSinkChainSpeed = 1.2f; // ความเร็วจมแบบเร็ว
+        /// <summary>แผ่นยาวที่มีลูกหญ้ากลิ้ง: จมช้า ~6.5 วิ.</summary>
+        private const float DesertSinkLongSpeed = 0.55f; // ความเร็วจมแบบช้า
+        /// <summary>แผ่นจมในทางลับ (ด่าน 2) เร็วกว่าทางหลัก.</summary>
+        private const float DesertSinkSecretSpeed = 1.4f; // ความเร็วจมทางลับ
 
-        /// <summary>Collapsing sandstone pillar: seconds from the first step until it gives way (keeps counting if you leave).</summary>
-        private const float DesertCrumbleStandSeconds = 0.55f;
-        /// <summary>Seconds the pillar takes to drop under the sand.</summary>
-        private const float DesertCrumbleFallSeconds = 0.5f;
-        /// <summary>Seconds the pillar stays gone before it rises back.</summary>
-        private const float DesertCrumbleGoneSeconds = 2.5f;
-        /// <summary>Seconds the pillar takes to rise back.</summary>
-        private const float DesertCrumbleReturnSeconds = 1.0f;
-        /// <summary>Peak shake of a crumbling pillar during its warning, metres.</summary>
-        private const float DesertCrumbleShakeAmplitude = 0.07f;
+        /// <summary>วินาทีที่หินถล่มใช้ร่วงลงใต้ทราย.</summary>
+        private const float DesertCrumbleFallSeconds = 0.5f; // เวลาร่วง
+        /// <summary>วินาทีที่หายไปก่อนลอยกลับ.</summary>
+        private const float DesertCrumbleGoneSeconds = 2.5f; // เวลาหายไป
+        /// <summary>วินาทีที่ใช้ลอยกลับขึ้นมา.</summary>
+        private const float DesertCrumbleReturnSeconds = 1.0f; // เวลาลอยกลับ
+        /// <summary>ความแรงสั่นสูงสุดตอนเตือนก่อนถล่ม (เมตร).</summary>
+        private const float DesertCrumbleShakeAmplitude = 0.07f; // ระยะสั่น
 
-        /// <summary>Level 1 tumbleweed canyon: half-width of the path (2.4 m wide), metres.</summary>
-        private const float DesertCanyonPathHalfWidth = 1.2f;
-        /// <summary>Level 1 tumbleweed canyon: inner edge of the dune banks (a 2 m quicksand moat each side of the path), |x| metres.</summary>
-        private const float DesertCanyonBankInnerX = 3.2f;
-        /// <summary>Level 1 tumbleweed canyon: outer edge of the dune banks, |x| metres.</summary>
-        private const float DesertCanyonBankOuterX = 13.0f;
-        /// <summary>Level 1 tumbleweed canyon: top of the dune banks. 2.4 m over the path, out of jump reach (apex 1.6 m), so no bypass.</summary>
-        private const float DesertCanyonBankTopY = 2.4f;
-        /// <summary>A canyon tumbleweed appears and vanishes this far out (|x|), below the bank top (behind the dune).</summary>
-        private const float DesertCanyonHideX = 14.6f;
-        /// <summary>How far below the bank top a hidden tumbleweed's centre sits, metres (its top stays under the crest).</summary>
-        private const float DesertCanyonHideDepth = 1.4f;
-        /// <summary>Extra height of a tumbleweed's bounce from the path up onto the far bank, metres.</summary>
-        private const float DesertCanyonHopHeight = 0.8f;
-        /// <summary>Pause between runs of a canyon tumbleweed, seconds (lane rhythm = run time + this, split between its balls).</summary>
-        private const float DesertCanyonRollDelay = 0.3f;
+        /// <summary>หุบผาด่าน 1: ครึ่งความกว้างทางเดิน (กว้าง 2.4 ม.).</summary>
+        private const float DesertCanyonPathHalfWidth = 1.2f; // ครึ่งความกว้างทาง
+        /// <summary>หุบผาด่าน 1: ขอบในของเนินทราย (มีคูทรายดูด 2 ม. ทั้งสองข้าง), |x| เมตร.</summary>
+        private const float DesertCanyonBankInnerX = 3.2f; // ขอบในของเนิน
+        /// <summary>หุบผาด่าน 1: ขอบนอกของเนินทราย, |x| เมตร.</summary>
+        private const float DesertCanyonBankOuterX = 13.0f; // ขอบนอกของเนิน
+        /// <summary>หุบผาด่าน 1: ยอดเนิน สูงกว่าทาง 2.4 ม. (เกินระยะกระโดด 1.6 ม.) จึงอ้อมไม่ได้.</summary>
+        private const float DesertCanyonBankTopY = 2.4f; // ความสูงยอดเนิน
+        /// <summary>ลูกหญ้ากลิ้งโผล่และหายที่ระยะ |x| นี้ ต่ำกว่ายอดเนิน (ซ่อนหลังเนิน).</summary>
+        private const float DesertCanyonHideX = 14.6f; // ระยะซ่อนลูกหญ้า
+        /// <summary>ศูนย์กลางลูกที่ซ่อนอยู่ต่ำกว่ายอดเนินเท่านี้ (เมตร).</summary>
+        private const float DesertCanyonHideDepth = 1.4f; // ความลึกตอนซ่อน
+        /// <summary>ความสูงเด้งเพิ่มของลูกหญ้าจากทางขึ้นเนินฝั่งตรงข้าม (เมตร).</summary>
+        private const float DesertCanyonHopHeight = 0.8f; // ความสูงเด้ง
+        /// <summary>เวลาพักระหว่างรอบของลูกหญ้าในหุบ (วินาที).</summary>
+        private const float DesertCanyonRollDelay = 0.3f; // เวลาพักต่อรอบ
 
-        /// <summary>Narrow cactus path: overlap of consecutive path segments, metres (they are offset sideways to wind).</summary>
-        private const float DesertWeaveOverlap = 0.4f;
-        /// <summary>Narrow cactus path: cactus trunk offset from the segment's centre line, metres. On a 1.6 - 1.8 m path this
-        /// leaves a 0.83 - 0.93 m lane beside each cactus and forces at least a 0.54 m sidestep between consecutive cacti.</summary>
-        private const float DesertWeaveCactusOffset = 0.3f;
-        /// <summary>Narrow cactus path: cactus scale (short design: 1.5 m tall, trunk hit radius 0.27 m).</summary>
-        private const float DesertWeaveCactusScale = 0.85f;
-        /// <summary>Narrow cactus path: along-path spacing of the cacti, metres.</summary>
-        private const float DesertWeaveCactusSpacing = 2.2f;
-        /// <summary>Consecutive weave segments alternate their top by this much, metres, so overlapping hill tops do not z-fight.</summary>
-        private const float DesertWeaveTopStagger = 0.02f;
+        /// <summary>ทางแคบกระบองเพชร: ส่วนต่อทางซ้อนกันเท่านี้ (เมตร).</summary>
+        private const float DesertWeaveOverlap = 0.4f; // ระยะซ้อนของทาง
+        /// <summary>ทางแคบ: กระบองเพชรห่างจากเส้นกลางทางเท่านี้ (เมตร) บังคับให้ต้องเบี่ยงหลบอย่างน้อย 0.54 ม.</summary>
+        private const float DesertWeaveCactusOffset = 0.3f; // ระยะเยื้องของกระบองเพชร
+        /// <summary>ทางแคบ: ขนาดกระบองเพชร (แบบเตี้ย สูง 1.5 ม.).</summary>
+        private const float DesertWeaveCactusScale = 0.85f; // ขนาดกระบองเพชร
+        /// <summary>ทางแคบ: ระยะห่างกระบองเพชรตามแนวทาง (เมตร).</summary>
+        private const float DesertWeaveCactusSpacing = 2.2f; // ระยะห่างกระบองเพชร
+        /// <summary>ส่วนทางสลับความสูงเท่านี้ ไม่ให้ยอดเนินที่ซ้อนกันกระพริบ.</summary>
+        private const float DesertWeaveTopStagger = 0.02f; // ความต่างความสูงกันกระพริบ
 
-        /// <summary>Level 1 sandstorm over the winding cactus path: a gentle push toward +X, metres per second (run speed is 6).</summary>
-        private const float DesertSandstorm1Wind = 1.4f;
-        private const float DesertSandstorm1OnSeconds = 1.2f;
-        private const float DesertSandstorm1OffSeconds = 2.0f;
-        /// <summary>Level 2 sandstorm over the first thin ledge: push toward -X, metres per second.</summary>
-        private const float DesertSandstorm2Wind = 2.6f;
-        private const float DesertSandstorm2OnSeconds = 1.2f;
-        private const float DesertSandstorm2OffSeconds = 1.6f;
-        /// <summary>Number of drifting sand streaks drawn in a sandstorm zone.</summary>
-        private const int DesertSandstormStreakCount = 16;
+        /// <summary>พายุทรายด่าน 1 เหนือทางคดเคี้ยว: ดันเบา ๆ ไป +X (ม./วิ; วิ่งได้ 6).</summary>
+        private const float DesertSandstorm1Wind = 1.4f; // แรงลมด่าน 1
+        private const float DesertSandstorm1OnSeconds = 1.2f; // เวลาลมพัดด่าน 1
+        private const float DesertSandstorm1OffSeconds = 2.0f; // เวลาลมสงบด่าน 1
+        /// <summary>พายุทรายด่าน 2 เหนือขอบแคบแรก: ดันไป -X (ม./วิ).</summary>
+        private const float DesertSandstorm2Wind = 2.6f; // แรงลมด่าน 2
+        private const float DesertSandstorm2OnSeconds = 1.2f; // เวลาลมพัดด่าน 2
+        private const float DesertSandstorm2OffSeconds = 1.6f; // เวลาลมสงบด่าน 2
+        /// <summary>จำนวนเส้นทรายปลิวในโซนพายุ.</summary>
+        private const int DesertSandstormStreakCount = 16; // จำนวนเส้นทราย
 
-        /// <summary>Sand geyser cycle, seconds (dormant + warning + eruption).</summary>
-        private const float DesertGeyserPeriod = 3.0f;
-        /// <summary>Sand geyser rumble before each eruption, seconds.</summary>
-        private const float DesertGeyserWarning = 0.9f;
-        /// <summary>Sand geyser eruption, seconds (a rider on the vent at any moment of it is launched).</summary>
-        private const float DesertGeyserErupt = 0.6f;
-        /// <summary>Sand geyser launch speed, metres per second: apex 14^2 / 50 = 3.9 m, clears a 3.2 m rise.</summary>
-        private const float DesertGeyserLaunchSpeed = 14f;
-        /// <summary>Height of the drawn sand column at full eruption, metres.</summary>
-        private const float DesertGeyserColumnHeight = 4.5f;
+        /// <summary>รอบของ geyser ทราย (สงบ + เตือน + พุ่ง) วินาที.</summary>
+        private const float DesertGeyserPeriod = 3.0f; // รอบ geyser
+        /// <summary>เวลาสั่นเตือนก่อนพุ่ง (วินาที).</summary>
+        private const float DesertGeyserWarning = 0.9f; // เวลาเตือน
+        /// <summary>เวลาพุ่ง (วินาที) ใครยืนบนปากช่องตอนนี้จะถูกดีดขึ้น.</summary>
+        private const float DesertGeyserErupt = 0.6f; // เวลาพุ่ง
+        /// <summary>ความเร็วดีดขึ้น (ม./วิ): สูงสุด 14^2 / 50 = 3.9 ม. ข้ามความสูง 3.2 ม. ได้.</summary>
+        private const float DesertGeyserLaunchSpeed = 14f; // ความเร็วดีด
+        /// <summary>ความสูงเสาทรายตอนพุ่งเต็มที่ (เมตร).</summary>
+        private const float DesertGeyserColumnHeight = 4.5f; // ความสูงเสาทราย
 
-        /// <summary>Sandstone turnstile: arm length tip to tip (radius 3.2 m), metres.</summary>
-        private const float DesertTurnstileArmLength = 6.4f;
-        /// <summary>Sandstone turnstile: arm width, metres.</summary>
-        private const float DesertTurnstileArmWidth = 1.4f;
-        /// <summary>Sandstone turnstile: turning speed, degrees per second (an arm lines up with the course every 2.5 s; tips move 2 m/s).</summary>
-        private const float DesertTurnstileDegreesPerSecond = 36f;
-        /// <summary>Thickness of the turnstile arms, metres.</summary>
-        private const float DesertTurnstileThickness = 0.5f;
+        /// <summary>ประตูหมุน: ความยาวแขนปลายถึงปลาย (รัศมี 3.2 ม.).</summary>
+        private const float DesertTurnstileArmLength = 6.4f; // ความยาวแขน
+        /// <summary>ประตูหมุน: ความกว้างแขน (เมตร).</summary>
+        private const float DesertTurnstileArmWidth = 1.4f; // ความกว้างแขน
+        /// <summary>ประตูหมุน: ความเร็ว องศา/วินาที (แขนตรงกับทางทุก 2.5 วิ).</summary>
+        private const float DesertTurnstileDegreesPerSecond = 36f; // ความเร็วหมุน
+        /// <summary>ความหนาแขนประตูหมุน (เมตร).</summary>
+        private const float DesertTurnstileThickness = 0.5f; // ความหนาแขน
 
-        /// <summary>Crumbling bridge: seconds from the first step on a span until it gives way (run, do not stop).</summary>
-        private const float DesertBridgeStandSeconds = 0.35f;
-        /// <summary>Crumbling bridge: span length along the course, metres (crossed in 0.25 s at run speed).</summary>
-        private const float DesertBridgeSpanLength = 1.5f;
-        /// <summary>Crumbling bridge: width, metres.</summary>
-        private const float DesertBridgeWidth = 1.6f;
-        /// <summary>Crumbling bridge: span thickness, metres.</summary>
-        private const float DesertBridgeThickness = 0.6f;
-        /// <summary>Drawn gap between spans, metres (the colliders touch).</summary>
-        private const float DesertBridgeJoint = 0.06f;
+        /// <summary>สะพานถล่ม: วินาทีจากเหยียบครั้งแรกจนช่วงนั้นถล่ม (ต้องวิ่ง ห้ามหยุด).</summary>
+        private const float DesertBridgeStandSeconds = 0.35f; // เวลาก่อนถล่ม
+        /// <summary>สะพานถล่ม: ความยาวแต่ละช่วงตามทาง (เมตร).</summary>
+        private const float DesertBridgeSpanLength = 1.5f; // ความยาวช่วงสะพาน
+        /// <summary>สะพานถล่ม: ความกว้าง (เมตร).</summary>
+        private const float DesertBridgeWidth = 1.6f; // ความกว้างสะพาน
+        /// <summary>สะพานถล่ม: ความหนาแต่ละช่วง (เมตร).</summary>
+        private const float DesertBridgeThickness = 0.6f; // ความหนาสะพาน
+        /// <summary>ช่องที่วาดระหว่างช่วง (collider ชิดกัน).</summary>
+        private const float DesertBridgeJoint = 0.06f; // ร่องระหว่างช่วง
 
-        /// <summary>Thickness of a sand ferry's walkable collider, metres (the drawn body reaches into the sand).</summary>
-        private const float DesertFerryColliderDepth = 0.8f;
+        /// <summary>ความหนา collider ที่เหยียบได้ของแพทราย (ตัวที่วาดยาวลงไปในทราย).</summary>
+        private const float DesertFerryColliderDepth = 0.8f; // ความหนา collider แพ
 
-        /// <summary>Bottom of the pads' rock bodies, just under the sand.</summary>
-        private const float DesertBottomY = -4f;
+        /// <summary>ก้นของตัวหินใต้แท่น อยู่ใต้ทรายนิดหน่อย.</summary>
+        private const float DesertBottomY = -4f; // ระดับก้นแท่น
 
-        private const float DesertFogDensity = 0.004f;
-        private static readonly Color DesertFogColor = new Color(0.45f, 0.72f, 0.98f);
+        private const float DesertFogDensity = 0.004f; // ความหนาหมอก
+        private static readonly Color DesertFogColor = new Color(0.45f, 0.72f, 0.98f); // สีหมอกฟ้า
 
-        /// <summary>Thickness of a floating (sinking) slab, metres.</summary>
-        private const float SinkSlabThickness = 1.2f;
+        /// <summary>ความหนาแผ่นจมลอย (เมตร).</summary>
+        private const float SinkSlabThickness = 1.2f; // ความหนาแผ่นจม
 
-        /// <summary>Radius of a tumbleweed's visual and of its (slightly smaller) hit sphere, metres.</summary>
-        private const float TumbleweedRadius = 0.6f;
-        private const float TumbleweedHitRadius = 0.5f;
+        /// <summary>รัศมีภาพลูกหญ้ากลิ้ง และรัศมีชน (เล็กกว่าเล็กน้อย).</summary>
+        private const float TumbleweedRadius = 0.6f; // รัศมีภาพลูกหญ้า
+        private const float TumbleweedHitRadius = 0.5f; // รัศมีชนลูกหญ้า
 
-        private const float CactusTrunkRadius = 0.38f;
-        private const float CactusArmRadius = 0.2f;
-        /// <summary>Cactus hit boxes are this much smaller than the drawn cactus on every side, metres.</summary>
-        private const float CactusHitInset = 0.06f;
+        private const float CactusTrunkRadius = 0.38f; // รัศมีลำต้นกระบองเพชร
+        private const float CactusArmRadius = 0.2f; // รัศมีแขนกระบองเพชร
+        /// <summary>กล่องชนกระบองเพชรเล็กกว่าที่วาดเท่านี้ทุกด้าน (เมตร).</summary>
+        private const float CactusHitInset = 0.06f; // ระยะหดกล่องชน
 
-        private const string DesertArtFolder = "Assets/Art/Props/Desert";
-        private const string QuicksandMeshPath = DesertArtFolder + "/QuicksandRipples.asset";
+        private const string DesertArtFolder = "Assets/Art/Props/Desert"; // โฟลเดอร์งานศิลป์ทะเลทราย
+        private const string QuicksandMeshPath = DesertArtFolder + "/QuicksandRipples.asset"; // ไฟล์ mesh ระลอกทราย
 
-        private sealed class DesertMats
+        private sealed class DesertMats // ชุดวัสดุของทะเลทราย
         {
-            // KayKit palette tints. The grass top (green) turns golden, the grey rock body red-orange; dunes are paler sand.
-            public readonly Material PadSand = PaletteMat("Obby_DS_PaletteSand", new Color(1.55f, 0.85f, 0.50f));
-            public readonly Material Dune = PaletteMat("Obby_DS_PaletteDune", new Color(1.90f, 1.15f, 0.60f));
-            public readonly Material RedRock = PaletteMat("Obby_DS_PaletteRedRock", new Color(1.45f, 0.55f, 0.38f));
-            public readonly Material Dry = PaletteMat("Obby_DS_PaletteDry", new Color(1.60f, 0.90f, 0.30f));
-            public readonly Material Pillar = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_RockBody", new Color(0.85f, 0.45f, 0.25f));
-            public readonly Material Cactus = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_Cactus", new Color(0.28f, 0.62f, 0.30f));
-            public readonly Material Flower = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_CactusFlower", new Color(1.00f, 0.45f, 0.65f));
-            public readonly Material FlowerCenter = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_CactusFlowerCenter", new Color(1.00f, 0.85f, 0.20f));
-            public readonly Material Sand = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_QuicksandRipples", new Color(0.93f, 0.73f, 0.36f));
-            public readonly Material Shard = GlowMat("Obby_DS_Shard", new Color(0.62f, 0.22f, 1.00f), 2.2f);
-            /// <summary>Dark cracks on the top of a collapsing sandstone pillar (also the geyser vent ring and turnstile tips).</summary>
-            public readonly Material Crack = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_Crack", new Color(0.42f, 0.20f, 0.10f));
-            /// <summary>See-through sand streaks of a sandstorm gust (also the geyser's sand column and puff).</summary>
-            public readonly Material SandStreak = AirMat("Obby_DS_SandStreak", new Color(0.98f, 0.84f, 0.56f, 0.7f));
-            /// <summary>Pale sandstone on the walking tops of the turnstile and the crumbling bridge.</summary>
-            public readonly Material Sandstone = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_Sandstone", new Color(0.95f, 0.74f, 0.46f));
+            // สี palette KayKit: ยอดหญ้าเขียวเป็นทอง ตัวหินเทาเป็นแดงส้ม เนินเป็นทรายอ่อน.
+            public readonly Material PadSand = PaletteMat("Obby_DS_PaletteSand", new Color(1.55f, 0.85f, 0.50f)); // ทรายของแท่น
+            public readonly Material Dune = PaletteMat("Obby_DS_PaletteDune", new Color(1.90f, 1.15f, 0.60f)); // ทรายเนิน
+            public readonly Material RedRock = PaletteMat("Obby_DS_PaletteRedRock", new Color(1.45f, 0.55f, 0.38f)); // หินแดง
+            public readonly Material Dry = PaletteMat("Obby_DS_PaletteDry", new Color(1.60f, 0.90f, 0.30f)); // พุ่มไม้แห้ง
+            public readonly Material Pillar = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_RockBody", new Color(0.85f, 0.45f, 0.25f)); // ตัวเสาหิน
+            public readonly Material Cactus = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_Cactus", new Color(0.28f, 0.62f, 0.30f)); // กระบองเพชรเขียว
+            public readonly Material Flower = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_CactusFlower", new Color(1.00f, 0.45f, 0.65f)); // กลีบดอกชมพู
+            public readonly Material FlowerCenter = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_CactusFlowerCenter", new Color(1.00f, 0.85f, 0.20f)); // เกสรเหลือง
+            public readonly Material Sand = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_QuicksandRipples", new Color(0.93f, 0.73f, 0.36f)); // ทรายดูด
+            public readonly Material Shard = GlowMat("Obby_DS_Shard", new Color(0.62f, 0.22f, 1.00f), 2.2f); // Shard ม่วงเรืองแสง
+            /// <summary>รอยแตกสีเข้ม (ปากช่อง geyser, ปลายแขนประตูหมุน, รอยร้าวสะพาน).</summary>
+            public readonly Material Crack = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_Crack", new Color(0.42f, 0.20f, 0.10f)); // รอยแตก
+            /// <summary>เส้นทรายโปร่งแสงของพายุ (และเสาทราย/ฝุ่นของ geyser).</summary>
+            public readonly Material SandStreak = AirMat("Obby_DS_SandStreak", new Color(0.98f, 0.84f, 0.56f, 0.7f)); // ทรายโปร่งแสง
+            /// <summary>หินทรายสีอ่อนบนผิวเดินของประตูหมุนและสะพาน.</summary>
+            public readonly Material Sandstone = ObbyTestSceneBuilder.GetOrCreateMaterial("Obby_DS_Sandstone", new Color(0.95f, 0.74f, 0.46f)); // หินทราย
         }
 
-        private static void PrepareDesert(Context c, DesertMats m)
+        private static void PrepareDesert(Context c, DesertMats m) // ตั้งค่าร่วมของด่านทะเลทราย
         {
-            c.Result.HazardTopY = SandTopY;
-            // Pads come from KayKit's colour set 5 (golden sand top) in its own colours, not a tint.
-            c.PadMaterial = null;
-            c.PadColorSet = 5;
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = DesertFogColor;
-            RenderSettings.fogDensity = DesertFogDensity;
-            QuicksandSurface(c, m);
+            c.Result.HazardTopY = SandTopY; // พื้นตายคือผิวทราย
+            // แท่นใช้ชุดสี 5 ของ KayKit (ยอดทรายทอง) สีเดิม ไม่ย้อม.
+            c.PadMaterial = null; // ไม่แทนวัสดุ
+            c.PadColorSet = 5; // ชุดสีทรายทอง
+            RenderSettings.fog = true; // เปิดหมอก
+            RenderSettings.fogMode = FogMode.ExponentialSquared; // แบบหมอก
+            RenderSettings.fogColor = DesertFogColor; // สีหมอก
+            RenderSettings.fogDensity = DesertFogDensity; // ความหนาหมอก
+            QuicksandSurface(c, m); // วาดผิวทรายดูด
         }
 
-        // ------------------------------------------------------------------ level 1: Cacti and stone pillars
+        // ------------------------------------------------------------------ ด่าน 1: Cacti and stone pillars
 
-        private static void BuildDesert1(Context c)
+        private static void BuildDesert1(Context c) // สร้างทะเลทราย ด่าน 1
         {
-            var m = new DesertMats();
-            PrepareDesert(c, m);
-            StartIsland(c, 6f, 6f, DesertBottomY);
-            Material pad = c.In.PlatformMaterial;
+            var m = new DesertMats(); // เตรียมวัสดุ
+            PrepareDesert(c, m); // ตั้งค่าร่วม
+            StartIsland(c, 6f, 6f, DesertBottomY); // เนินแท่นเริ่ม
+            Material pad = c.In.PlatformMaterial; // วัสดุแท่น
 
-            // A (z 4.5 - 19): tumbleweed canyon. One continuous 2.4 m path (no cacti) between two dune banks 2.4 m higher
-            // (x 3.2 - 13 each side, out of jump reach) across a 2 m quicksand moat. Four lanes of tumbleweeds, three balls
-            // each, alternate direction and run at different speeds: each ball rises over the far side of its bank, rolls
-            // across the top, drops into the canyon, crosses the path, bounces up onto the other bank and rolls away over
-            // it, so nothing pops in near the player. Between the lanes there is about 1.8 m of safe path to wait on.
-            Slab(c, "Path_A", 0f, 0f, 11.75f, DesertCanyonPathHalfWidth * 2f, 14.5f, pad, m.Pillar, DesertBottomY); // z 4.5 - 19, x -1.2 - 1.2
-            float bankWidth = DesertCanyonBankOuterX - DesertCanyonBankInnerX;
-            float bankX = (DesertCanyonBankInnerX + DesertCanyonBankOuterX) * 0.5f;
-            Slab(c, "Bank_AL", -bankX, DesertCanyonBankTopY, 11.75f, bankWidth, 15.5f, pad, m.Pillar, DesertBottomY); // x -13 - -3.2, z 4 - 19.5
-            Slab(c, "Bank_AR", bankX, DesertCanyonBankTopY, 11.75f, bankWidth, 15.5f, pad, m.Pillar, DesertBottomY);  // x 3.2 - 13
-            DesertTumbleweedLane(c, m, "Tumbleweed_A1", 6.8f, 1f, 5.0f, 3, 0.0f);    // from the left
-            DesertTumbleweedLane(c, m, "Tumbleweed_A2", 10.2f, -1f, 6.0f, 3, 0.9f);  // from the right, fastest
-            DesertTumbleweedLane(c, m, "Tumbleweed_A3", 13.6f, 1f, 4.5f, 3, 1.7f);   // from the left, slowest
-            DesertTumbleweedLane(c, m, "Tumbleweed_A4", 17.0f, -1f, 5.5f, 3, 0.4f);  // from the right
-            DesertCanyonDressing(c, m);
+            // A (z 4.5 - 19): หุบผาลูกหญ้ากลิ้ง. ทาง 2.4 ม. ระหว่างเนินสองข้างสูงกว่า 2.4 ม. มีคูทรายดูด 2 ม.
+            // สี่แนว แนวละสามลูก สลับทิศและความเร็ว: ลูกข้ามเนิน ตกลงหุบ ข้ามทาง เด้งขึ้นเนินอีกฝั่งแล้วหายไป.
+            Slab(c, "Path_A", 0f, 0f, 11.75f, DesertCanyonPathHalfWidth * 2f, 14.5f, pad, m.Pillar, DesertBottomY); // ทางในหุบ z 4.5 - 19
+            float bankWidth = DesertCanyonBankOuterX - DesertCanyonBankInnerX; // ความกว้างเนิน
+            float bankX = (DesertCanyonBankInnerX + DesertCanyonBankOuterX) * 0.5f; // กึ่งกลางเนิน
+            Slab(c, "Bank_AL", -bankX, DesertCanyonBankTopY, 11.75f, bankWidth, 15.5f, pad, m.Pillar, DesertBottomY); // เนินซ้าย
+            Slab(c, "Bank_AR", bankX, DesertCanyonBankTopY, 11.75f, bankWidth, 15.5f, pad, m.Pillar, DesertBottomY);  // เนินขวา
+            DesertTumbleweedLane(c, m, "Tumbleweed_A1", 6.8f, 1f, 5.0f, 3, 0.0f);    // มาจากซ้าย
+            DesertTumbleweedLane(c, m, "Tumbleweed_A2", 10.2f, -1f, 6.0f, 3, 0.9f);  // มาจากขวา เร็วสุด
+            DesertTumbleweedLane(c, m, "Tumbleweed_A3", 13.6f, 1f, 4.5f, 3, 1.7f);   // มาจากซ้าย ช้าสุด
+            DesertTumbleweedLane(c, m, "Tumbleweed_A4", 17.0f, -1f, 5.5f, 3, 0.4f);  // มาจากขวา
+            DesertCanyonDressing(c, m); // ตกแต่งเนินในหุบ
 
-            // B (z 20.5 - 33.5; play-test: the narrow crumbling pillars were removed): two wide sand slabs that sink
-            // while stood on, a 1 m gap between them and a 0.5 m rise, then checkpoint 1.
-            SinkSlab(c, m, "Sink_B1", 0f, 0.6f, 23.5f, 2.6f, 6.0f, DesertSinkLongSpeed);     // z 20.5 - 26.5
-            SinkSlab(c, m, "Sink_B2", 0f, 1.1f, 30.5f, 2.6f, 6.0f, DesertSinkLongSpeed);     // z 27.5 - 33.5
-            AddCheckpoint(c, "Checkpoint_1", 0f, 1.4f, 36.6f, 5f, m.Pillar, DesertBottomY);
+            // B (z 20.5 - 33.5): แผ่นทรายกว้างสองแผ่นที่จมเมื่อยืน ห่าง 1 ม. สูงขึ้น 0.5 ม. แล้ว checkpoint 1.
+            SinkSlab(c, m, "Sink_B1", 0f, 0.6f, 23.5f, 2.6f, 6.0f, DesertSinkLongSpeed);     // แผ่นจม z 20.5 - 26.5
+            SinkSlab(c, m, "Sink_B2", 0f, 1.1f, 30.5f, 2.6f, 6.0f, DesertSinkLongSpeed);     // แผ่นจม z 27.5 - 33.5
+            AddCheckpoint(c, "Checkpoint_1", 0f, 1.4f, 36.6f, 5f, m.Pillar, DesertBottomY); // checkpoint 1
 
-            // C (z 40.1 - 61.5): a narrow 1.8 m path winding in three segments (centre x 0 / 0.6 / 0, overlapping 0.4 m),
-            // nine cacti alternating sides 2.2 m apart (0.54 m sidestep each time, 1.14 m across the two bends); a gentle
-            // sandstorm (+X, 1.4 m/s, on 1.2 s / off 2 s) over the middle segment.
-            DesertCactusWeave(c, m, "Ledge_C", 1.4f, 40.1f, 1.8f, new[] { 0f, 0.6f, 0f }, 7.4f, 3);
-            DesertSandstorm(c, m, "Sandstorm_C", new Vector3(0.6f, 1.4f + 1.75f, 50.8f), new Vector3(6f, 3.5f, 7.4f),
-                new Vector3(DesertSandstorm1Wind, 0f, 0f), DesertSandstorm1OnSeconds, DesertSandstorm1OffSeconds, 0f, 5101);
+            // C (z 40.1 - 61.5): ทางแคบ 1.8 ม. คดสามช่วง กระบองเพชรเก้าต้นสลับข้าง และพายุทรายเบา ๆ ช่วงกลาง.
+            DesertCactusWeave(c, m, "Ledge_C", 1.4f, 40.1f, 1.8f, new[] { 0f, 0.6f, 0f }, 7.4f, 3); // ทางคดเคี้ยว
+            DesertSandstorm(c, m, "Sandstorm_C", new Vector3(0.6f, 1.4f + 1.75f, 50.8f), new Vector3(6f, 3.5f, 7.4f), // โซนพายุทราย
+                new Vector3(DesertSandstorm1Wind, 0f, 0f), DesertSandstorm1OnSeconds, DesertSandstorm1OffSeconds, 0f, 5101); // ลม +X จังหวะเปิดปิด
 
-            // D (z 62.4 - 71.1): a sand geyser vent (z 62.4 - 64.8, 0.9 m past the path) erupts every 3 s after a 0.9 s
-            // rumble and launches whoever stands on it 3.9 m up: the only way onto checkpoint 2, 3.0 m higher, 1.3 m ahead.
-            DesertGeyser(c, m, "Geyser_D", 0f, 1.4f, 63.6f, 2.4f, 0.0f);
-            AddCheckpoint(c, "Checkpoint_2", 0f, 4.4f, 68.6f, 5f, m.Pillar, DesertBottomY);          // z 66.1 - 71.1
+            // D (z 62.4 - 71.1): geyser ทรายพุ่งทุก 3 วิ ดีดขึ้น 3.9 ม.: ทางเดียวขึ้น checkpoint 2 ที่สูงกว่า 3.0 ม.
+            DesertGeyser(c, m, "Geyser_D", 0f, 1.4f, 63.6f, 2.4f, 0.0f); // geyser ทางหลัก
+            AddCheckpoint(c, "Checkpoint_2", 0f, 4.4f, 68.6f, 5f, m.Pillar, DesertBottomY);          // checkpoint 2 z 66.1 - 71.1
 
-            // E (z 71.5 - 95.3): a sandstone turnstile (two crossed 6.4 m arms turning 36 deg/s round a post; tips pass
-            // 0.4 m from the pads, an arm lines up every 2.5 s) carries you to a landing, then a 14 m sandstone bridge
-            // whose 1.5 m spans crumble 0.35 s after you step on each (keep running), with one solid pier halfway.
-            DesertTurnstile(c, m, "Turnstile_E", 0f, 4.4f, 74.7f, 0f);                               // sweeps z 71.5 - 77.9
-            Slab(c, "Pad_E1", 0f, 4.4f, 79.8f, 4f, 3f, pad, m.Pillar, DesertBottomY);                // z 78.3 - 81.3
-            float spanZ = 81.3f + DesertBridgeSpanLength * 0.5f;
-            for (int i = 0; i < 4; i++, spanZ += DesertBridgeSpanLength)
-                DesertBridgeSpan(c, m, "Bridge_E" + (i + 1), 0f, 4.4f, spanZ, i % 2 == 0 ? 6f : -6f);  // z 81.3 - 87.3
-            Slab(c, "Bridge_Pier", 0f, 4.4f, 88.3f, DesertBridgeWidth, 2.0f, pad, m.Pillar, DesertBottomY); // z 87.3 - 89.3, solid
-            spanZ = 89.3f + DesertBridgeSpanLength * 0.5f;
-            for (int i = 4; i < 8; i++, spanZ += DesertBridgeSpanLength)
-                DesertBridgeSpan(c, m, "Bridge_E" + (i + 1), 0f, 4.4f, spanZ, i % 2 == 0 ? 6f : -6f);  // z 89.3 - 95.3
-            AddFinish(c, 0f, 4.4f, 98.3f, 6f, 6f, m.Pillar, DesertBottomY);                          // z 95.3 - 101.3
+            // E (z 71.5 - 95.3): ประตูหมุนพาไปที่ลง แล้วสะพานหิน 14 ม. ที่ถล่มทีละช่วงหลังเหยียบ 0.35 วิ มีตอม่อกลางทาง.
+            DesertTurnstile(c, m, "Turnstile_E", 0f, 4.4f, 74.7f, 0f);                               // ประตูหมุน กวาด z 71.5 - 77.9
+            Slab(c, "Pad_E1", 0f, 4.4f, 79.8f, 4f, 3f, pad, m.Pillar, DesertBottomY);                // ที่ลง z 78.3 - 81.3
+            float spanZ = 81.3f + DesertBridgeSpanLength * 0.5f; // กลางช่วงสะพานแรก
+            for (int i = 0; i < 4; i++, spanZ += DesertBridgeSpanLength) // สะพานครึ่งแรก
+                DesertBridgeSpan(c, m, "Bridge_E" + (i + 1), 0f, 4.4f, spanZ, i % 2 == 0 ? 6f : -6f);  // ช่วง z 81.3 - 87.3 เอียงสลับ
+            Slab(c, "Bridge_Pier", 0f, 4.4f, 88.3f, DesertBridgeWidth, 2.0f, pad, m.Pillar, DesertBottomY); // ตอม่อแข็ง z 87.3 - 89.3
+            spanZ = 89.3f + DesertBridgeSpanLength * 0.5f; // กลางช่วงแรกของครึ่งหลัง
+            for (int i = 4; i < 8; i++, spanZ += DesertBridgeSpanLength) // สะพานครึ่งหลัง
+                DesertBridgeSpan(c, m, "Bridge_E" + (i + 1), 0f, 4.4f, spanZ, i % 2 == 0 ? 6f : -6f);  // ช่วง z 89.3 - 95.3 เอียงสลับ
+            AddFinish(c, 0f, 4.4f, 98.3f, 6f, 6f, m.Pillar, DesertBottomY);                          // เส้นชัย z 95.3 - 101.3
 
-            // Secret branch off checkpoint 2 toward +X: a 3.4 m flat jump to a small geyser vent (out of phase with the
-            // main one), which launches you onto the Shard pillar 3.2 m up and 2.2 m on. Back the way you came.
-            DesertGeyser(c, m, "Secret_Geyser", 6.5f, 4.4f, 68.6f, 1.2f, 1.5f);                      // x 5.9 - 7.1
-            Slab(c, "Secret_Top", 9.9f, 7.6f, 68.6f, 1.2f, 1.2f, pad, m.Pillar, DesertBottomY);      // x 9.3 - 10.5
-            AddShard(c, c.MapId, new Vector3(9.9f, 8.7f, 68.6f), m.Shard, 0.4f, 0.8f);
+            // ทางลับจาก checkpoint 2 ไป +X: กระโดด 3.4 ม. ไป geyser เล็ก (จังหวะต่างจากตัวหลัก) ดีดขึ้นเสา Shard.
+            DesertGeyser(c, m, "Secret_Geyser", 6.5f, 4.4f, 68.6f, 1.2f, 1.5f);                      // geyser ลับ x 5.9 - 7.1
+            Slab(c, "Secret_Top", 9.9f, 7.6f, 68.6f, 1.2f, 1.2f, pad, m.Pillar, DesertBottomY);      // เสา Shard x 9.3 - 10.5
+            AddShard(c, c.MapId, new Vector3(9.9f, 8.7f, 68.6f), m.Shard, 0.4f, 0.8f); // Shard ที่ซ่อนไว้
 
-            RockArch(c, m, 0f, 27f, 7f, 10f);      // over the crumbling pillars
-            RockArch(c, m, 0f, 63.6f, 5f, 13f);    // over the geyser (capstone above the launch apex)
-            RockArch(c, m, 0f, 88.3f, 5f, 12f);    // over the bridge pier
-            RockArch(c, m, 19f, 92f, 5.5f, 9f);    // side arch beside the bridge
-            DesertScenery(c, m, -15f, 118f, 5001);
+            RockArch(c, m, 0f, 27f, 7f, 10f);      // ซุ้มหินเหนือแผ่นจม
+            RockArch(c, m, 0f, 63.6f, 5f, 13f);    // ซุ้มหินเหนือ geyser (สูงกว่าจุดดีดสุด)
+            RockArch(c, m, 0f, 88.3f, 5f, 12f);    // ซุ้มหินเหนือตอม่อสะพาน
+            RockArch(c, m, 19f, 92f, 5.5f, 9f);    // ซุ้มหินข้างสะพาน
+            DesertScenery(c, m, -15f, 118f, 5001); // ฉากทะเลทรายสองข้าง
         }
 
-        // ------------------------------------------------------------------ level 2: Quicksand pits
+        // ------------------------------------------------------------------ ด่าน 2: Quicksand pits
 
-        private static void BuildDesert2(Context c)
+        private static void BuildDesert2(Context c) // สร้างทะเลทราย ด่าน 2
         {
-            var m = new DesertMats();
-            PrepareDesert(c, m);
-            StartIsland(c, 6f, 6f, DesertBottomY);
-            Material pad = c.In.PlatformMaterial;
+            var m = new DesertMats(); // เตรียมวัสดุ
+            PrepareDesert(c, m); // ตั้งค่าร่วม
+            StartIsland(c, 6f, 6f, DesertBottomY); // เนินแท่นเริ่ม
+            Material pad = c.In.PlatformMaterial; // วัสดุแท่น
 
-            // A (z 4.8 - 25): five sinking slabs (1.2 m/s, 1.7 - 2.3 s from rest to under), 2.4 -> 2.0 m wide,
-            // cacti standing on two of them (they sink with the slab) so the landing line has to bend.
-            SinkSlab(c, m, "Sink_A1", 0.0f, 0.0f, 6.0f, 2.4f, 2.4f, DesertSinkChainSpeed);
-            GameObject a2 = SinkSlab(c, m, "Sink_A2", 1.2f, 0.2f, 10.5f, 2.2f, 2.2f, DesertSinkChainSpeed);
-            Cactus(c, m, "Cactus_A2", a2.transform, 1.25f, 0.2f, 10.9f, 1, 0.8f, 0f, true);    // pass on the left
-            SinkSlab(c, m, "Sink_A3", -0.6f, 0.4f, 15.0f, 2.2f, 2.2f, DesertSinkChainSpeed);
-            GameObject a4 = SinkSlab(c, m, "Sink_A4", 0.8f, 0.6f, 19.5f, 2.0f, 2.0f, DesertSinkChainSpeed);
-            Cactus(c, m, "Cactus_A4", a4.transform, 0.2f, 0.6f, 19.9f, 1, 0.8f, 180f, true);   // pass on the right
-            SinkSlab(c, m, "Sink_A5", -0.4f, 0.8f, 24.0f, 2.0f, 2.0f, DesertSinkChainSpeed);
-            AddCheckpoint(c, "Checkpoint_1", 0f, 1.0f, 29.8f, 5f, m.Pillar, DesertBottomY);
+            // A (z 4.8 - 25): แผ่นจมห้าแผ่น (1.2 ม./วิ) กว้าง 2.4 -> 2.0 ม. มีกระบองเพชรบนสองแผ่นให้ต้องเลี้ยวหลบ.
+            SinkSlab(c, m, "Sink_A1", 0.0f, 0.0f, 6.0f, 2.4f, 2.4f, DesertSinkChainSpeed); // แผ่นจม 1
+            GameObject a2 = SinkSlab(c, m, "Sink_A2", 1.2f, 0.2f, 10.5f, 2.2f, 2.2f, DesertSinkChainSpeed); // แผ่นจม 2
+            Cactus(c, m, "Cactus_A2", a2.transform, 1.25f, 0.2f, 10.9f, 1, 0.8f, 0f, true);    // กระบองเพชร ผ่านทางซ้าย
+            SinkSlab(c, m, "Sink_A3", -0.6f, 0.4f, 15.0f, 2.2f, 2.2f, DesertSinkChainSpeed); // แผ่นจม 3
+            GameObject a4 = SinkSlab(c, m, "Sink_A4", 0.8f, 0.6f, 19.5f, 2.0f, 2.0f, DesertSinkChainSpeed); // แผ่นจม 4
+            Cactus(c, m, "Cactus_A4", a4.transform, 0.2f, 0.6f, 19.9f, 1, 0.8f, 180f, true);   // กระบองเพชร ผ่านทางขวา
+            SinkSlab(c, m, "Sink_A5", -0.4f, 0.8f, 24.0f, 2.0f, 2.0f, DesertSinkChainSpeed); // แผ่นจม 5
+            AddCheckpoint(c, "Checkpoint_1", 0f, 1.0f, 29.8f, 5f, m.Pillar, DesertBottomY); // checkpoint 1
 
-            // B (z 34.5 - 59.2): three sand ferries sliding over the quicksand (1 and 2 side to side in opposite
-            // phase, 3 toward and away), then a long sinking slab with tumbleweeds rolling down two lanes at the
-            // player (the lanes cover its whole width: jump each ball). Checkpoint 2 sits off the slab's +X side,
-            // before the end where the balls appear.
-            DesertSandFerry(c, m, "Ferry_1", 0f, 1.0f, 35.6f, 2.2f, new Vector3(2.0f, 0f, 0f), 4.0f, 0.0f);
-            DesertSandFerry(c, m, "Ferry_2", 0f, 1.2f, 40.1f, 2.2f, new Vector3(2.0f, 0f, 0f), 4.0f, 2.0f);
-            DesertSandFerry(c, m, "Ferry_3", 0f, 1.4f, 45.6f, 2.2f, new Vector3(0f, 0f, 1.2f), 3.0f, 0.0f);
-            GameObject longSlab = SinkSlab(c, m, "Sink_Long", 0f, 1.6f, 54.15f, 2.4f, 10.1f, DesertSinkLongSpeed); // z 49.1 - 59.2
-            // The balls come over a dune behind the slab's far end (hidden until they crest it), roll the slab's
-            // length and drop off its near end into the quicksand: nothing pops in or out on the slab itself.
-            DesertSlabDune(c, m, "Sink_Long_Dune", 0f, 1.6f, 59.2f);
-            DesertSlabTumbleweed(c, m, "Tumbleweed_L", -0.6f, 1.6f, 59.2f, 49.1f, 5.0f, 1.0f, 0.0f, longSlab.transform);
-            DesertSlabTumbleweed(c, m, "Tumbleweed_R", 0.6f, 1.6f, 59.2f, 49.1f, 6.0f, 1.3f, 1.4f, longSlab.transform);
-            AddCheckpoint(c, "Checkpoint_2", 5.0f, 1.6f, 55.0f, 5f, m.Pillar, DesertBottomY);    // x 2.5 - 7.5, z 52.5 - 57.5
+            // B (z 34.5 - 59.2): แพทรายสามลำ (1 กับ 2 ไปซ้ายขวาสลับจังหวะ, 3 ไปหน้าหลัง) แล้วแผ่นจมยาว
+            // ที่มีลูกหญ้ากลิ้งสองแนวมาหาผู้เล่น (ต้องกระโดดข้าม). Checkpoint 2 อยู่ข้าง +X ของแผ่น.
+            DesertSandFerry(c, m, "Ferry_1", 0f, 1.0f, 35.6f, 2.2f, new Vector3(2.0f, 0f, 0f), 4.0f, 0.0f); // แพ 1 ซ้ายขวา
+            DesertSandFerry(c, m, "Ferry_2", 0f, 1.2f, 40.1f, 2.2f, new Vector3(2.0f, 0f, 0f), 4.0f, 2.0f); // แพ 2 ซ้ายขวาสลับจังหวะ
+            DesertSandFerry(c, m, "Ferry_3", 0f, 1.4f, 45.6f, 2.2f, new Vector3(0f, 0f, 1.2f), 3.0f, 0.0f); // แพ 3 หน้าหลัง
+            GameObject longSlab = SinkSlab(c, m, "Sink_Long", 0f, 1.6f, 54.15f, 2.4f, 10.1f, DesertSinkLongSpeed); // แผ่นจมยาว z 49.1 - 59.2
+            // ลูกหญ้ามาจากหลังเนินท้ายแผ่น (ซ่อนจนข้ามยอด) กลิ้งตามแผ่นแล้วตกลงทรายที่หัวแผ่น: ไม่โผล่หรือหายบนแผ่น.
+            DesertSlabDune(c, m, "Sink_Long_Dune", 0f, 1.6f, 59.2f); // เนินทรายท้ายแผ่น
+            DesertSlabTumbleweed(c, m, "Tumbleweed_L", -0.6f, 1.6f, 59.2f, 49.1f, 5.0f, 1.0f, 0.0f, longSlab.transform); // ลูกหญ้าแนวซ้าย
+            DesertSlabTumbleweed(c, m, "Tumbleweed_R", 0.6f, 1.6f, 59.2f, 49.1f, 6.0f, 1.3f, 1.4f, longSlab.transform); // ลูกหญ้าแนวขวา
+            AddCheckpoint(c, "Checkpoint_2", 5.0f, 1.6f, 55.0f, 5f, m.Pillar, DesertBottomY);    // checkpoint 2 x 2.5 - 7.5
 
-            // C (precision, z 59.5 - 84): a 1 m ledge in a sandstorm gust (push toward -X, on 1.2 s, off 1.6 s), a narrow
-            // 1.6 m path winding in two segments (centre x 2.6 then 2.2) past four cacti on alternating sides (0.54 m
-            // sidesteps, 0.94 m across the bend), a wide sinking slab, and one last sinking slab with a cactus on it.
-            Slab(c, "Ledge_C1", 4.4f, 1.8f, 62.5f, 1.0f, 6.0f, pad, m.Pillar, DesertBottomY);   // z 59.5 - 65.5
-            DesertSandstorm(c, m, "Sandstorm_C1", new Vector3(4.4f, 1.8f + 1.75f, 62.5f), new Vector3(5f, 3.5f, 7f),
-                new Vector3(-DesertSandstorm2Wind, 0f, 0f), DesertSandstorm2OnSeconds, DesertSandstorm2OffSeconds, 0f, 5201);
-            DesertCactusWeave(c, m, "Ledge_C2", 2.0f, 66.9f, 1.6f, new[] { 2.6f, 2.2f }, 4.6f, 2);     // z 66.9 - 75.7
-            // (play-test: the two narrow crumbling pillars were removed) one wide sinking slab instead.
-            SinkSlab(c, m, "Sink_C3", 0.8f, 2.3f, 78.55f, 2.2f, 3.5f, DesertSinkChainSpeed);           // z 76.8 - 80.3
-            GameObject last = SinkSlab(c, m, "Sink_D1", 0.2f, 2.6f, 82.7f, 2.4f, 2.4f, DesertSinkChainSpeed);  // z 81.5 - 83.9
-            Cactus(c, m, "Cactus_D1", last.transform, -0.4f, 2.6f, 83.0f, 1, 0.8f, 180f, true);         // pass on the right
+            // C (z 59.5 - 84): ขอบแคบ 1 ม. ในพายุทราย (ดัน -X), ทางแคบ 1.6 ม. คดสองช่วงผ่านกระบองเพชรสี่ต้น,
+            // แผ่นจมกว้าง และแผ่นจมสุดท้ายที่มีกระบองเพชร.
+            Slab(c, "Ledge_C1", 4.4f, 1.8f, 62.5f, 1.0f, 6.0f, pad, m.Pillar, DesertBottomY);   // ขอบแคบ z 59.5 - 65.5
+            DesertSandstorm(c, m, "Sandstorm_C1", new Vector3(4.4f, 1.8f + 1.75f, 62.5f), new Vector3(5f, 3.5f, 7f), // โซนพายุทราย
+                new Vector3(-DesertSandstorm2Wind, 0f, 0f), DesertSandstorm2OnSeconds, DesertSandstorm2OffSeconds, 0f, 5201); // ลม -X จังหวะเปิดปิด
+            DesertCactusWeave(c, m, "Ledge_C2", 2.0f, 66.9f, 1.6f, new[] { 2.6f, 2.2f }, 4.6f, 2);     // ทางคดเคี้ยว z 66.9 - 75.7
+            SinkSlab(c, m, "Sink_C3", 0.8f, 2.3f, 78.55f, 2.2f, 3.5f, DesertSinkChainSpeed);           // แผ่นจมกว้าง z 76.8 - 80.3
+            GameObject last = SinkSlab(c, m, "Sink_D1", 0.2f, 2.6f, 82.7f, 2.4f, 2.4f, DesertSinkChainSpeed);  // แผ่นจมสุดท้าย z 81.5 - 83.9
+            Cactus(c, m, "Cactus_D1", last.transform, -0.4f, 2.6f, 83.0f, 1, 0.8f, 180f, true);         // กระบองเพชร ผ่านทางขวา
 
-            // Finish: a 9 x 11 m deck, step and weather dais (dais centre z 95.2), about 11 m clear of the last
-            // obstacle and 4.5 m of open ground on each side for the suction minigame.
-            AddFinish(c, 0.2f, 2.6f, 91.8f, 9f, 11f, m.Pillar, DesertBottomY, weatherDais: true);
+            // เส้นชัย: พื้น 9 x 11 ม. ขั้นบันไดและแท่นสภาพอากาศ เว้นที่โล่งไว้เล่นมินิเกมดูด.
+            AddFinish(c, 0.2f, 2.6f, 91.8f, 9f, 11f, m.Pillar, DesertBottomY, weatherDais: true); // แท่นสภาพอากาศ
 
-            // Secret branch off checkpoint 2 toward +X and back: two small fast-sinking slabs and a static Shard
-            // pillar, 3.37 - 3.46 m gaps with 0.2 m rises (plus however far the slab under you has sunk).
-            SinkSlab(c, m, "Secret_1", 11.55f, 1.8f, 55.5f, 1.3f, 1.3f, DesertSinkSecretSpeed);
-            SinkSlab(c, m, "Secret_2", 15.6f, 2.0f, 52.1f, 1.3f, 1.3f, DesertSinkSecretSpeed);
-            Slab(c, "Secret_3", 14.0f, 2.2f, 47.5f, 1.2f, 1.2f, pad, m.Pillar, DesertBottomY);
-            AddShard(c, c.MapId, new Vector3(14.0f, 3.3f, 47.5f), m.Shard, 0.4f, 0.8f);
+            // ทางลับจาก checkpoint 2 ไป +X แล้วกลับ: แผ่นจมเร็วเล็กสองแผ่นกับเสา Shard นิ่ง ช่องห่าง 3.37 - 3.46 ม.
+            SinkSlab(c, m, "Secret_1", 11.55f, 1.8f, 55.5f, 1.3f, 1.3f, DesertSinkSecretSpeed); // แผ่นจมลับ 1
+            SinkSlab(c, m, "Secret_2", 15.6f, 2.0f, 52.1f, 1.3f, 1.3f, DesertSinkSecretSpeed); // แผ่นจมลับ 2
+            Slab(c, "Secret_3", 14.0f, 2.2f, 47.5f, 1.2f, 1.2f, pad, m.Pillar, DesertBottomY); // เสา Shard
+            AddShard(c, c.MapId, new Vector3(14.0f, 3.3f, 47.5f), m.Shard, 0.4f, 0.8f); // Shard ที่ซ่อนไว้
 
-            RockArch(c, m, 0f, 47.5f, 7f, 11f);  // over the third ferry and the long slab
-            RockArch(c, m, 2.0f, 67f, 6f, 12f);  // over the thin ledges
-            RockArch(c, m, -20f, 88f, 5.5f, 9f); // side arch beside the last slab
-            DesertScenery(c, m, -15f, 112f, 5002);
+            RockArch(c, m, 0f, 47.5f, 7f, 11f);  // ซุ้มหินเหนือแพ 3 และแผ่นยาว
+            RockArch(c, m, 2.0f, 67f, 6f, 12f);  // ซุ้มหินเหนือขอบแคบ
+            RockArch(c, m, -20f, 88f, 5.5f, 9f); // ซุ้มหินข้างแผ่นสุดท้าย
+            DesertScenery(c, m, -15f, 112f, 5002); // ฉากทะเลทรายสองข้าง
         }
 
-        // ------------------------------------------------------------------ section builders (play-test pass)
+        // ------------------------------------------------------------------ helper ทะเลทราย
+
+        /// <summary>GameObject เปล่าใต้ Course ที่ตำแหน่งโลก <paramref name="position"/>.</summary>
+        private static GameObject DesertRoot(Context c, string name, Vector3 position) // สร้างจุดแม่ของอุปสรรค
+        {
+            GameObject go = NewLevelRoot(name, c.Course).gameObject; // วัตถุใหม่ใต้ Course
+            go.transform.position = position; // วางตำแหน่ง
+            return go; // ส่งกลับ
+        }
+
+        /// <summary>BoxCollider ที่ผิวบนอยู่ระดับ pivot ของ <paramref name="root"/> (ตัวกล่องอยู่ข้างล่าง).</summary>
+        private static BoxCollider DesertTopBox(GameObject root, Vector3 size) // collider ผิวเหยียบ
+        {
+            var box = root.AddComponent<BoxCollider>(); // ใส่ BoxCollider
+            box.size = size; // ขนาดกล่อง
+            box.center = new Vector3(0f, -size.y * 0.5f, 0f); // เลื่อนลงให้ผิวบนอยู่ที่ pivot
+            return box; // ส่งกลับ
+        }
+
+        /// <summary>ตัวที่วาดของแท่นสี่เหลี่ยม: เนินหญ้า ถ้าไม่มีโมเดลใช้ทรงกระบอกหินแทน.</summary>
+        private static void DesertBody(Context c, DesertMats m, string name, Transform visual, float x, float topY, float z, float size, float bottomY) // ภาพตัวแท่น
+        {
+            if (GrassIsland(c, name + "_Island", x, topY, z, size, size, bottomY, null, visual) != null) return; // ได้เนินแล้วจบ
+            float height = topY - bottomY; // ความสูงตัวแท่น
+            Prim(PrimitiveType.Cylinder, "Body", visual, new Vector3(0f, -height * 0.5f, 0f), // ทรงกระบอกแทน
+                new Vector3(size, height * 0.5f, size), m.Pillar); // ขนาดและสีหิน
+        }
+
+        /// <summary>แปลงรายการจุดโลกเป็น waypoint เทียบกับจุดแรก (ไม่รวมจุดแรก).</summary>
+        private static Vector3[] RelativeWaypoints(List<Vector3> points) // จุดสัมพัทธ์ของเส้นทางกลิ้ง
+        {
+            var waypoints = new Vector3[points.Count - 1]; // อาร์เรย์ waypoint
+            for (int i = 1; i < points.Count; i++) waypoints[i - 1] = points[i] - points[0]; // เทียบกับจุดเริ่ม
+            return waypoints; // ส่งกลับ
+        }
+
+        // ------------------------------------------------------------------ ตัวสร้างแต่ละช่วง
 
         /// <summary>
-        /// One lane of the level 1 tumbleweed canyon at <paramref name="z"/>: <paramref name="count"/> tumbleweeds evenly
-        /// spaced in time on the same bent path (<see cref="RollingHazard"/> waypoints). Each one appears below the crest
-        /// on the far side of the start bank (hidden by the dune), rolls over the bank top, drops into the canyon, crosses
-        /// the path, bounces up onto the other bank, rolls across it and vanishes over its far side.
-        /// <paramref name="direction"/> +1 rolls toward +X (from the left bank), -1 toward -X.
+        /// หนึ่งแนวของหุบลูกหญ้าด่าน 1 ที่ <paramref name="z"/>: <paramref name="count"/> ลูกเว้นเวลาเท่า ๆ กันบนเส้นทางหักเดียวกัน
+        /// (waypoint ของ <see cref="RollingHazard"/>): โผล่หลังเนินต้นทาง ข้ามยอด ตกลงหุบ ข้ามทาง เด้งขึ้นเนินอีกฝั่งแล้วหาย.
+        /// <paramref name="direction"/> +1 กลิ้งไป +X (จากเนินซ้าย), -1 ไป -X.
         /// </summary>
-        private static void DesertTumbleweedLane(Context c, DesertMats m, string name, float z, float direction, float speed, int count, float phaseOffset)
+        private static void DesertTumbleweedLane(Context c, DesertMats m, string name, float z, float direction, float speed, int count, float phaseOffset) // แนวลูกหญ้าในหุบ
         {
-            float s = direction < 0f ? -1f : 1f;
-            float r = TumbleweedRadius;
-            float crest = DesertCanyonBankTopY + r;                 // ball centre rolling on a bank top
-            float hidden = DesertCanyonBankTopY - DesertCanyonHideDepth + r;
-            float bankEdge = DesertCanyonBankInnerX + 0.3f;         // centre at the inner edge of a bank
-            float lip = DesertCanyonPathHalfWidth + 0.3f;           // centre just off the path edge (path top is 0)
+            float s = direction < 0f ? -1f : 1f; // ทิศ +1 / -1
+            float r = TumbleweedRadius; // รัศมีลูก
+            float crest = DesertCanyonBankTopY + r;                 // ศูนย์ลูกตอนกลิ้งบนยอดเนิน
+            float hidden = DesertCanyonBankTopY - DesertCanyonHideDepth + r; // ศูนย์ลูกตอนซ่อนหลังเนิน
+            float bankEdge = DesertCanyonBankInnerX + 0.3f;         // ศูนย์ลูกที่ขอบในของเนิน
+            float lip = DesertCanyonPathHalfWidth + 0.3f;           // ศูนย์ลูกพ้นขอบทางนิดหน่อย
 
-            var points = new List<Vector3>
+            var points = new List<Vector3> // จุดของเส้นทางกลิ้ง
             {
-                new Vector3(-s * DesertCanyonHideX, hidden, z),
-                new Vector3(-s * DesertCanyonBankOuterX, crest, z),
-                new Vector3(-s * bankEdge, crest, z),
+                new Vector3(-s * DesertCanyonHideX, hidden, z), // ซ่อนหลังเนินต้นทาง
+                new Vector3(-s * DesertCanyonBankOuterX, crest, z), // ขึ้นยอดเนิน
+                new Vector3(-s * bankEdge, crest, z), // ถึงขอบในของเนิน
             };
-            for (int i = 1; i <= 3; i++)
+            for (int i = 1; i <= 3; i++) // ตกจากเนินลงหุบ (เร่งความเร็ว)
             {
-                // Falls off the bank into the canyon (accelerating drop), landing just off the near path edge.
-                float f = i / 3f;
-                points.Add(new Vector3(-s * Mathf.Lerp(bankEdge, lip, f), crest - (crest - r) * f * f, z));
+                float f = i / 3f; // สัดส่วนช่วงตก
+                points.Add(new Vector3(-s * Mathf.Lerp(bankEdge, lip, f), crest - (crest - r) * f * f, z)); // จุดโค้งตก
             }
-            points.Add(new Vector3(s * lip, r, z));
-            for (int i = 1; i <= 4; i++)
+            points.Add(new Vector3(s * lip, r, z)); // ข้ามทางไปขอบอีกฝั่ง
+            for (int i = 1; i <= 4; i++) // เด้งขึ้นเนินอีกฝั่ง (กระโดดข้ามคู)
             {
-                // Bounces off the far path edge up onto the other bank (a hop over the moat).
-                float f = i / 4f;
-                points.Add(new Vector3(s * Mathf.Lerp(lip, bankEdge + 0.3f, f), r + (crest - r) * f + DesertCanyonHopHeight * 4f * f * (1f - f), z));
+                float f = i / 4f; // สัดส่วนช่วงเด้ง
+                points.Add(new Vector3(s * Mathf.Lerp(lip, bankEdge + 0.3f, f), r + (crest - r) * f + DesertCanyonHopHeight * 4f * f * (1f - f), z)); // จุดโค้งเด้ง
             }
-            points.Add(new Vector3(s * DesertCanyonBankOuterX, crest, z));
-            points.Add(new Vector3(s * DesertCanyonHideX, hidden, z));
+            points.Add(new Vector3(s * DesertCanyonBankOuterX, crest, z)); // กลิ้งข้ามยอดเนิน
+            points.Add(new Vector3(s * DesertCanyonHideX, hidden, z)); // หายหลังเนินปลายทาง
 
-            Vector3 home = points[0];
-            var waypoints = new Vector3[points.Count - 1];
-            float runLength = 0f;
-            for (int i = 1; i < points.Count; i++)
+            Vector3 home = points[0]; // จุดเริ่ม
+            Vector3[] waypoints = RelativeWaypoints(points); // waypoint เทียบจุดเริ่ม
+            float runLength = 0f; // ความยาวเส้นทางรวม
+            for (int i = 1; i < points.Count; i++) runLength += Vector3.Distance(points[i - 1], points[i]); // รวมระยะทุกช่วง
+            float cycle = runLength / speed + DesertCanyonRollDelay; // เวลาหนึ่งรอบ
+            for (int i = 0; i < count; i++) // สร้างทีละลูก
             {
-                waypoints[i - 1] = points[i] - home;
-                runLength += Vector3.Distance(points[i - 1], points[i]);
-            }
-            float cycle = runLength / speed + DesertCanyonRollDelay;
-            for (int i = 0; i < count; i++)
-            {
-                Tumbleweed(c, m, name + "_" + (i + 1), home.x, home.y - r, z, waypoints[waypoints.Length - 1], speed, DesertCanyonRollDelay,
-                    phaseOffset + cycle * i / count, null, waypoints);
+                Tumbleweed(c, m, name + "_" + (i + 1), home.x, home.y - r, z, waypoints[waypoints.Length - 1], speed, DesertCanyonRollDelay, // ลูกหญ้าแต่ละลูก
+                    phaseOffset + cycle * i / count, null, waypoints); // เว้นจังหวะเท่า ๆ กัน
             }
         }
 
-        /// <summary>Visual dressing on the canyon's dune banks: red rocks between the lanes and dry bushes (no colliders).</summary>
-        private static void DesertCanyonDressing(Context c, DesertMats m)
+        /// <summary>ของตกแต่งบนเนินในหุบ: หินแดงระหว่างแนวและพุ่มไม้แห้ง (ไม่มี collider).</summary>
+        private static void DesertCanyonDressing(Context c, DesertMats m) // ตกแต่งหุบ
         {
-            // Rocks sit between lanes (lanes at z 6.8 / 10.2 / 13.6 / 17.0), clear of every ball's path (+-0.6 m).
-            float[] rockX = { -7.5f, -10.5f, -6.0f, 6.5f, 9.5f, 7.8f };
-            float[] rockZ = { 8.5f, 11.9f, 15.3f, 8.5f, 11.9f, 15.3f };
-            for (int i = 0; i < rockX.Length; i++)
+            // หินวางระหว่างแนว (แนวที่ z 6.8 / 10.2 / 13.6 / 17.0) ไม่ขวางทางลูก (+-0.6 ม.).
+            float[] rockX = { -7.5f, -10.5f, -6.0f, 6.5f, 9.5f, 7.8f }; // ตำแหน่ง X ของหิน
+            float[] rockZ = { 8.5f, 11.9f, 15.3f, 8.5f, 11.9f, 15.3f }; // ตำแหน่ง Z ของหิน
+            for (int i = 0; i < rockX.Length; i++) // วางหินทีละก้อน
             {
-                PlaceModel("Rock_1_K", new Vector3(rockX[i], DesertCanyonBankTopY - 0.3f, rockZ[i]), new Vector3(0f, 40f + i * 67f, 0f),
-                    new Vector3(0.42f, 0.45f, 0.4f), m.RedRock, c.Scenery);
+                PlaceModel("Rock_1_K", new Vector3(rockX[i], DesertCanyonBankTopY - 0.3f, rockZ[i]), new Vector3(0f, 40f + i * 67f, 0f), // หินแดงบนเนิน
+                    new Vector3(0.42f, 0.45f, 0.4f), m.RedRock, c.Scenery); // ขนาดและสี
             }
-            // Bushes at the bank ends, outside the lanes.
-            float[] bushX = { -5.0f, -9.0f, -11.5f, 5.0f, 8.5f, 11.5f };
-            float[] bushZ = { 5.0f, 18.6f, 5.2f, 18.6f, 5.0f, 18.8f };
-            for (int i = 0; i < bushX.Length; i++)
+            // พุ่มไม้ที่ปลายเนิน นอกแนวลูกหญ้า.
+            float[] bushX = { -5.0f, -9.0f, -11.5f, 5.0f, 8.5f, 11.5f }; // ตำแหน่ง X ของพุ่ม
+            float[] bushZ = { 5.0f, 18.6f, 5.2f, 18.6f, 5.0f, 18.8f }; // ตำแหน่ง Z ของพุ่ม
+            for (int i = 0; i < bushX.Length; i++) // วางพุ่มทีละต้น
             {
-                PlaceModel("Bush_3_A", new Vector3(bushX[i], DesertCanyonBankTopY, bushZ[i]), new Vector3(0f, i * 53f, 0f), Vector3.one * 1.3f,
-                    null, c.Scenery, 5); // dry golden bush
+                PlaceModel("Bush_3_A", new Vector3(bushX[i], DesertCanyonBankTopY, bushZ[i]), new Vector3(0f, i * 53f, 0f), Vector3.one * 1.3f, // พุ่มไม้
+                    null, c.Scenery, 5); // พุ่มแห้งสีทอง
             }
         }
 
         /// <summary>
-        /// A narrow path winding in straight segments (each <paramref name="segmentLength"/> long, centred on
-        /// <paramref name="centersX"/>, overlapping the next by <see cref="DesertWeaveOverlap"/>) with
-        /// <paramref name="cactiPerSegment"/> hazard cacti per segment on alternating sides of its centre line
-        /// (<see cref="DesertWeaveCactusOffset"/>, arms pointing out over the edge), so the player zigzags between them.
-        /// The first cactus stands on the +X side. Segment tops alternate by <see cref="DesertWeaveTopStagger"/>.
+        /// ทางแคบคดเป็นช่วงตรง (ยาว <paramref name="segmentLength"/> กลางที่ <paramref name="centersX"/> ซ้อนกัน
+        /// <see cref="DesertWeaveOverlap"/>) มีกระบองเพชรอันตราย <paramref name="cactiPerSegment"/> ต้นต่อช่วง สลับข้างเส้นกลาง
+        /// ให้ผู้เล่นต้องซิกแซก. ต้นแรกอยู่ฝั่ง +X. ความสูงช่วงสลับกัน <see cref="DesertWeaveTopStagger"/>.
         /// </summary>
-        private static void DesertCactusWeave(Context c, DesertMats m, string name, float topY, float zStart, float width,
-            float[] centersX, float segmentLength, int cactiPerSegment)
+        private static void DesertCactusWeave(Context c, DesertMats m, string name, float topY, float zStart, float width, // ชื่อ ความสูง จุดเริ่ม ความกว้าง
+            float[] centersX, float segmentLength, int cactiPerSegment) // กลางแต่ละช่วง ความยาวช่วง จำนวนกระบองเพชร
         {
-            float step = segmentLength - DesertWeaveOverlap;
-            int cactus = 0;
-            for (int k = 0; k < centersX.Length; k++)
+            float step = segmentLength - DesertWeaveOverlap; // ระยะระหว่างช่วง
+            int cactus = 0; // นับกระบองเพชร
+            for (int k = 0; k < centersX.Length; k++) // ทีละช่วง
             {
-                float cz = zStart + segmentLength * 0.5f + step * k;
-                float top = topY + (k % 2 == 1 ? DesertWeaveTopStagger : 0f);
-                Slab(c, name + "_" + (k + 1), centersX[k], top, cz, width, segmentLength, c.In.PlatformMaterial, m.Pillar, DesertBottomY);
-                for (int j = 0; j < cactiPerSegment; j++, cactus++)
+                float cz = zStart + segmentLength * 0.5f + step * k; // Z กลางช่วง
+                float top = topY + (k % 2 == 1 ? DesertWeaveTopStagger : 0f); // สลับความสูงกันกระพริบ
+                Slab(c, name + "_" + (k + 1), centersX[k], top, cz, width, segmentLength, c.In.PlatformMaterial, m.Pillar, DesertBottomY); // แท่นช่วงนี้
+                for (int j = 0; j < cactiPerSegment; j++, cactus++) // กระบองเพชรในช่วง
                 {
-                    float side = cactus % 2 == 0 ? 1f : -1f;
-                    float z = cz + (j - (cactiPerSegment - 1) * 0.5f) * DesertWeaveCactusSpacing;
-                    Cactus(c, m, name + "_Cactus_" + (cactus + 1), c.Course, centersX[k] + side * DesertWeaveCactusOffset, top, z,
-                        1, DesertWeaveCactusScale, side > 0f ? 0f : 180f, true);
+                    float side = cactus % 2 == 0 ? 1f : -1f; // สลับข้าง
+                    float z = cz + (j - (cactiPerSegment - 1) * 0.5f) * DesertWeaveCactusSpacing; // Z ของต้นนี้
+                    Cactus(c, m, name + "_Cactus_" + (cactus + 1), c.Course, centersX[k] + side * DesertWeaveCactusOffset, top, z, // วางกระบองเพชร
+                        1, DesertWeaveCactusScale, side > 0f ? 0f : 180f, true); // แบบเตี้ย หันแขนออกนอกทาง
                 }
             }
         }
 
         /// <summary>
-        /// A sand geyser vent (<see cref="DesertSandGeyser"/>): a sand pad with a dark vent ring that rumbles and puffs,
-        /// then erupts a sand column and launches a rider <see cref="DesertGeyserLaunchSpeed"/> m/s upward, every
-        /// <see cref="DesertGeyserPeriod"/> s (<paramref name="phaseSeconds"/> staggers it). The collider reaches down to
-        /// the sand so its sides are solid.
+        /// Geyser ทราย (<see cref="DesertSandGeyser"/>): แท่นทรายมีวงปากช่องสีเข้ม สั่นและพ่นฝุ่น แล้วพุ่งเสาทราย
+        /// ดีดผู้เล่นขึ้น <see cref="DesertGeyserLaunchSpeed"/> ม./วิ ทุก <see cref="DesertGeyserPeriod"/> วิ
+        /// (<paramref name="phaseSeconds"/> เลื่อนจังหวะ). Collider ยาวลงถึงทรายให้ด้านข้างแข็ง.
         /// </summary>
-        private static DesertSandGeyser DesertGeyser(Context c, DesertMats m, string name, float x, float topY, float z, float size, float phaseSeconds)
+        private static DesertSandGeyser DesertGeyser(Context c, DesertMats m, string name, float x, float topY, float z, float size, float phaseSeconds) // สร้าง geyser
         {
-            var root = new GameObject(name);
-            root.transform.SetParent(c.Course, false);
-            root.transform.position = new Vector3(x, topY, z);
+            GameObject root = DesertRoot(c, name, new Vector3(x, topY, z)); // จุดแม่ของ geyser
+            float depth = Mathf.Max(0.6f, topY - SandTopY); // ความลึก collider ถึงทราย
+            DesertTopBox(root, new Vector3(size, depth, size)); // collider แท่น
 
-            float depth = Mathf.Max(0.6f, topY - SandTopY);
-            var box = root.AddComponent<BoxCollider>();
-            box.size = new Vector3(size, depth, size);
-            box.center = new Vector3(0f, -depth * 0.5f, 0f);
+            Transform visual = NewLevelRoot("Visual", root.transform); // กลุ่มภาพ (สั่นตอนเตือน)
+            DesertBody(c, m, name, visual, x, topY, z, size, DesertBottomY); // ตัวแท่น
+            // ปากช่อง: วงสีเข้มกับทรายร่วนตรงกลาง ให้รู้ว่าเป็น geyser ก่อนพุ่ง.
+            Prim(PrimitiveType.Cylinder, "VentRing", visual, new Vector3(0f, 0.02f, 0f), new Vector3(size * 0.62f, 0.02f, size * 0.62f), m.Crack); // วงปากช่อง
+            Prim(PrimitiveType.Cylinder, "VentSand", visual, new Vector3(0f, 0.035f, 0f), new Vector3(size * 0.42f, 0.02f, size * 0.42f), m.Sand); // ทรายกลางช่อง
 
-            var visual = new GameObject("Visual");
-            visual.transform.SetParent(root.transform, false);
-            if (GrassIsland(c, name + "_Island", x, topY, z, size, size, DesertBottomY, null, visual.transform) == null)
-            {
-                float height = topY - DesertBottomY;
-                Prim(PrimitiveType.Cylinder, "Body", visual.transform, new Vector3(0f, -height * 0.5f, 0f),
-                    new Vector3(size, height * 0.5f, size), m.Pillar);
-            }
-            // Vent: a dark ring with loose sand in the middle, so the pad reads as a geyser before it ever erupts.
-            Prim(PrimitiveType.Cylinder, "VentRing", visual.transform, new Vector3(0f, 0.02f, 0f), new Vector3(size * 0.62f, 0.02f, size * 0.62f), m.Crack);
-            Prim(PrimitiveType.Cylinder, "VentSand", visual.transform, new Vector3(0f, 0.035f, 0f), new Vector3(size * 0.42f, 0.02f, size * 0.42f), m.Sand);
+            // เสาทราย: pivot ที่ปากช่อง ทรงกระบอกสูง 1 หน่วย ขยายเต็มความสูง (สคริปต์ scale แกน Y จาก 0).
+            Transform column = NewLevelRoot("Column", root.transform); // กลุ่มเสาทราย
+            Prim(PrimitiveType.Cylinder, "SandColumn", column, new Vector3(0f, 0.5f, 0f), new Vector3(size * 0.45f, 0.5f, size * 0.45f), m.SandStreak); // ตัวเสาทราย
+            column.localScale = new Vector3(1f, DesertGeyserColumnHeight, 1f); // ความสูงเต็มที่
+            GameObject puff = Prim(PrimitiveType.Sphere, "SandPuff", root.transform, new Vector3(0f, 0.12f, 0f), // ฝุ่นเตือน
+                new Vector3(size * 0.65f, 0.45f, size * 0.65f), m.SandStreak); // ขนาดฝุ่น
 
-            // Column: pivot at the vent, a unit-tall cylinder above it, scaled to full height (the script scales Y from 0).
-            var column = new GameObject("Column");
-            column.transform.SetParent(root.transform, false);
-            Prim(PrimitiveType.Cylinder, "SandColumn", column.transform, new Vector3(0f, 0.5f, 0f), new Vector3(size * 0.45f, 0.5f, size * 0.45f), m.SandStreak);
-            column.transform.localScale = new Vector3(1f, DesertGeyserColumnHeight, 1f);
-            GameObject puff = Prim(PrimitiveType.Sphere, "SandPuff", root.transform, new Vector3(0f, 0.12f, 0f),
-                new Vector3(size * 0.65f, 0.45f, size * 0.65f), m.SandStreak);
-
-            root.AddComponent<RideableSurface>();
-            var geyser = root.AddComponent<DesertSandGeyser>();
-            SetFields(geyser,
-                ("periodSeconds", DesertGeyserPeriod),
-                ("warningSeconds", DesertGeyserWarning),
-                ("eruptSeconds", DesertGeyserErupt),
-                ("phaseSeconds", phaseSeconds),
-                ("launchVelocity", new Vector3(0f, DesertGeyserLaunchSpeed, 0f)),
-                ("column", column.transform),
-                ("warningPuff", puff.transform),
-                ("rumbleVisual", visual.transform));
-            return geyser;
+            root.AddComponent<RideableSurface>(); // ให้ยืนบนได้
+            var geyser = root.AddComponent<DesertSandGeyser>(); // สคริปต์ geyser
+            SetFields(geyser, // ตั้งค่า geyser
+                ("periodSeconds", DesertGeyserPeriod), // รอบเวลา
+                ("warningSeconds", DesertGeyserWarning), // เวลาเตือน
+                ("eruptSeconds", DesertGeyserErupt), // เวลาพุ่ง
+                ("phaseSeconds", phaseSeconds), // เลื่อนจังหวะ
+                ("launchVelocity", new Vector3(0f, DesertGeyserLaunchSpeed, 0f)), // ความเร็วดีดขึ้น
+                ("column", column), // เสาทราย
+                ("warningPuff", puff.transform), // ฝุ่นเตือน
+                ("rumbleVisual", visual)); // ส่วนที่สั่น
+            return geyser; // ส่งกลับ
         }
 
         /// <summary>
-        /// A sandstone turnstile over the quicksand: two crossed arms (<see cref="DesertTurnstileArmLength"/> tip to tip)
-        /// turning round a vertical post (<see cref="Spinner"/>, <see cref="DesertTurnstileDegreesPerSecond"/>); the
-        /// player rides an arm (<see cref="RideableSurface"/> carries them round) and steps off when it lines up with the
-        /// next pad. Dark tips mark the arm ends. The post under it is scenery.
+        /// ประตูหมุนหินทรายเหนือทรายดูด: แขนไขว้สองแขน (<see cref="DesertTurnstileArmLength"/>) หมุนรอบเสาตั้ง
+        /// (<see cref="Spinner"/>); ผู้เล่นยืนบนแขน (<see cref="RideableSurface"/> พาไป) แล้วก้าวลงเมื่อแขนตรงกับแท่นถัดไป.
+        /// ปลายแขนสีเข้ม. เสาข้างล่างเป็นฉาก.
         /// </summary>
-        private static GameObject DesertTurnstile(Context c, DesertMats m, string name, float x, float topY, float z, float phaseDegrees)
+        private static GameObject DesertTurnstile(Context c, DesertMats m, string name, float x, float topY, float z, float phaseDegrees) // สร้างประตูหมุน
         {
-            var root = new GameObject(name);
-            root.transform.SetParent(c.Course, false);
-            root.transform.position = new Vector3(x, topY, z);
+            GameObject root = DesertRoot(c, name, new Vector3(x, topY, z)); // จุดแม่ของประตูหมุน
 
-            const float t = DesertTurnstileThickness;
-            const float length = DesertTurnstileArmLength;
-            const float width = DesertTurnstileArmWidth;
-            for (int i = 0; i < 2; i++)
+            const float t = DesertTurnstileThickness; // ความหนาแขน
+            const float length = DesertTurnstileArmLength; // ความยาวแขน
+            const float width = DesertTurnstileArmWidth; // ความกว้างแขน
+            for (int i = 0; i < 2; i++) // แขนแนว X และแนว Z
             {
-                bool alongX = i == 0;
-                Prim(PrimitiveType.Cube, alongX ? "Arm_X" : "Arm_Z", root.transform, new Vector3(0f, -t * 0.5f, 0f),
-                    alongX ? new Vector3(length, t, width) : new Vector3(width, t, length), m.Pillar, default, true);
-                Prim(PrimitiveType.Cube, "Top", root.transform, new Vector3(0f, 0.01f, 0f),
-                    alongX ? new Vector3(length - 0.1f, 0.03f, width - 0.25f) : new Vector3(width - 0.25f, 0.03f, length - 0.1f), m.Sandstone);
-                for (int s = -1; s <= 1; s += 2)
+                bool alongX = i == 0; // แขนแรกตามแกน X
+                Prim(PrimitiveType.Cube, alongX ? "Arm_X" : "Arm_Z", root.transform, new Vector3(0f, -t * 0.5f, 0f), // ตัวแขน (มี collider)
+                    alongX ? new Vector3(length, t, width) : new Vector3(width, t, length), m.Pillar, default, true); // ขนาดแขน
+                Prim(PrimitiveType.Cube, "Top", root.transform, new Vector3(0f, 0.01f, 0f), // ผิวหินทรายบนแขน
+                    alongX ? new Vector3(length - 0.1f, 0.03f, width - 0.25f) : new Vector3(width - 0.25f, 0.03f, length - 0.1f), m.Sandstone); // ขนาดผิว
+                for (int s = -1; s <= 1; s += 2) // ปลายแขนสองข้าง
                 {
-                    float tip = s * (length * 0.5f - 0.25f);
-                    Prim(PrimitiveType.Cube, "Tip", root.transform, alongX ? new Vector3(tip, 0.02f, 0f) : new Vector3(0f, 0.02f, tip),
-                        alongX ? new Vector3(0.4f, 0.04f, width - 0.1f) : new Vector3(width - 0.1f, 0.04f, 0.4f), m.Crack);
+                    float tip = s * (length * 0.5f - 0.25f); // ตำแหน่งปลาย
+                    Prim(PrimitiveType.Cube, "Tip", root.transform, alongX ? new Vector3(tip, 0.02f, 0f) : new Vector3(0f, 0.02f, tip), // แถบปลายแขน
+                        alongX ? new Vector3(0.4f, 0.04f, width - 0.1f) : new Vector3(width - 0.1f, 0.04f, 0.4f), m.Crack); // ขนาดแถบสีเข้ม
                 }
             }
-            Prim(PrimitiveType.Cylinder, "Hub", root.transform, new Vector3(0f, 0.03f, 0f), new Vector3(1.7f, 0.03f, 1.7f), m.Crack);
+            Prim(PrimitiveType.Cylinder, "Hub", root.transform, new Vector3(0f, 0.03f, 0f), new Vector3(1.7f, 0.03f, 1.7f), m.Crack); // ดุมกลาง
 
-            float postTop = topY - t;
-            float postBottom = SandTopY - 0.3f;
-            Prim(PrimitiveType.Cylinder, name + "_Post", c.Scenery, new Vector3(x, (postTop + postBottom) * 0.5f, z),
-                new Vector3(1.0f, (postTop - postBottom) * 0.5f, 1.0f), m.Pillar);
+            float postTop = topY - t; // ยอดเสา
+            float postBottom = SandTopY - 0.3f; // ก้นเสาใต้ทราย
+            Prim(PrimitiveType.Cylinder, name + "_Post", c.Scenery, new Vector3(x, (postTop + postBottom) * 0.5f, z), // เสาแกน (ฉาก)
+                new Vector3(1.0f, (postTop - postBottom) * 0.5f, 1.0f), m.Pillar); // ขนาดเสา
 
-            root.AddComponent<RideableSurface>();
-            var spinner = root.AddComponent<Spinner>();
-            SetFields(spinner, ("axis", Vector3.up), ("degreesPerSecond", DesertTurnstileDegreesPerSecond), ("phaseDegrees", phaseDegrees));
-            return root;
+            root.AddComponent<RideableSurface>(); // พาผู้เล่นหมุนไปด้วย
+            var spinner = root.AddComponent<Spinner>(); // สคริปต์หมุน
+            SetFields(spinner, ("axis", Vector3.up), ("degreesPerSecond", DesertTurnstileDegreesPerSecond), ("phaseDegrees", phaseDegrees)); // แกน ความเร็ว มุมเริ่ม
+            return root; // ส่งกลับ
         }
 
         /// <summary>
-        /// One span of a crumbling sandstone bridge (<see cref="CollapsingPlatform"/>): it gives way
-        /// <see cref="DesertBridgeStandSeconds"/> after the first step (whether or not you stay), drops under the
-        /// quicksand tilting by <paramref name="tiltDegrees"/>, and rises back. Spans placed end to end crumble in sequence
-        /// behind a running player. Cracks on top mark it as crumbling.
+        /// หนึ่งช่วงของสะพานหินทรายถล่ม (<see cref="CollapsingPlatform"/>): ถล่มหลังเหยียบครั้งแรก
+        /// <see cref="DesertBridgeStandSeconds"/> วิ (อยู่หรือไม่ก็ตาม) ร่วงลงทรายเอียง <paramref name="tiltDegrees"/> แล้วลอยกลับ.
+        /// ช่วงที่ต่อกันจะถล่มตามหลังผู้เล่นที่วิ่ง. รอยร้าวด้านบนบอกว่าจะถล่ม.
         /// </summary>
-        private static GameObject DesertBridgeSpan(Context c, DesertMats m, string name, float x, float topY, float z, float tiltDegrees)
+        private static GameObject DesertBridgeSpan(Context c, DesertMats m, string name, float x, float topY, float z, float tiltDegrees) // สร้างช่วงสะพาน
         {
-            var root = new GameObject(name);
-            root.transform.SetParent(c.Course, false);
-            root.transform.position = new Vector3(x, topY, z);
+            GameObject root = DesertRoot(c, name, new Vector3(x, topY, z)); // จุดแม่ของช่วงสะพาน
+            const float t = DesertBridgeThickness; // ความหนาช่วง
+            DesertTopBox(root, new Vector3(DesertBridgeWidth, t, DesertBridgeSpanLength)); // collider ช่วงสะพาน
 
-            const float t = DesertBridgeThickness;
-            var box = root.AddComponent<BoxCollider>();
-            box.size = new Vector3(DesertBridgeWidth, t, DesertBridgeSpanLength);
-            box.center = new Vector3(0f, -t * 0.5f, 0f);
+            Transform visual = NewLevelRoot("Visual", root.transform); // กลุ่มภาพ (ร่วงและสั่น)
+            float drawnLength = DesertBridgeSpanLength - DesertBridgeJoint; // ความยาวที่วาด (เว้นร่อง)
+            Prim(PrimitiveType.Cube, "Block", visual, new Vector3(0f, -t * 0.5f, 0f), new Vector3(DesertBridgeWidth, t, drawnLength), m.Pillar); // ก้อนหิน
+            Prim(PrimitiveType.Cube, "Top", visual, new Vector3(0f, 0.01f, 0f), // ผิวหินทราย
+                new Vector3(DesertBridgeWidth - 0.12f, 0.03f, drawnLength - 0.12f), m.Sandstone); // ขนาดผิว
+            Prim(PrimitiveType.Cube, "Crack", visual, new Vector3(-0.15f, 0.03f, 0.1f), new Vector3(0.06f, 0.03f, 1.0f), m.Crack, new Vector3(0f, 28f, 0f)); // รอยร้าว 1
+            Prim(PrimitiveType.Cube, "Crack", visual, new Vector3(0.25f, 0.03f, -0.2f), new Vector3(0.06f, 0.03f, 0.7f), m.Crack, new Vector3(0f, -55f, 0f)); // รอยร้าว 2
 
-            var visual = new GameObject("Visual");
-            visual.transform.SetParent(root.transform, false);
-            float drawnLength = DesertBridgeSpanLength - DesertBridgeJoint;
-            Prim(PrimitiveType.Cube, "Block", visual.transform, new Vector3(0f, -t * 0.5f, 0f), new Vector3(DesertBridgeWidth, t, drawnLength), m.Pillar);
-            Prim(PrimitiveType.Cube, "Top", visual.transform, new Vector3(0f, 0.01f, 0f),
-                new Vector3(DesertBridgeWidth - 0.12f, 0.03f, drawnLength - 0.12f), m.Sandstone);
-            Prim(PrimitiveType.Cube, "Crack", visual.transform, new Vector3(-0.15f, 0.03f, 0.1f), new Vector3(0.06f, 0.03f, 1.0f), m.Crack, new Vector3(0f, 28f, 0f));
-            Prim(PrimitiveType.Cube, "Crack", visual.transform, new Vector3(0.25f, 0.03f, -0.2f), new Vector3(0.06f, 0.03f, 0.7f), m.Crack, new Vector3(0f, -55f, 0f));
-
-            root.AddComponent<RideableSurface>();
-            var platform = root.AddComponent<CollapsingPlatform>();
-            SetFields(platform,
-                ("standSeconds", DesertBridgeStandSeconds),
-                ("requireContinuousStand", false),
-                ("visual", visual.transform),
-                ("shakeAmplitude", DesertCrumbleShakeAmplitude),
-                ("fallSeconds", DesertCrumbleFallSeconds),
-                ("fallDistance", topY - SandTopY + 1.5f),
-                ("tiltDegrees", tiltDegrees),
-                ("goneSeconds", DesertCrumbleGoneSeconds),
-                ("returnSeconds", DesertCrumbleReturnSeconds));
-            return root;
+            root.AddComponent<RideableSurface>(); // ให้ยืนบนได้
+            var platform = root.AddComponent<CollapsingPlatform>(); // สคริปต์แท่นถล่ม
+            SetFields(platform, // ตั้งค่าแท่นถล่ม
+                ("standSeconds", DesertBridgeStandSeconds), // เวลาก่อนถล่ม
+                ("requireContinuousStand", false), // นับต่อแม้ลงจากแท่น
+                ("visual", visual), // ส่วนที่ขยับ
+                ("shakeAmplitude", DesertCrumbleShakeAmplitude), // ความแรงสั่น
+                ("fallSeconds", DesertCrumbleFallSeconds), // เวลาร่วง
+                ("fallDistance", topY - SandTopY + 1.5f), // ระยะร่วงลงใต้ทราย
+                ("tiltDegrees", tiltDegrees), // มุมเอียงตอนร่วง
+                ("goneSeconds", DesertCrumbleGoneSeconds), // เวลาหายไป
+                ("returnSeconds", DesertCrumbleReturnSeconds)); // เวลาลอยกลับ
+            return root; // ส่งกลับ
         }
 
-        // ------------------------------------------------------------------ obstacle builders
+        // ------------------------------------------------------------------ ตัวสร้างอุปสรรค
 
-        /// <summary>
-        /// A floating stone slab that sinks while the player stands on it and rises when they leave
-        /// (<see cref="SinkingPlatform"/>). Sinking under the quicksand respawns the player.
-        /// </summary>
-        private static GameObject SinkSlab(Context c, DesertMats m, string name, float x, float topY, float z, float sizeX, float sizeZ, float sinkSpeed)
+        /// <summary>แผ่นหินลอยที่จมเมื่อผู้เล่นยืนและลอยกลับเมื่อลง (<see cref="SinkingPlatform"/>). จมใต้ทรายแล้วผู้เล่นเกิดใหม่.</summary>
+        private static GameObject SinkSlab(Context c, DesertMats m, string name, float x, float topY, float z, float sizeX, float sizeZ, float sinkSpeed) // สร้างแผ่นจม
         {
-            var root = new GameObject(name);
-            root.transform.SetParent(c.Course, false);
-            root.transform.position = new Vector3(x, topY, z);
+            GameObject root = DesertRoot(c, name, new Vector3(x, topY, z)); // จุดแม่ของแผ่น
+            DesertTopBox(root, new Vector3(sizeX, SinkSlabThickness, sizeZ)); // collider แผ่น
 
-            var box = root.AddComponent<BoxCollider>();
-            box.size = new Vector3(sizeX, SinkSlabThickness, sizeZ);
-            box.center = new Vector3(0f, -SinkSlabThickness * 0.5f, 0f);
-
-            var visual = new GameObject("Visual");
-            visual.transform.SetParent(root.transform, false);
-            GameObject island = GrassIsland(c, name + "_Island", x, topY, z, sizeX, sizeZ, topY - SinkSlabThickness, null, visual.transform);
-            if (island == null)
+            Transform visual = NewLevelRoot("Visual", root.transform); // กลุ่มภาพ
+            if (GrassIsland(c, name + "_Island", x, topY, z, sizeX, sizeZ, topY - SinkSlabThickness, null, visual) == null) // ไม่มีโมเดลเนิน
             {
-                Prim(PrimitiveType.Cylinder, "Slab", visual.transform, new Vector3(0f, -SinkSlabThickness * 0.5f, 0f),
-                    new Vector3(sizeX, SinkSlabThickness * 0.5f, sizeZ), m.Pillar);
+                Prim(PrimitiveType.Cylinder, "Slab", visual, new Vector3(0f, -SinkSlabThickness * 0.5f, 0f), // ทรงกระบอกแทน
+                    new Vector3(sizeX, SinkSlabThickness * 0.5f, sizeZ), m.Pillar); // ขนาดแผ่น
             }
 
-            root.AddComponent<RideableSurface>();
-            var sinking = root.AddComponent<SinkingPlatform>();
-            SetFields(sinking, ("sinkSpeed", sinkSpeed), ("riseSpeed", DesertSinkRiseSpeed), ("maxDepth", topY - SandTopY + 3f));
-            return root;
+            root.AddComponent<RideableSurface>(); // ให้ยืนบนได้
+            var sinking = root.AddComponent<SinkingPlatform>(); // สคริปต์แผ่นจม
+            SetFields(sinking, ("sinkSpeed", sinkSpeed), ("riseSpeed", DesertSinkRiseSpeed), ("maxDepth", topY - SandTopY + 3f)); // ความเร็วจม/ลอย และความลึกสุด
+            return root; // ส่งกลับ
         }
 
-        // Dune behind a slab's far end that tumbleweeds roll in over (metres).
-        private const float SlabDuneRise = 1.0f;       // crest height above the slab top
-        private const float SlabDuneDepth = 5.0f;      // along Z
-        private const float SlabDuneWidth = 4.4f;      // along X
-        private const float SlabDuneGap = 0.5f;        // slab far end to the dune's near foot
+        // เนินทรายท้ายแผ่นที่ลูกหญ้ากลิ้งข้ามมา (เมตร).
+        private const float SlabDuneRise = 1.0f;       // ยอดเนินสูงกว่าผิวแผ่น
+        private const float SlabDuneDepth = 5.0f;      // ความยาวตาม Z
+        private const float SlabDuneWidth = 4.4f;      // ความกว้างตาม X
+        private const float SlabDuneGap = 0.5f;        // ระยะจากท้ายแผ่นถึงตีนเนิน
 
         /// <summary>
-        /// A rounded sand dune rising out of the quicksand just past a slab's far end (<paramref name="farZ"/>, slab
-        /// running toward -Z), its crest <see cref="SlabDuneRise"/> above the slab top. Visual only, no collider:
-        /// tumbleweeds hide behind it and roll over it onto the slab.
+        /// เนินทรายโค้งโผล่จากทรายดูดเลยท้ายแผ่น (<paramref name="farZ"/>, แผ่นวิ่งไป -Z) ยอดสูงกว่าผิวแผ่น
+        /// <see cref="SlabDuneRise"/>. ภาพอย่างเดียว: ลูกหญ้าซ่อนหลังมันแล้วกลิ้งข้ามลงแผ่น.
         /// </summary>
-        private static void DesertSlabDune(Context c, DesertMats m, string name, float x, float slabTopY, float farZ)
+        private static void DesertSlabDune(Context c, DesertMats m, string name, float x, float slabTopY, float farZ) // สร้างเนินท้ายแผ่น
         {
-            float crestY = slabTopY + SlabDuneRise;
-            float halfHeight = (crestY - SandTopY) + 1f;   // reaches 1 m under the quicksand
-            Prim(PrimitiveType.Sphere, name, c.Course, new Vector3(x, crestY - halfHeight, farZ + SlabDuneGap + SlabDuneDepth * 0.5f),
-                new Vector3(SlabDuneWidth, halfHeight * 2f, SlabDuneDepth), m.Sandstone); // plain colour: the palette material stripes on a sphere
+            float crestY = slabTopY + SlabDuneRise; // ความสูงยอดเนิน
+            float halfHeight = (crestY - SandTopY) + 1f;   // ยาวลงไปใต้ทราย 1 ม.
+            Prim(PrimitiveType.Sphere, name, c.Course, new Vector3(x, crestY - halfHeight, farZ + SlabDuneGap + SlabDuneDepth * 0.5f), // ทรงรีเป็นเนิน
+                new Vector3(SlabDuneWidth, halfHeight * 2f, SlabDuneDepth), m.Sandstone); // สีเรียบ (palette เป็นลายบนทรงกลม)
         }
 
         /// <summary>
-        /// A tumbleweed for a sinking slab (toward -Z): it starts hidden inside the dune behind the slab's far end
-        /// (<see cref="DesertSlabDune"/>), rolls over the crest and down onto the slab at <paramref name="farZ"/>,
-        /// along the slab to <paramref name="nearZ"/>, then drops off the end and sinks into the quicksand.
+        /// ลูกหญ้าของแผ่นจม (ไป -Z): เริ่มซ่อนในเนินท้ายแผ่น (<see cref="DesertSlabDune"/>) ข้ามยอดลงแผ่นที่ <paramref name="farZ"/>,
+        /// กลิ้งตามแผ่นถึง <paramref name="nearZ"/> แล้วตกจากหัวแผ่นจมลงทรายดูด.
         /// </summary>
-        private static void DesertSlabTumbleweed(Context c, DesertMats m, string name, float x, float slabTopY, float farZ, float nearZ,
-            float speed, float restartDelay, float phase, Transform slab)
+        private static void DesertSlabTumbleweed(Context c, DesertMats m, string name, float x, float slabTopY, float farZ, float nearZ, // ตำแหน่งและช่วงแผ่น
+            float speed, float restartDelay, float phase, Transform slab) // ความเร็ว เวลาพัก จังหวะ และแผ่นแม่
         {
-            float r = TumbleweedRadius;
-            float duneZ = farZ + SlabDuneGap + SlabDuneDepth * 0.5f;
-            var points = new List<Vector3>
+            float r = TumbleweedRadius; // รัศมีลูก
+            float duneZ = farZ + SlabDuneGap + SlabDuneDepth * 0.5f; // Z กลางเนิน
+            var points = new List<Vector3> // จุดของเส้นทางกลิ้ง
             {
-                new Vector3(x, slabTopY - 1.8f + r, duneZ + 1.2f),            // hidden in the dune's back slope, below the crest line
-                new Vector3(x, slabTopY + SlabDuneRise + r, duneZ),           // over the crest
-                new Vector3(x, slabTopY + 0.35f + r, farZ + 0.3f),            // down the near slope
-                new Vector3(x, slabTopY + r, farZ - 0.4f),                    // onto the slab
-                new Vector3(x, slabTopY + r, nearZ + 0.3f),                   // the slab's length
-                new Vector3(x, slabTopY + r - 0.5f, nearZ - 0.4f),            // tips off the end
-                new Vector3(x, SandTopY - r - 0.3f, nearZ - 0.9f),            // sinks into the quicksand
+                new Vector3(x, slabTopY - 1.8f + r, duneZ + 1.2f),            // ซ่อนในหลังเนิน ต่ำกว่ายอด
+                new Vector3(x, slabTopY + SlabDuneRise + r, duneZ),           // ข้ามยอดเนิน
+                new Vector3(x, slabTopY + 0.35f + r, farZ + 0.3f),            // ลงด้านหน้าเนิน
+                new Vector3(x, slabTopY + r, farZ - 0.4f),                    // ขึ้นแผ่น
+                new Vector3(x, slabTopY + r, nearZ + 0.3f),                   // กลิ้งตลอดแผ่น
+                new Vector3(x, slabTopY + r - 0.5f, nearZ - 0.4f),            // ตกจากหัวแผ่น
+                new Vector3(x, SandTopY - r - 0.3f, nearZ - 0.9f),            // จมลงทรายดูด
             };
-            Vector3 home = points[0];
-            var waypoints = new Vector3[points.Count - 1];
-            for (int i = 1; i < points.Count; i++) waypoints[i - 1] = points[i] - home;
-            Tumbleweed(c, m, name, home.x, home.y - r, home.z, waypoints[waypoints.Length - 1], speed, restartDelay, phase, slab, waypoints);
+            Vector3 home = points[0]; // จุดเริ่ม
+            Vector3[] waypoints = RelativeWaypoints(points); // waypoint เทียบจุดเริ่ม
+            Tumbleweed(c, m, name, home.x, home.y - r, home.z, waypoints[waypoints.Length - 1], speed, restartDelay, phase, slab, waypoints); // สร้างลูกหญ้า
         }
 
         /// <summary>
-        /// A tumbleweed that rolls along <paramref name="travel"/> (metres from its start, any horizontal direction)
-        /// and starts again after a pause (<see cref="RollingHazard"/>); touching it respawns the player. It can be
-        /// parented to a platform (a sinking slab) so it moves with it. With <paramref name="waypoints"/> (relative to the
-        /// start, parent space) it follows that bent path instead of <paramref name="travel"/>. Stand-in model: three crossed KayKit bushes
-        /// in colour set 5 (dry golden).
+        /// ลูกหญ้ากลิ้งตาม <paramref name="travel"/> (เมตรจากจุดเริ่ม ทิศแนวราบใดก็ได้) แล้วเริ่มใหม่หลังพัก
+        /// (<see cref="RollingHazard"/>); โดนแล้วผู้เล่นเกิดใหม่. ผูกกับแท่น (แผ่นจม) ให้ขยับตามได้. ถ้ามี
+        /// <paramref name="waypoints"/> (เทียบจุดเริ่ม ในพื้นที่ของแม่) จะกลิ้งตามเส้นหักนั้นแทน. ตัวแทน: พุ่มไม้ KayKit ไขว้สามพุ่ม.
         /// </summary>
-        private static GameObject Tumbleweed(Context c, DesertMats m, string name, float x, float surfaceY, float z,
-            Vector3 travel, float speed, float restartDelay, float phase, Transform parent, Vector3[] waypoints = null)
+        private static GameObject Tumbleweed(Context c, DesertMats m, string name, float x, float surfaceY, float z, // ชื่อและตำแหน่งพื้น
+            Vector3 travel, float speed, float restartDelay, float phase, Transform parent, Vector3[] waypoints = null) // การเคลื่อนที่ แม่ และ waypoint
         {
-            Vector3 center = new Vector3(x, surfaceY + TumbleweedRadius, z);
-            var root = new GameObject(name);
-            root.transform.SetParent(c.Course, false);
-            root.transform.position = center;
+            Vector3 center = new Vector3(x, surfaceY + TumbleweedRadius, z); // ศูนย์กลางลูก
+            GameObject root = DesertRoot(c, name, center); // จุดแม่ของลูก
 
-            var hit = root.AddComponent<SphereCollider>();
-            hit.isTrigger = true;
-            hit.radius = TumbleweedHitRadius;
-            c.Result.Hazards.Add(root.AddComponent<KillVolume>());
+            var hit = root.AddComponent<SphereCollider>(); // ทรงกลมชน
+            hit.isTrigger = true; // เป็น trigger
+            hit.radius = TumbleweedHitRadius; // รัศมีชน
+            c.Result.Hazards.Add(root.AddComponent<KillVolume>()); // โดนแล้วตาย เพิ่มเข้ารายการกับดัก
 
-            var spin = new GameObject("Spin");
-            spin.transform.SetParent(root.transform, false);
+            Transform spin = NewLevelRoot("Spin", root.transform); // กลุ่มภาพที่หมุน
 
-            // Bush_3_A is about 1 m wide and 0.5 m tall; three crossed copies make a ball about 1.2 m across.
-            const float bushScale = 1.2f;
-            const float halfHeight = 0.25f * bushScale;
-            MeshyPropBaker.PropMesh weed = MeshyPropBaker.BakeProp("Desert", "Tumbleweed", MeshyPropBaker.ZUp);
-            GameObject a = weed != null
-                ? MeshyPropBaker.PlaceProp(weed, "Ball", spin.transform, Vector3.down * TumbleweedRadius, Vector3.one * (TumbleweedRadius * 2f))
-                : PlaceModel("Bush_3_A", center + Vector3.down * halfHeight, Vector3.zero, Vector3.one * bushScale, null, spin.transform, 5); // golden dry bush colours
-            if (weed == null && a == null)
+            // Bush_3_A กว้าง ~1 ม. สูง 0.5 ม.; ไขว้สามพุ่มได้ลูกกว้าง ~1.2 ม.
+            const float bushScale = 1.2f; // ขนาดพุ่ม
+            const float halfHeight = 0.25f * bushScale; // ครึ่งความสูงพุ่ม
+            MeshyPropBaker.PropMesh weed = MeshyPropBaker.BakeProp("Desert", "Tumbleweed", MeshyPropBaker.ZUp); // โมเดล Meshy ลูกหญ้า
+            GameObject a = weed != null // มีโมเดล Meshy ไหม
+                ? MeshyPropBaker.PlaceProp(weed, "Ball", spin, Vector3.down * TumbleweedRadius, Vector3.one * (TumbleweedRadius * 2f)) // ใช้โมเดล Meshy
+                : PlaceModel("Bush_3_A", center + Vector3.down * halfHeight, Vector3.zero, Vector3.one * bushScale, null, spin, 5); // ไม่มีก็ใช้พุ่มแห้งสีทอง
+            if (weed == null && a == null) // ไม่มีทั้งสองโมเดล
             {
-                Prim(PrimitiveType.Sphere, "Ball", spin.transform, Vector3.zero, Vector3.one * (TumbleweedRadius * 2f), m.Dry);
+                Prim(PrimitiveType.Sphere, "Ball", spin, Vector3.zero, Vector3.one * (TumbleweedRadius * 2f), m.Dry); // ใช้ทรงกลมแทน
             }
-            else if (weed == null)
+            else if (weed == null) // ใช้พุ่มไม้เป็นตัวแทน
             {
-                // Stand-in: two more crossed bushes around the first make the ball.
-                PlaceModel("Bush_3_A", center + new Vector3(0f, 0f, -halfHeight), new Vector3(90f, 0f, 0f), Vector3.one * bushScale, null, spin.transform, 5);
-                PlaceModel("Bush_3_A", center + new Vector3(halfHeight, 0f, 0f), new Vector3(0f, 0f, 90f), Vector3.one * bushScale, null, spin.transform, 5);
+                // ไขว้อีกสองพุ่มรอบพุ่มแรกให้เป็นลูก.
+                PlaceModel("Bush_3_A", center + new Vector3(0f, 0f, -halfHeight), new Vector3(90f, 0f, 0f), Vector3.one * bushScale, null, spin, 5); // พุ่มที่สอง
+                PlaceModel("Bush_3_A", center + new Vector3(halfHeight, 0f, 0f), new Vector3(0f, 0f, 90f), Vector3.one * bushScale, null, spin, 5); // พุ่มที่สาม
             }
 
-            // Rolling along direction d turns the ball around up x d (toward -Z: (-1,0,0); toward +X: (0,0,-1)).
-            Vector3 flat = new Vector3(travel.x, 0f, travel.z);
-            Vector3 rollDirection = flat.sqrMagnitude > 0.0001f ? flat.normalized : Vector3.back;
-            var roll = root.AddComponent<RollingHazard>();
-            SetFields(roll,
-                ("travel", travel),
-                ("speed", speed),
-                ("restartDelaySeconds", restartDelay),
-                ("phaseSeconds", phase),
-                ("spinVisual", spin.transform),
-                ("spinAxis", Vector3.Cross(Vector3.up, rollDirection)),
-                ("rollRadius", TumbleweedRadius));
-            // A bent path (canyon lanes) replaces travel; the roll axis then follows each leg.
-            if (waypoints != null && waypoints.Length > 0) SetFields(roll, ("waypoints", waypoints));
+            // กลิ้งไปทิศ d ลูกจะหมุนรอบแกน up x d (ไป -Z: (-1,0,0); ไป +X: (0,0,-1)).
+            Vector3 flat = new Vector3(travel.x, 0f, travel.z); // ทิศแนวราบ
+            Vector3 rollDirection = flat.sqrMagnitude > 0.0001f ? flat.normalized : Vector3.back; // ทิศกลิ้ง (ค่าเริ่มต้น -Z)
+            var roll = root.AddComponent<RollingHazard>(); // สคริปต์กลิ้ง
+            SetFields(roll, // ตั้งค่าการกลิ้ง
+                ("travel", travel), // ระยะเดินทาง
+                ("speed", speed), // ความเร็ว
+                ("restartDelaySeconds", restartDelay), // เวลาพัก
+                ("phaseSeconds", phase), // เลื่อนจังหวะ
+                ("spinVisual", spin), // ส่วนที่หมุน
+                ("spinAxis", Vector3.Cross(Vector3.up, rollDirection)), // แกนหมุน
+                ("rollRadius", TumbleweedRadius)); // รัศมีกลิ้ง
+            // เส้นหัก (แนวในหุบ) ใช้แทน travel; แกนหมุนจะเปลี่ยนตามแต่ละช่วง.
+            if (waypoints != null && waypoints.Length > 0) SetFields(roll, ("waypoints", waypoints)); // ใส่ waypoint ถ้ามี
 
-            if (parent != null) root.transform.SetParent(parent, true);
-            return root;
+            if (parent != null) root.transform.SetParent(parent, true); // ผูกกับแท่นแม่ให้ขยับตาม
+            return root; // ส่งกลับ
         }
 
         /// <summary>
-        /// A sand ferry: a square sandstone block ploughing through the quicksand back and forth
-        /// (<see cref="PlatformMover"/>, sine motion of <paramref name="travel"/> around its start) that carries the
-        /// player (<see cref="RideableSurface"/>). It does not sink. The walkable collider is the top
-        /// <see cref="DesertFerryColliderDepth"/> metres; the drawn body reaches just under the sand.
+        /// แพทราย: ก้อนหินทรายสี่เหลี่ยมไถไปมาในทรายดูด (<see cref="PlatformMover"/> แบบ sine รอบจุดเริ่ม) พาผู้เล่นไปด้วย
+        /// (<see cref="RideableSurface"/>). ไม่จม. Collider ที่เหยียบคือด้านบน <see cref="DesertFerryColliderDepth"/> ม.
         /// </summary>
-        private static GameObject DesertSandFerry(Context c, DesertMats m, string name, float x, float topY, float z, float size,
-            Vector3 travel, float periodSeconds, float phaseSeconds)
+        private static GameObject DesertSandFerry(Context c, DesertMats m, string name, float x, float topY, float z, float size, // ชื่อ ตำแหน่ง ขนาด
+            Vector3 travel, float periodSeconds, float phaseSeconds) // ระยะเคลื่อนที่ รอบเวลา และจังหวะ
         {
-            var root = new GameObject(name);
-            root.transform.SetParent(c.Course, false);
-            root.transform.position = new Vector3(x, topY, z);
+            GameObject root = DesertRoot(c, name, new Vector3(x, topY, z)); // จุดแม่ของแพ
+            DesertTopBox(root, new Vector3(size, DesertFerryColliderDepth, size)); // collider แพ
 
-            var box = root.AddComponent<BoxCollider>();
-            box.size = new Vector3(size, DesertFerryColliderDepth, size);
-            box.center = new Vector3(0f, -DesertFerryColliderDepth * 0.5f, 0f);
+            Transform visual = NewLevelRoot("Visual", root.transform); // กลุ่มภาพ
+            DesertBody(c, m, name, visual, x, topY, z, size, SandTopY - 0.4f); // ตัวแพยาวลงใต้ทรายนิดหน่อย
 
-            var visual = new GameObject("Visual");
-            visual.transform.SetParent(root.transform, false);
-            float bottomY = SandTopY - 0.4f;
-            if (GrassIsland(c, name + "_Island", x, topY, z, size, size, bottomY, null, visual.transform) == null)
-            {
-                float height = topY - bottomY;
-                Prim(PrimitiveType.Cylinder, "Body", visual.transform, new Vector3(0f, -height * 0.5f, 0f),
-                    new Vector3(size, height * 0.5f, size), m.Pillar);
-            }
-
-            root.AddComponent<RideableSurface>();
-            var mover = root.AddComponent<PlatformMover>();
-            SetFields(mover, ("travel", travel), ("periodSeconds", periodSeconds), ("phaseSeconds", phaseSeconds));
-            return root;
+            root.AddComponent<RideableSurface>(); // พาผู้เล่นไปด้วย
+            var mover = root.AddComponent<PlatformMover>(); // สคริปต์เคลื่อนที่
+            SetFields(mover, ("travel", travel), ("periodSeconds", periodSeconds), ("phaseSeconds", phaseSeconds)); // ระยะ รอบ และจังหวะ
+            return root; // ส่งกลับ
         }
 
         /// <summary>
-        /// A sandstorm gust: a trigger box (<see cref="WindGust"/>) that pushes the player along X while it blows
-        /// (on / off rhythm, absolute time) and shows drifting sand streaks only while it blows (<see cref="StreakDrift"/>),
-        /// so the next gust can be read before stepping in. The player can walk against it (run speed 6).
+        /// พายุทราย: กล่อง trigger (<see cref="WindGust"/>) ดันผู้เล่นตามแกน X ขณะพัด (จังหวะเปิด/ปิดตามเวลาจริง) และแสดง
+        /// เส้นทรายปลิวเฉพาะตอนพัด (<see cref="StreakDrift"/>) ให้อ่านจังหวะได้ก่อนเดินเข้า. เดินต้านลมได้ (วิ่ง 6).
         /// </summary>
-        private static WindGust DesertSandstorm(Context c, DesertMats m, string name, Vector3 center, Vector3 size, Vector3 wind,
-            float onSeconds, float offSeconds, float phaseSeconds, int seed)
+        private static WindGust DesertSandstorm(Context c, DesertMats m, string name, Vector3 center, Vector3 size, Vector3 wind, // ชื่อ ตำแหน่ง ขนาด ลม
+            float onSeconds, float offSeconds, float phaseSeconds, int seed) // จังหวะเปิดปิด และ seed สุ่ม
         {
-            var root = new GameObject(name);
-            root.transform.SetParent(c.Course, false);
-            root.transform.position = center;
-            var zone = root.AddComponent<BoxCollider>();
-            zone.isTrigger = true;
-            zone.size = size;
+            GameObject root = DesertRoot(c, name, center); // จุดแม่ของโซนพายุ
+            var zone = root.AddComponent<BoxCollider>(); // กล่องโซน
+            zone.isTrigger = true; // เป็น trigger
+            zone.size = size; // ขนาดโซน
 
-            // Streaks lie along X with no X offset (StreakDrift moves them along X and wraps them).
-            var streakRoot = new GameObject("SandStreaks");
-            streakRoot.transform.SetParent(root.transform, false);
-            var rng = new System.Random(seed);
-            for (int i = 0; i < DesertSandstormStreakCount; i++)
+            // เส้นทรายวางตามแกน X ไม่เลื่อน X (StreakDrift เลื่อนและวนกลับตาม X).
+            GameObject streakRoot = NewLevelRoot("SandStreaks", root.transform).gameObject; // กลุ่มเส้นทราย
+            var rng = new System.Random(seed); // ตัวสุ่มคงที่
+            float R() => (float)rng.NextDouble(); // สุ่ม 0-1
+            for (int i = 0; i < DesertSandstormStreakCount; i++) // สร้างเส้นทรายทีละเส้น
             {
-                var position = new Vector3(0f, ((float)rng.NextDouble() - 0.5f) * size.y * 0.8f, ((float)rng.NextDouble() - 0.5f) * size.z * 0.9f);
-                float halfLength = 0.5f + (float)rng.NextDouble() * 0.5f;
-                Prim(PrimitiveType.Cylinder, "Streak", streakRoot.transform, position, new Vector3(0.07f, halfLength, 0.07f),
-                    m.SandStreak, new Vector3(0f, 0f, 90f));
+                var position = new Vector3(0f, (R() - 0.5f) * size.y * 0.8f, (R() - 0.5f) * size.z * 0.9f); // ตำแหน่งสุ่มในโซน
+                float halfLength = 0.5f + R() * 0.5f; // ครึ่งความยาวสุ่ม
+                Prim(PrimitiveType.Cylinder, "Streak", streakRoot.transform, position, new Vector3(0.07f, halfLength, 0.07f), // ทรงกระบอกบาง
+                    m.SandStreak, new Vector3(0f, 0f, 90f)); // หมุนให้นอนตามแกน X
             }
-            var drift = streakRoot.AddComponent<StreakDrift>();
-            SetFields(drift, ("localDirection", new Vector3(wind.x < 0f ? -1f : 1f, 0f, 0f)), ("speed", 13f), ("loopLength", size.x));
+            var drift = streakRoot.AddComponent<StreakDrift>(); // สคริปต์เลื่อนเส้นทราย
+            SetFields(drift, ("localDirection", new Vector3(wind.x < 0f ? -1f : 1f, 0f, 0f)), ("speed", 13f), ("loopLength", size.x)); // ทิศ ความเร็ว ระยะวน
 
-            var gust = root.AddComponent<WindGust>();
-            SetFields(gust, ("windVelocity", wind), ("onSeconds", onSeconds), ("offSeconds", offSeconds),
-                ("phaseSeconds", phaseSeconds), ("streaks", drift));
-            return gust;
+            var gust = root.AddComponent<WindGust>(); // สคริปต์ลม
+            SetFields(gust, ("windVelocity", wind), ("onSeconds", onSeconds), ("offSeconds", offSeconds), // แรงลมและจังหวะ
+                ("phaseSeconds", phaseSeconds), ("streaks", drift)); // เลื่อนจังหวะ และเส้นทรายที่ใช้
+            return gust; // ส่งกลับ
         }
 
-        // ------------------------------------------------------------------ cactus
+        // ------------------------------------------------------------------ กระบองเพชร
 
-        private struct CactusArm
+        private struct CactusArm // ข้อมูลแขนกระบองเพชร
         {
-            public float Side, BaseY, Reach, Rise;
+            public float Side, BaseY, Reach, Rise; // ข้าง ความสูงโคน ระยะยื่น ความสูงตั้ง
 
-            public CactusArm(float side, float baseY, float reach, float rise)
+            public CactusArm(float side, float baseY, float reach, float rise) // สร้างข้อมูลแขน
             {
-                Side = side; BaseY = baseY; Reach = reach; Rise = rise;
+                Side = side; BaseY = baseY; Reach = reach; Rise = rise; // เก็บค่า
             }
         }
 
-        private struct CactusDesign
+        private struct CactusDesign // แบบของกระบองเพชร
         {
-            public string MeshName;
-            public float Height;
-            public CactusArm[] Arms;
+            public string MeshName; // ชื่อ mesh
+            public float Height; // ความสูงลำต้น
+            public CactusArm[] Arms; // แขนทั้งหมด
         }
 
-        // Design 0: tall, two arms. Design 1: short, one arm (arm toward +X; turn the cactus with its yaw).
-        private static readonly CactusDesign[] CactusDesigns =
+        // แบบ 0: สูง สองแขน. แบบ 1: เตี้ย หนึ่งแขน (แขนไป +X; หันด้วย yaw).
+        private static readonly CactusDesign[] CactusDesigns = // รายการแบบกระบองเพชร
         {
-            new CactusDesign { MeshName = "CactusTall", Height = 2.4f, Arms = new[] { new CactusArm(1f, 1.0f, 0.95f, 0.9f), new CactusArm(-1f, 1.4f, 0.8f, 0.7f) } },
-            new CactusDesign { MeshName = "CactusShort", Height = 1.8f, Arms = new[] { new CactusArm(1f, 0.8f, 0.8f, 0.6f) } },
+            new CactusDesign { MeshName = "CactusTall", Height = 2.4f, Arms = new[] { new CactusArm(1f, 1.0f, 0.95f, 0.9f), new CactusArm(-1f, 1.4f, 0.8f, 0.7f) } }, // แบบสูงสองแขน
+            new CactusDesign { MeshName = "CactusShort", Height = 1.8f, Arms = new[] { new CactusArm(1f, 0.8f, 0.8f, 0.6f) } }, // แบบเตี้ยหนึ่งแขน
         };
 
         /// <summary>
-        /// A low-poly cactus: ribbed trunk and arms (shared mesh asset, flat shaded) with pink flowers on the tips.
-        /// With <paramref name="hazard"/> its slightly smaller hit boxes (trunk capsule + arm boxes) are triggers
-        /// that respawn the player; without it the cactus is scenery. Stand-in model built from a generated mesh and
-        /// primitives (no cactus model in the project; see report).
+        /// กระบองเพชร low-poly: ลำต้นและแขนเป็นร่อง (mesh asset ร่วม flat shaded) มีดอกชมพูที่ปลาย.
+        /// ถ้า <paramref name="hazard"/> กล่องชน (เล็กกว่าที่วาดนิดหน่อย) เป็น trigger ให้ผู้เล่นเกิดใหม่; ไม่งั้นเป็นฉาก.
         /// </summary>
-        private static GameObject Cactus(Context c, DesertMats m, string name, Transform parent, float x, float groundY, float z,
-            int design, float scale, float yaw, bool hazard)
+        private static GameObject Cactus(Context c, DesertMats m, string name, Transform parent, float x, float groundY, float z, // ชื่อ แม่ ตำแหน่ง
+            int design, float scale, float yaw, bool hazard) // แบบ ขนาด มุมหัน และเป็นอันตรายไหม
         {
-            CactusDesign d = CactusDesigns[design];
-            var root = new GameObject(name);
-            root.transform.SetParent(parent, false);
-            root.transform.SetPositionAndRotation(new Vector3(x, groundY, z), Quaternion.Euler(0f, yaw, 0f));
+            CactusDesign d = CactusDesigns[design]; // แบบที่ใช้
+            var root = new GameObject(name); // วัตถุหลัก
+            root.transform.SetParent(parent, false); // ใส่ใต้แม่
+            root.transform.SetPositionAndRotation(new Vector3(x, groundY, z), Quaternion.Euler(0f, yaw, 0f)); // วางและหัน
 
-            // Meshy saguaro (flowers included) stretched to the design's height and arm span, so the hit boxes
-            // below still match what is drawn; else the generated trunk-and-arms mesh with flowers.
-            MeshyPropBaker.PropMesh model = MeshyPropBaker.BakeProp("Desert", "Cactus", MeshyPropBaker.ZUp);
-            if (model != null)
+            // กระบองเพชร Meshy (มีดอก) ยืดให้เท่าความสูงและช่วงแขนของแบบ ให้กล่องชนตรงกับภาพ; ไม่มีก็ใช้ mesh ที่สร้างเอง.
+            MeshyPropBaker.PropMesh model = MeshyPropBaker.BakeProp("Desert", "Cactus", MeshyPropBaker.ZUp); // โมเดล Meshy
+            if (model != null) // มีโมเดล Meshy
             {
-                float reach = CactusTrunkRadius;
-                foreach (CactusArm arm in d.Arms) reach = Mathf.Max(reach, arm.Reach + CactusArmRadius);
-                MeshyPropBaker.PlaceProp(model, "Body", root.transform, Vector3.zero,
-                    new Vector3(reach * 2f * scale, (d.Height + CactusTrunkRadius) * scale, 0f));
+                float reach = CactusTrunkRadius; // ช่วงกว้างครึ่งหนึ่ง
+                foreach (CactusArm arm in d.Arms) reach = Mathf.Max(reach, arm.Reach + CactusArmRadius); // หาแขนที่ยื่นไกลสุด
+                MeshyPropBaker.PlaceProp(model, "Body", root.transform, Vector3.zero, // วางโมเดล
+                    new Vector3(reach * 2f * scale, (d.Height + CactusTrunkRadius) * scale, 0f)); // ขนาดตามแบบ
             }
-            else
+            else // ใช้ mesh ที่สร้างเอง
             {
-                var body = new GameObject("Body");
-                body.transform.SetParent(root.transform, false);
-                body.transform.localScale = Vector3.one * scale;
-                body.AddComponent<MeshFilter>().sharedMesh = CactusMesh(d);
-                var meshRenderer = body.AddComponent<MeshRenderer>();
-                meshRenderer.sharedMaterial = m.Cactus;
-                meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                GameObject body = NewLevelRoot("Body", root.transform).gameObject; // วัตถุลำต้น
+                body.transform.localScale = Vector3.one * scale; // ขนาด
+                body.AddComponent<MeshFilter>().sharedMesh = CactusMesh(d); // ใส่ mesh
+                var meshRenderer = body.AddComponent<MeshRenderer>(); // renderer
+                meshRenderer.sharedMaterial = m.Cactus; // สีเขียว
+                meshRenderer.shadowCastingMode = ShadowCastingMode.Off; // ไม่ทอดเงา
 
-                AddCactusFlower(root.transform, m, new Vector3(0f, (d.Height + CactusTrunkRadius * 0.55f) * scale, 0f), 0.5f * scale);
-                foreach (CactusArm arm in d.Arms)
+                AddCactusFlower(root.transform, m, new Vector3(0f, (d.Height + CactusTrunkRadius * 0.55f) * scale, 0f), 0.5f * scale); // ดอกบนยอด
+                foreach (CactusArm arm in d.Arms) // ดอกที่ปลายแขน
                 {
-                    AddCactusFlower(root.transform, m,
-                        new Vector3(arm.Side * arm.Reach * scale, (arm.BaseY + arm.Rise + CactusArmRadius * 0.55f) * scale, 0f), 0.32f * scale);
+                    AddCactusFlower(root.transform, m, // ดอกเล็ก
+                        new Vector3(arm.Side * arm.Reach * scale, (arm.BaseY + arm.Rise + CactusArmRadius * 0.55f) * scale, 0f), 0.32f * scale); // ตำแหน่งปลายแขน
                 }
             }
-            if (!hazard) return root;
+            if (!hazard) return root; // เป็นฉากก็จบ
 
-            // Hit boxes, a little smaller than what is drawn.
-            var trunk = root.AddComponent<CapsuleCollider>();
-            trunk.isTrigger = true;
-            trunk.direction = 1;
-            trunk.radius = (CactusTrunkRadius - CactusHitInset) * scale;
-            trunk.height = (d.Height + 0.2f) * scale;
-            trunk.center = new Vector3(0f, trunk.height * 0.5f, 0f);
-            float armHit = (CactusArmRadius - CactusHitInset) * 2f * scale;
-            foreach (CactusArm arm in d.Arms)
+            // กล่องชน เล็กกว่าที่วาดนิดหน่อย.
+            var trunk = root.AddComponent<CapsuleCollider>(); // แคปซูลลำต้น
+            trunk.isTrigger = true; // เป็น trigger
+            trunk.direction = 1; // แนวตั้ง (แกน Y)
+            trunk.radius = (CactusTrunkRadius - CactusHitInset) * scale; // รัศมีชน
+            trunk.height = (d.Height + 0.2f) * scale; // ความสูงชน
+            trunk.center = new Vector3(0f, trunk.height * 0.5f, 0f); // ตั้งบนพื้น
+            float armHit = (CactusArmRadius - CactusHitInset) * 2f * scale; // ความหนากล่องแขน
+            foreach (CactusArm arm in d.Arms) // กล่องชนของแต่ละแขน
             {
-                var across = root.AddComponent<BoxCollider>();
-                across.isTrigger = true;
-                across.size = new Vector3(arm.Reach * scale, armHit, armHit);
-                across.center = new Vector3(arm.Side * arm.Reach * 0.5f * scale, arm.BaseY * scale, 0f);
+                var across = root.AddComponent<BoxCollider>(); // ช่วงแขนแนวนอน
+                across.isTrigger = true; // เป็น trigger
+                across.size = new Vector3(arm.Reach * scale, armHit, armHit); // ขนาด
+                across.center = new Vector3(arm.Side * arm.Reach * 0.5f * scale, arm.BaseY * scale, 0f); // ตำแหน่ง
 
-                var up = root.AddComponent<BoxCollider>();
-                up.isTrigger = true;
-                up.size = new Vector3(armHit, (arm.Rise + CactusArmRadius) * scale, armHit);
-                up.center = new Vector3(arm.Side * arm.Reach * scale, (arm.BaseY + (arm.Rise + CactusArmRadius) * 0.5f) * scale, 0f);
+                var up = root.AddComponent<BoxCollider>(); // ช่วงแขนแนวตั้ง
+                up.isTrigger = true; // เป็น trigger
+                up.size = new Vector3(armHit, (arm.Rise + CactusArmRadius) * scale, armHit); // ขนาด
+                up.center = new Vector3(arm.Side * arm.Reach * scale, (arm.BaseY + (arm.Rise + CactusArmRadius) * 0.5f) * scale, 0f); // ตำแหน่ง
             }
-            c.Result.Hazards.Add(root.AddComponent<KillVolume>());
-            return root;
+            c.Result.Hazards.Add(root.AddComponent<KillVolume>()); // โดนแล้วตาย เพิ่มเข้ารายการกับดัก
+            return root; // ส่งกลับ
         }
 
-        private static void AddCactusFlower(Transform parent, DesertMats m, Vector3 position, float size)
+        private static void AddCactusFlower(Transform parent, DesertMats m, Vector3 position, float size) // สร้างดอกกระบองเพชร
         {
-            Prim(PrimitiveType.Cylinder, "FlowerPetals", parent, position, new Vector3(size, 0.05f * size, size), m.Flower);
-            Prim(PrimitiveType.Cylinder, "FlowerCenter", parent, position + new Vector3(0f, 0.04f * size, 0f),
-                new Vector3(size * 0.4f, 0.04f * size, size * 0.4f), m.FlowerCenter);
+            Prim(PrimitiveType.Cylinder, "FlowerPetals", parent, position, new Vector3(size, 0.05f * size, size), m.Flower); // กลีบดอก
+            Prim(PrimitiveType.Cylinder, "FlowerCenter", parent, position + new Vector3(0f, 0.04f * size, 0f), // เกสร
+                new Vector3(size * 0.4f, 0.04f * size, size * 0.4f), m.FlowerCenter); // ขนาดเกสร
         }
 
         /// <summary>
-        /// The cactus mesh of a design: an 8-sided ribbed trunk (alternating radius) with a pointed cap and arms
-        /// (a sideways tube and an upward tube each). Flat shaded, no shared vertices. Saved once as an asset.
+        /// mesh กระบองเพชรของแบบหนึ่ง: ลำต้น 8 เหลี่ยมเป็นร่อง ยอดแหลม และแขน (ท่อแนวนอน + ท่อแนวตั้ง).
+        /// Flat shaded ไม่ใช้ vertex ร่วม. บันทึกเป็น asset ครั้งเดียว.
         /// </summary>
-        private static Mesh CactusMesh(CactusDesign design)
+        private static Mesh CactusMesh(CactusDesign design) // หา/สร้าง mesh กระบองเพชร
         {
-            string path = DesertArtFolder + "/" + design.MeshName + ".asset";
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (existing != null) return existing;
+            string path = DesertArtFolder + "/" + design.MeshName + ".asset"; // path ไฟล์ mesh
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path); // โหลดของเดิม
+            if (existing != null) return existing; // มีแล้วใช้เลย
 
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-            AddTube(vertices, triangles, Vector3.zero, new Vector3(0f, design.Height, 0f), CactusTrunkRadius, CactusTrunkRadius * 0.92f, false, true);
-            foreach (CactusArm arm in design.Arms)
+            var vertices = new List<Vector3>(); // จุดยอด
+            var triangles = new List<int>(); // สามเหลี่ยม
+            AddTube(vertices, triangles, Vector3.zero, new Vector3(0f, design.Height, 0f), CactusTrunkRadius, CactusTrunkRadius * 0.92f, false, true); // ลำต้นมียอดแหลม
+            foreach (CactusArm arm in design.Arms) // ทีละแขน
             {
-                float tipX = arm.Side * arm.Reach;
-                AddTube(vertices, triangles, new Vector3(0f, arm.BaseY, 0f), new Vector3(tipX, arm.BaseY, 0f), CactusArmRadius, CactusArmRadius, false, false);
-                AddTube(vertices, triangles, new Vector3(tipX, arm.BaseY - CactusArmRadius, 0f), new Vector3(tipX, arm.BaseY + arm.Rise, 0f),
-                    CactusArmRadius, CactusArmRadius * 0.92f, true, true);
+                float tipX = arm.Side * arm.Reach; // X ปลายแขน
+                AddTube(vertices, triangles, new Vector3(0f, arm.BaseY, 0f), new Vector3(tipX, arm.BaseY, 0f), CactusArmRadius, CactusArmRadius, false, false); // ท่อแนวนอน
+                AddTube(vertices, triangles, new Vector3(tipX, arm.BaseY - CactusArmRadius, 0f), new Vector3(tipX, arm.BaseY + arm.Rise, 0f), // ท่อแนวตั้ง
+                    CactusArmRadius, CactusArmRadius * 0.92f, true, true); // ปิดทั้งสองปลาย
             }
 
-            var mesh = new Mesh { name = design.MeshName };
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            EnsureDesertFolder();
-            AssetDatabase.CreateAsset(mesh, path);
-            return mesh;
+            var mesh = new Mesh { name = design.MeshName }; // mesh ใหม่
+            mesh.SetVertices(vertices); // ใส่จุดยอด
+            mesh.SetTriangles(triangles, 0); // ใส่สามเหลี่ยม
+            mesh.RecalculateNormals(); // คำนวณ normal
+            mesh.RecalculateBounds(); // คำนวณขอบเขต
+            EnsureDesertFolder(); // เตรียมโฟลเดอร์
+            AssetDatabase.CreateAsset(mesh, path); // บันทึกเป็น asset
+            return mesh; // ส่งกลับ
         }
 
-        private static void EnsureDesertFolder()
+        private static void EnsureDesertFolder() // สร้างโฟลเดอร์งานศิลป์ทะเลทรายถ้ายังไม่มี
         {
-            if (!AssetDatabase.IsValidFolder("Assets/Art")) AssetDatabase.CreateFolder("Assets", "Art");
-            if (!AssetDatabase.IsValidFolder("Assets/Art/Props")) AssetDatabase.CreateFolder("Assets/Art", "Props");
-            if (!AssetDatabase.IsValidFolder(DesertArtFolder)) AssetDatabase.CreateFolder("Assets/Art/Props", "Desert");
+            if (!AssetDatabase.IsValidFolder("Assets/Art")) AssetDatabase.CreateFolder("Assets", "Art"); // โฟลเดอร์ Art
+            if (!AssetDatabase.IsValidFolder("Assets/Art/Props")) AssetDatabase.CreateFolder("Assets/Art", "Props"); // โฟลเดอร์ Props
+            if (!AssetDatabase.IsValidFolder(DesertArtFolder)) AssetDatabase.CreateFolder("Assets/Art/Props", "Desert"); // โฟลเดอร์ Desert
         }
 
-        /// <summary>An 8-sided ribbed tube from <paramref name="a"/> to <paramref name="b"/>, optionally closed with a pointed cap at either end.</summary>
-        private static void AddTube(List<Vector3> vertices, List<int> triangles, Vector3 a, Vector3 b, float radiusA, float radiusB, bool capStart, bool capEnd)
+        /// <summary>ท่อ 8 เหลี่ยมเป็นร่องจาก <paramref name="a"/> ถึง <paramref name="b"/> ปิดปลายด้วยยอดแหลมได้ทั้งสองข้าง.</summary>
+        private static void AddTube(List<Vector3> vertices, List<int> triangles, Vector3 a, Vector3 b, float radiusA, float radiusB, bool capStart, bool capEnd) // สร้างท่อ
         {
-            const int sides = 8;
-            Vector3 axis = (b - a).normalized;
-            Vector3 reference = Mathf.Abs(axis.y) < 0.99f ? Vector3.up : Vector3.right;
-            Vector3 u = Vector3.Cross(axis, reference).normalized;
-            Vector3 w = Vector3.Cross(axis, u);
+            const int sides = 8; // จำนวนเหลี่ยม
+            Vector3 axis = (b - a).normalized; // แกนท่อ
+            Vector3 reference = Mathf.Abs(axis.y) < 0.99f ? Vector3.up : Vector3.right; // แกนอ้างอิงที่ไม่ขนาน
+            Vector3 u = Vector3.Cross(axis, reference).normalized; // แกนตั้งฉากที่ 1
+            Vector3 w = Vector3.Cross(axis, u); // แกนตั้งฉากที่ 2
 
-            var ringA = new Vector3[sides];
-            var ringB = new Vector3[sides];
-            for (int j = 0; j < sides; j++)
+            var ringA = new Vector3[sides]; // วงต้นท่อ
+            var ringB = new Vector3[sides]; // วงปลายท่อ
+            for (int j = 0; j < sides; j++) // ทีละเหลี่ยม
             {
-                float angle = j * Mathf.PI * 2f / sides;
-                float rib = j % 2 == 0 ? 1f : 0.8f; // alternating radius = ribs
-                Vector3 dir = u * Mathf.Cos(angle) + w * Mathf.Sin(angle);
-                ringA[j] = a + dir * radiusA * rib;
-                ringB[j] = b + dir * radiusB * rib;
+                float angle = j * Mathf.PI * 2f / sides; // มุมรอบท่อ
+                float rib = j % 2 == 0 ? 1f : 0.8f; // รัศมีสลับ = ร่อง
+                Vector3 dir = u * Mathf.Cos(angle) + w * Mathf.Sin(angle); // ทิศออกจากแกน
+                ringA[j] = a + dir * radiusA * rib; // จุดวงต้น
+                ringB[j] = b + dir * radiusB * rib; // จุดวงปลาย
             }
 
-            Vector3 apexEnd = b + axis * radiusB * 0.7f;
-            Vector3 apexStart = a - axis * radiusA * 0.7f;
-            for (int j = 0; j < sides; j++)
+            Vector3 apexEnd = b + axis * radiusB * 0.7f; // ยอดแหลมปลาย
+            Vector3 apexStart = a - axis * radiusA * 0.7f; // ยอดแหลมต้น
+            for (int j = 0; j < sides; j++) // สร้างผิวทีละเหลี่ยม
             {
-                int k = (j + 1) % sides;
-                AddOutwardTriangle(vertices, triangles, ringA[j], ringB[j], ringB[k], a, axis);
-                AddOutwardTriangle(vertices, triangles, ringA[j], ringB[k], ringA[k], a, axis);
-                if (capEnd) AddOutwardTriangle(vertices, triangles, ringB[j], apexEnd, ringB[k], a, axis);
-                if (capStart) AddOutwardTriangle(vertices, triangles, ringA[j], apexStart, ringA[k], a, axis);
+                int k = (j + 1) % sides; // เหลี่ยมถัดไป
+                AddOutwardTriangle(vertices, triangles, ringA[j], ringB[j], ringB[k], a, axis); // ผิวข้างครึ่งแรก
+                AddOutwardTriangle(vertices, triangles, ringA[j], ringB[k], ringA[k], a, axis); // ผิวข้างครึ่งหลัง
+                if (capEnd) AddOutwardTriangle(vertices, triangles, ringB[j], apexEnd, ringB[k], a, axis); // ฝาปลาย
+                if (capStart) AddOutwardTriangle(vertices, triangles, ringA[j], apexStart, ringA[k], a, axis); // ฝาต้น
             }
         }
 
-        /// <summary>Adds one triangle (own vertices, flat shading), flipped if needed so it faces away from the axis line.</summary>
-        private static void AddOutwardTriangle(List<Vector3> vertices, List<int> triangles, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 axisOrigin, Vector3 axis)
+        /// <summary>เพิ่มสามเหลี่ยมหนึ่งรูป (vertex ของตัวเอง, flat shading) กลับด้านถ้าจำเป็นให้หันออกจากแกน.</summary>
+        private static void AddOutwardTriangle(List<Vector3> vertices, List<int> triangles, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 axisOrigin, Vector3 axis) // เพิ่มสามเหลี่ยมหันออก
         {
-            Vector3 centroid = (p0 + p1 + p2) / 3f;
-            Vector3 onAxis = axisOrigin + axis * Vector3.Dot(centroid - axisOrigin, axis);
-            Vector3 normal = Vector3.Cross(p1 - p0, p2 - p0);
-            if (Vector3.Dot(normal, centroid - onAxis) < 0f)
-            {
-                Vector3 swap = p1;
-                p1 = p2;
-                p2 = swap;
-            }
-            int i = vertices.Count;
-            vertices.Add(p0); vertices.Add(p1); vertices.Add(p2);
-            triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
+            Vector3 centroid = (p0 + p1 + p2) / 3f; // จุดกลางสามเหลี่ยม
+            Vector3 onAxis = axisOrigin + axis * Vector3.Dot(centroid - axisOrigin, axis); // จุดบนแกนที่ใกล้สุด
+            Vector3 normal = Vector3.Cross(p1 - p0, p2 - p0); // normal ของสามเหลี่ยม
+            if (Vector3.Dot(normal, centroid - onAxis) < 0f) (p1, p2) = (p2, p1); // หันเข้าก็สลับจุด
+            int i = vertices.Count; // ดัชนีเริ่ม
+            vertices.Add(p0); vertices.Add(p1); vertices.Add(p2); // เพิ่มจุดยอด
+            triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2); // เพิ่มสามเหลี่ยม
         }
 
-        // ------------------------------------------------------------------ quicksand, arches, scenery
+        // ------------------------------------------------------------------ ทรายดูด ซุ้มหิน และฉาก
 
-        /// <summary>
-        /// Rippled golden quicksand drawn just above the kill slab: a flat-shaded wave mesh (made once, saved as an
-        /// asset) so the sand reads as dune ripples. Visual only; the kill slab does the work.
-        /// </summary>
-        private static void QuicksandSurface(Context c, DesertMats m)
+        /// <summary>ทรายดูดเป็นระลอกสีทองเหนือพื้นตายนิดหน่อย: mesh คลื่น flat shaded (สร้างครั้งเดียว). ภาพอย่างเดียว.</summary>
+        private static void QuicksandSurface(Context c, DesertMats m) // วาดผิวทรายดูด
         {
-            Mesh mesh = QuicksandMesh();
-            var go = new GameObject("QuicksandRipples");
-            go.transform.SetParent(c.Scenery, false);
-            go.transform.position = new Vector3(0f, SandTopY + 0.05f, 0f);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var meshRenderer = go.AddComponent<MeshRenderer>();
-            meshRenderer.sharedMaterial = m.Sand;
-            meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            Mesh mesh = QuicksandMesh(); // mesh ระลอกทราย
+            GameObject go = NewLevelRoot("QuicksandRipples", c.Scenery).gameObject; // วัตถุใต้ Scenery
+            go.transform.position = new Vector3(0f, SandTopY + 0.05f, 0f); // สูงกว่าผิวทรายนิดหน่อย
+            go.AddComponent<MeshFilter>().sharedMesh = mesh; // ใส่ mesh
+            var meshRenderer = go.AddComponent<MeshRenderer>(); // renderer
+            meshRenderer.sharedMaterial = m.Sand; // วัสดุทราย
+            meshRenderer.shadowCastingMode = ShadowCastingMode.Off; // ไม่ทอดเงา
         }
 
-        private static Mesh QuicksandMesh()
+        private static Mesh QuicksandMesh() // หา/สร้าง mesh ระลอกทราย
         {
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(QuicksandMeshPath);
-            if (existing != null) return existing;
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(QuicksandMeshPath); // โหลดของเดิม
+            if (existing != null) return existing; // มีแล้วใช้เลย
 
-            const float cell = 2f, xMin = -36f, zMin = -10f;
-            const int cellsX = 36, cellsZ = 70;
-            var vertices = new List<Vector3>(cellsX * cellsZ * 6);
-            var triangles = new List<int>(cellsX * cellsZ * 6);
-            for (int i = 0; i < cellsX; i++)
+            const float cell = 2f, xMin = -36f, zMin = -10f; // ขนาดช่องและมุมเริ่ม
+            const int cellsX = 36, cellsZ = 70; // จำนวนช่อง
+            var vertices = new List<Vector3>(cellsX * cellsZ * 6); // จุดยอด
+            var triangles = new List<int>(cellsX * cellsZ * 6); // สามเหลี่ยม
+            for (int i = 0; i < cellsX; i++) // ทีละแถว X
             {
-                for (int k = 0; k < cellsZ; k++)
+                for (int k = 0; k < cellsZ; k++) // ทีละแถว Z
                 {
-                    float x0 = xMin + i * cell, x1 = x0 + cell, z0 = zMin + k * cell, z1 = z0 + cell;
-                    Vector3 p00 = new Vector3(x0, SandRipple(x0, z0), z0);
-                    Vector3 p10 = new Vector3(x1, SandRipple(x1, z0), z0);
-                    Vector3 p01 = new Vector3(x0, SandRipple(x0, z1), z1);
-                    Vector3 p11 = new Vector3(x1, SandRipple(x1, z1), z1);
-                    int b = vertices.Count;
-                    vertices.Add(p00); vertices.Add(p01); vertices.Add(p11);
-                    vertices.Add(p00); vertices.Add(p11); vertices.Add(p10);
-                    for (int n = 0; n < 6; n++) triangles.Add(b + n);
+                    float x0 = xMin + i * cell, x1 = x0 + cell, z0 = zMin + k * cell, z1 = z0 + cell; // มุมของช่อง
+                    Vector3 p00 = new Vector3(x0, SandRipple(x0, z0), z0); // มุมซ้ายล่าง
+                    Vector3 p10 = new Vector3(x1, SandRipple(x1, z0), z0); // มุมขวาล่าง
+                    Vector3 p01 = new Vector3(x0, SandRipple(x0, z1), z1); // มุมซ้ายบน
+                    Vector3 p11 = new Vector3(x1, SandRipple(x1, z1), z1); // มุมขวาบน
+                    int b = vertices.Count; // ดัชนีเริ่ม
+                    vertices.Add(p00); vertices.Add(p01); vertices.Add(p11); // สามเหลี่ยมแรก
+                    vertices.Add(p00); vertices.Add(p11); vertices.Add(p10); // สามเหลี่ยมที่สอง
+                    for (int n = 0; n < 6; n++) triangles.Add(b + n); // ดัชนีทั้งหกจุด
                 }
             }
 
-            var mesh = new Mesh { name = "QuicksandRipples" };
-            mesh.indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals(); // not shared between triangles = flat shaded
-            mesh.RecalculateBounds();
-            EnsureDesertFolder();
-            AssetDatabase.CreateAsset(mesh, QuicksandMeshPath);
-            return mesh;
+            var mesh = new Mesh { name = "QuicksandRipples" }; // mesh ใหม่
+            mesh.indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16; // จุดเยอะใช้ดัชนี 32 บิต
+            mesh.SetVertices(vertices); // ใส่จุดยอด
+            mesh.SetTriangles(triangles, 0); // ใส่สามเหลี่ยม
+            mesh.RecalculateNormals(); // ไม่ใช้จุดร่วม = flat shaded
+            mesh.RecalculateBounds(); // คำนวณขอบเขต
+            EnsureDesertFolder(); // เตรียมโฟลเดอร์
+            AssetDatabase.CreateAsset(mesh, QuicksandMeshPath); // บันทึกเป็น asset
+            return mesh; // ส่งกลับ
         }
 
-        /// <summary>Height of the sand ripples at a point, metres (about +-0.09).</summary>
-        private static float SandRipple(float x, float z)
-        {
-            return 0.06f * (Mathf.Sin(z * 1.15f + Mathf.Sin(x * 0.3f) * 1.8f) + 0.5f * Mathf.Sin(x * 0.45f + z * 0.3f));
-        }
+        /// <summary>ความสูงระลอกทรายที่จุดหนึ่ง (ประมาณ +-0.09 ม.).</summary>
+        private static float SandRipple(float x, float z) => // ความสูงระลอก
+            0.06f * (Mathf.Sin(z * 1.15f + Mathf.Sin(x * 0.3f) * 1.8f) + 0.5f * Mathf.Sin(x * 0.45f + z * 0.3f)); // คลื่น sine สองชั้น
 
         /// <summary>
-        /// A natural stone arch built from KayKit rocks (two tall rocks and a wide capstone, red-rock tint):
-        /// visual only. <paramref name="halfSpan"/> is half the opening width, <paramref name="height"/> the pillar height above the sand.
+        /// ซุ้มหินธรรมชาติจากหิน KayKit (หินสูงสองก้อนกับหินพาดกว้าง สีหินแดง): ภาพอย่างเดียว.
+        /// <paramref name="halfSpan"/> คือครึ่งความกว้างช่อง, <paramref name="height"/> คือความสูงเสาเหนือทราย.
         /// </summary>
-        private static void RockArch(Context c, DesertMats m, float centerX, float z, float halfSpan, float height)
+        private static void RockArch(Context c, DesertMats m, float centerX, float z, float halfSpan, float height) // สร้างซุ้มหิน
         {
-            float baseY = SandTopY - 0.4f;
-            for (int s = -1; s <= 1; s += 2)
+            float baseY = SandTopY - 0.4f; // ฐานจมใต้ทรายนิดหน่อย
+            for (int s = -1; s <= 1; s += 2) // เสาซ้ายและขวา
             {
-                PlaceModel("Rock_4_H", new Vector3(centerX + s * halfSpan, baseY, z), new Vector3(0f, s > 0 ? 20f : 200f, 0f),
-                    new Vector3(2.6f, (height + 0.4f) / 3.7f, 2.6f), m.RedRock, c.Scenery);
+                PlaceModel("Rock_4_H", new Vector3(centerX + s * halfSpan, baseY, z), new Vector3(0f, s > 0 ? 20f : 200f, 0f), // หินสูงเป็นเสา
+                    new Vector3(2.6f, (height + 0.4f) / 3.7f, 2.6f), m.RedRock, c.Scenery); // ยืดให้ได้ความสูง
             }
-            // Rock_1_K is about 3.7 m wide and 3.6 m tall: stretch it across the opening and sink it onto the pillar tops.
-            float capWidth = halfSpan * 2f + 4f;
-            PlaceModel("Rock_1_K", new Vector3(centerX, baseY + height - 1.4f, z), Vector3.zero,
-                new Vector3(capWidth / 3.7f, 0.9f, 2.0f), m.RedRock, c.Scenery);
+            // Rock_1_K กว้าง ~3.7 ม. สูง 3.6 ม.: ยืดพาดช่องแล้วจมลงบนยอดเสา.
+            float capWidth = halfSpan * 2f + 4f; // ความกว้างหินพาด
+            PlaceModel("Rock_1_K", new Vector3(centerX, baseY + height - 1.4f, z), Vector3.zero, // หินพาดด้านบน
+                new Vector3(capWidth / 3.7f, 0.9f, 2.0f), m.RedRock, c.Scenery); // ขนาดหินพาด
         }
 
         /// <summary>
-        /// Dune banks and red cliffs along both sides, with bare trees, dry bushes and decorative cacti on the dunes
-        /// (visual only, shared tinted materials, no shadows). Deterministic for a given <paramref name="seed"/>.
+        /// เนินทรายและหน้าผาแดงสองข้าง มีต้นไม้แห้ง พุ่มไม้ และกระบองเพชรประดับบนเนิน
+        /// (ภาพอย่างเดียว ไม่มีเงา). ผลเหมือนเดิมทุกครั้งสำหรับ <paramref name="seed"/> เดียวกัน.
         /// </summary>
-        private static void DesertScenery(Context c, DesertMats m, float zMin, float zMax, int seed)
+        private static void DesertScenery(Context c, DesertMats m, float zMin, float zMax, int seed) // สร้างฉากทะเลทราย
         {
-            var rng = new System.Random(seed);
-            string[] trees = { "Tree_Bare_1_A", "Tree_Bare_1_B", "Tree_Bare_2_A", "Tree_Bare_2_B" };
-            string[] cliffs = { "Rock_1_J", "Rock_1_K", "Rock_1_L", "Rock_1_M", "Rock_5_H" };
-            string[] boulders = { "Rock_5_G", "Rock_5_F", "Rock_5_E", "Rock_1_H", "Rock_1_I" };
+            var rng = new System.Random(seed); // ตัวสุ่มคงที่
+            float R() => (float)rng.NextDouble(); // สุ่ม 0-1
+            string[] trees = { "Tree_Bare_1_A", "Tree_Bare_1_B", "Tree_Bare_2_A", "Tree_Bare_2_B" }; // ต้นไม้แห้ง
+            string[] cliffs = { "Rock_1_J", "Rock_1_K", "Rock_1_L", "Rock_1_M", "Rock_5_H" }; // หินหน้าผา
+            string[] boulders = { "Rock_5_G", "Rock_5_F", "Rock_5_E", "Rock_1_H", "Rock_1_I" }; // ก้อนหินใหญ่
 
-            for (float z = zMin; z <= zMax; z += 16f)
+            for (float z = zMin; z <= zMax; z += 16f) // ทุก 16 ม. ตามทาง
             {
-                for (int s = 0; s < 2; s++)
+                for (int s = 0; s < 2; s++) // สองข้างทาง
                 {
-                    float side = s == 0 ? -1f : 1f;
+                    float side = s == 0 ? -1f : 1f; // ซ้ายหรือขวา
 
-                    // Dune bank: inner edge at |x| >= 19, clear of the secret branches (|x| up to 17.4).
-                    float sizeX = 14f + (float)rng.NextDouble() * 8f;
-                    float sizeZ = 14f + (float)rng.NextDouble() * 4f;
-                    float topY = 1.0f + (float)rng.NextDouble() * 3.5f;
-                    float cx = side * (19f + sizeX * 0.5f + (float)rng.NextDouble() * 4f);
-                    float cz = z + (float)rng.NextDouble() * 4f;
-                    // Same golden-sand KayKit colour set as the pads (PadColorSet 5), not a tint.
-                    GrassIsland(c, "Dune_" + (side < 0f ? "L_" : "R_") + z, cx, topY, cz, sizeX, sizeZ, SandTopY - 1f, null, c.Scenery);
+                    // เนินทราย: ขอบในที่ |x| >= 19 ไม่ทับทางลับ (|x| ถึง 17.4).
+                    float sizeX = 14f + R() * 8f; // ความกว้างเนิน
+                    float sizeZ = 14f + R() * 4f; // ความยาวเนิน
+                    float topY = 1.0f + R() * 3.5f; // ความสูงเนิน
+                    float cx = side * (19f + sizeX * 0.5f + R() * 4f); // X กลางเนิน
+                    float cz = z + R() * 4f; // Z กลางเนิน
+                    // ชุดสีทรายทอง KayKit เดียวกับแท่น (PadColorSet 5) ไม่ย้อม.
+                    GrassIsland(c, "Dune_" + (side < 0f ? "L_" : "R_") + z, cx, topY, cz, sizeX, sizeZ, SandTopY - 1f, null, c.Scenery); // วางเนิน
 
-                    // Dry life on the dune.
-                    PlaceModel(trees[rng.Next(trees.Length)],
-                        new Vector3(cx + ((float)rng.NextDouble() - 0.5f) * sizeX * 0.6f, topY, cz + ((float)rng.NextDouble() - 0.5f) * sizeZ * 0.6f),
-                        new Vector3(0f, (float)rng.NextDouble() * 360f, 0f), Vector3.one * (1.2f + (float)rng.NextDouble() * 0.6f), null, c.Scenery); // own bare-wood colours
-                    for (int i = 0; i < 2; i++)
+                    // สิ่งมีชีวิตแห้ง ๆ บนเนิน.
+                    PlaceModel(trees[rng.Next(trees.Length)], // ต้นไม้แห้งสุ่มแบบ
+                        new Vector3(cx + (R() - 0.5f) * sizeX * 0.6f, topY, cz + (R() - 0.5f) * sizeZ * 0.6f), // ตำแหน่งสุ่มบนเนิน
+                        new Vector3(0f, R() * 360f, 0f), Vector3.one * (1.2f + R() * 0.6f), null, c.Scenery); // มุมและขนาดสุ่ม สีไม้เดิม
+                    for (int i = 0; i < 2; i++) // พุ่มไม้สองพุ่ม
                     {
-                        PlaceModel("Bush_3_A",
-                            new Vector3(cx + ((float)rng.NextDouble() - 0.5f) * sizeX * 0.7f, topY, cz + ((float)rng.NextDouble() - 0.5f) * sizeZ * 0.7f),
-                            new Vector3(0f, (float)rng.NextDouble() * 360f, 0f), Vector3.one * (1.2f + (float)rng.NextDouble() * 0.8f), null, c.Scenery, 5); // dry golden bush
+                        PlaceModel("Bush_3_A", // พุ่มไม้
+                            new Vector3(cx + (R() - 0.5f) * sizeX * 0.7f, topY, cz + (R() - 0.5f) * sizeZ * 0.7f), // ตำแหน่งสุ่มบนเนิน
+                            new Vector3(0f, R() * 360f, 0f), Vector3.one * (1.2f + R() * 0.8f), null, c.Scenery, 5); // พุ่มแห้งสีทอง
                     }
-                    Cactus(c, m, "DecorCactus", c.Scenery, cx + ((float)rng.NextDouble() - 0.5f) * sizeX * 0.5f, topY, cz + ((float)rng.NextDouble() - 0.5f) * sizeZ * 0.5f,
-                        rng.Next(2), 1.2f + (float)rng.NextDouble() * 0.6f, (float)rng.NextDouble() * 360f, false);
+                    Cactus(c, m, "DecorCactus", c.Scenery, cx + (R() - 0.5f) * sizeX * 0.5f, topY, cz + (R() - 0.5f) * sizeZ * 0.5f, // กระบองเพชรประดับ
+                        rng.Next(2), 1.2f + R() * 0.6f, R() * 360f, false); // แบบ ขนาด มุมสุ่ม ไม่อันตราย
 
-                    // Red cliff face behind the dunes.
-                    PlaceModel(cliffs[rng.Next(cliffs.Length)],
-                        new Vector3(side * (38f + (float)rng.NextDouble() * 8f), SandTopY - 2f, z + (float)rng.NextDouble() * 6f),
-                        new Vector3(0f, (float)rng.NextDouble() * 360f, 0f), Vector3.one * (4.5f + (float)rng.NextDouble() * 1.5f), m.RedRock, c.Scenery);
+                    // หน้าผาแดงหลังเนิน.
+                    PlaceModel(cliffs[rng.Next(cliffs.Length)], // หินหน้าผาสุ่มแบบ
+                        new Vector3(side * (38f + R() * 8f), SandTopY - 2f, z + R() * 6f), // ตำแหน่งไกลจากทาง
+                        new Vector3(0f, R() * 360f, 0f), Vector3.one * (4.5f + R() * 1.5f), m.RedRock, c.Scenery); // มุม ขนาด สีหินแดง
 
-                    // Boulders half buried in the sand beside the course.
-                    PlaceModel(boulders[rng.Next(boulders.Length)],
-                        new Vector3(side * (8f + (float)rng.NextDouble() * 4f), SandTopY - 0.5f, z + (float)rng.NextDouble() * 8f),
-                        new Vector3(0f, (float)rng.NextDouble() * 360f, 0f), Vector3.one * (2.0f + (float)rng.NextDouble() * 1.0f), m.RedRock, c.Scenery);
+                    // ก้อนหินจมทรายครึ่งก้อนข้างทาง.
+                    PlaceModel(boulders[rng.Next(boulders.Length)], // ก้อนหินสุ่มแบบ
+                        new Vector3(side * (8f + R() * 4f), SandTopY - 0.5f, z + R() * 8f), // ตำแหน่งใกล้ทาง
+                        new Vector3(0f, R() * 360f, 0f), Vector3.one * (2.0f + R() * 1.0f), m.RedRock, c.Scenery); // มุม ขนาด สีหินแดง
                 }
             }
         }

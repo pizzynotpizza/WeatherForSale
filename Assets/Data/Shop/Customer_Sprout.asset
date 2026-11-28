@@ -31,12 +31,10 @@ MonoBehaviour:
   - His kite once flew so high there it took him a whole afternoon to reel it back
     in!
   hintsClear:
-  - Look for tall orange rock towers with little trees on top, standing over a deep
-    drop full of clouds.
+  - "Look for tall red rock towers and a big stone arch, with a river winding between them."
   - On your map there are white swirly lines curling between the cliffs. That's air
     that never sits still!
   - Grandpa says you can't even see the bottom there, just soft fluffy mist far below
     the rock towers.
-  - On your map it's the bottom-left corner, with flat-topped stone towers and twisting
-    white streaks.
+  - "On your map it's the top-right corner, where white wind streaks swirl around the red rock towers."
   thankYouLine: Whoosh! Look at my kite go! Thank you so much!

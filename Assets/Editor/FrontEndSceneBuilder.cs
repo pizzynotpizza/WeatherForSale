@@ -1,828 +1,821 @@
-using System.Collections.Generic;
-using UnityEditor;
-using UnityEditor.SceneManagement;
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
-using UnityEngine.UI;
-using WeatherForSale.Freeplay;
-using WeatherForSale.Progress;
-using WeatherForSale.Shop;
-using WeatherForSale.Story;
-using WeatherForSale.Suction;
-using WeatherForSale.UI;
+using System.Collections.Generic; // ใช้ List
+using UnityEditor; // API ของ Editor (AssetDatabase, MenuItem)
+using UnityEditor.SceneManagement; // สร้างและบันทึกฉาก
+using UnityEngine; // API หลักของ Unity
+using UnityEngine.EventSystems; // EventSystem สำหรับ UI
+using UnityEngine.InputSystem.UI; // โมดูล input ของ UI แบบ Input System
+using UnityEngine.UI; // คอมโพเนนต์ UI (Image, Text, Button, Slider)
+using WeatherForSale.Freeplay; // หน้าเลือกด่าน
+using WeatherForSale.Progress; // ระบบบันทึกความคืบหน้า
+using WeatherForSale.Shop; // ข้อมูลร้านและรายการแผนที่
+using WeatherForSale.Story; // หน้าแรก คัตซีน และโหมดเกม
+using WeatherForSale.Suction; // ค่าตั้งการดูดและป้ายหัวข้อ
+using WeatherForSale.UI; // สมุดความสำเร็จ
 
-namespace WeatherForSale.EditorTools
+namespace WeatherForSale.EditorTools // เครื่องมือฝั่ง Editor ของเกม
 {
     /// <summary>
-    /// Builds the front-end scenes of stories 006 and 007: Title (game cover, Start, Settings bottom-left,
-    /// Achievement book bottom-right, Mode Select, Options), Cutscene (stills + subtitles, Skip, Story
-    /// Complete) and LevelSelect (Freeplay maps around the secret "???" slot). Creates the GameModeState,
-    /// FrontEndStrings and four CutsceneData assets when missing (their text is kept once edited), and puts
-    /// Title first in Build Settings. Cutscene pictures are picked up by file name from
-    /// Assets/Art/UI/Story/Cutscenes (e.g. Opening_1.png); a slide without one shows its colour.
+    /// สร้างฉากหน้าเกมของ story 006/007: Title (ปก, Start, Settings, สมุดความสำเร็จ, Mode Select, Options),
+    /// Cutscene (ภาพนิ่ง + บทพูด, Skip, Story Complete) และ LevelSelect (แผนที่ Freeplay รอบช่องลับ "???").
+    /// สร้าง GameModeState, FrontEndStrings และ CutsceneData สี่ไฟล์ถ้ายังไม่มี (ข้อความที่แก้แล้วจะถูกเก็บไว้)
+    /// และให้ Title อยู่ลำดับแรกใน Build Settings. รูปคัตซีนหาจากชื่อไฟล์ใน Assets/Art/UI/Story/Cutscenes
+    /// (เช่น Opening_1.png); สไลด์ที่ไม่มีรูปจะแสดงเป็นสีพื้น.
     /// </summary>
-    public static class FrontEndSceneBuilder
+    public static class FrontEndSceneBuilder // คลาสสร้างฉากหน้าเกม
     {
-        private const string Sheet = "Assets/Art/UI/Sheet/";
-        private const string StoryArt = "Assets/Art/UI/Story/";
-        private const string CutsceneArt = StoryArt + "Cutscenes/";
-        private const string DataFolder = "Assets/Data/Story";
-        internal const string ModeStatePath = DataFolder + "/GameModeState.asset";
-        private const string StringsPath = DataFolder + "/FrontEndStrings.asset";
-        private const string TitleScene = "Assets/Scenes/Title.unity";
-        private const string CutsceneScene = "Assets/Scenes/Cutscene.unity";
-        private const string LevelSelectScene = "Assets/Scenes/LevelSelect.unity";
+        private const string Sheet = "Assets/Art/UI/Sheet/"; // โฟลเดอร์รูป UI หลัก
+        private const string StoryArt = "Assets/Art/UI/Story/"; // โฟลเดอร์รูปของโหมดเรื่องราว
+        private const string CutsceneArt = StoryArt + "Cutscenes/"; // โฟลเดอร์รูปคัตซีน
+        private const string DataFolder = "Assets/Data/Story"; // โฟลเดอร์ข้อมูลเรื่องราว
+        internal const string ModeStatePath = DataFolder + "/GameModeState.asset"; // ไฟล์สถานะโหมดเกม
+        private const string StringsPath = DataFolder + "/FrontEndStrings.asset"; // ไฟล์ข้อความหน้าเกม
+        private const string TitleScene = "Assets/Scenes/Title.unity"; // ฉากหน้าแรก
+        private const string CutsceneScene = "Assets/Scenes/Cutscene.unity"; // ฉากคัตซีน
+        private const string LevelSelectScene = "Assets/Scenes/LevelSelect.unity"; // ฉากเลือกด่าน
+        private const string ProgressPath = "Assets/Data/ProgressService.asset"; // ไฟล์ความคืบหน้า
+        private const string SessionPath = "Assets/Data/Shop/ShopSession.asset"; // ไฟล์รอบการเล่นของร้าน
 
-        private static readonly Color DarkBrown = new Color(0.33f, 0.2f, 0.12f);
-        private static readonly Color Outline = new Color(0.2f, 0.12f, 0.06f, 0.9f);
+        private static readonly Color DarkBrown = new Color(0.33f, 0.2f, 0.12f); // สีตัวอักษรน้ำตาลเข้ม
+        private static readonly Color Outline = new Color(0.2f, 0.12f, 0.06f, 0.9f); // สีขอบตัวอักษร
 
-        [MenuItem("Weather For Sale/Build Front End Scenes (Title, Cutscene, Level Select)")]
-        public static void BuildFromMenu()
+        /// <summary>เมนู: สร้างฉาก Title, Cutscene และ Level Select.</summary>
+        [MenuItem("Weather For Sale/Build Front End Scenes (Title, Cutscene, Level Select)")] // เพิ่มเมนูใน Editor
+        public static void BuildFromMenu() // เรียกจากเมนู
         {
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            BuildAll();
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return; // ถามให้บันทึกฉากเดิม ถ้ายกเลิกก็หยุด
+            BuildAll(); // สร้างทุกฉาก
         }
 
-        /// <summary>Batch-mode / script entry: builds all three scenes.</summary>
-        public static void BuildFromCommandLine() => BuildAll();
+        /// <summary>ทางเข้าแบบ batch / script: สร้างทั้งสามฉาก.</summary>
+        public static void BuildFromCommandLine() => BuildAll(); // เรียกจาก command line
 
-        private static void BuildAll()
+        private static void BuildAll() // สร้างทุกฉากหน้าเกม
         {
-            ImportArt();
-            BuildTitle();
-            BuildCutscene();
-            BuildLevelSelect();
-            FixBuildSettings();
-            AssetDatabase.SaveAssets();
-            Debug.Log("[FrontEndSceneBuilder] Built Title, Cutscene and LevelSelect.");
+            ImportArt(); // ตั้งค่ารูปให้เป็น Sprite
+            BuildTitle(); // ฉากหน้าแรก
+            BuildCutscene(); // ฉากคัตซีน
+            BuildLevelSelect(); // ฉากเลือกด่าน
+            FixBuildSettings(); // จัดลำดับฉากใน Build Settings
+            AssetDatabase.SaveAssets(); // บันทึกไฟล์ทั้งหมด
+            Debug.Log("[FrontEndSceneBuilder] Built Title, Cutscene and LevelSelect."); // แจ้งว่าสร้างเสร็จ
         }
 
         // ------------------------------------------------------------------ assets
 
-        /// <summary>The shared Story / Freeplay state asset (created when missing).</summary>
-        internal static GameModeState GetOrCreateModeState() => GetOrCreate<GameModeState>(ModeStatePath);
+        /// <summary>ไฟล์สถานะ Story / Freeplay ที่ใช้ร่วมกัน (สร้างเมื่อยังไม่มี).</summary>
+        internal static GameModeState GetOrCreateModeState() => GetOrCreate<GameModeState>(ModeStatePath); // โหลดหรือสร้างสถานะโหมดเกม
 
-        /// <summary>The front-end text asset (created when missing).</summary>
-        internal static FrontEndStrings GetOrCreateStrings()
+        /// <summary>ไฟล์ข้อความหน้าเกม (สร้างเมื่อยังไม่มี).</summary>
+        internal static FrontEndStrings GetOrCreateStrings() // โหลดหรือสร้างไฟล์ข้อความ
         {
-            FrontEndStrings strings = GetOrCreate<FrontEndStrings>(StringsPath);
-            if (strings.secretLockedHint == "See the True Ending to unlock" || strings.secretLockedHint == "See the Secret Ending to unlock")
-                strings.secretLockedHint = "Get the Secret Ending to unlock";
-            if (strings.secretUnlockedLabel == "Tempest") strings.secretUnlockedLabel = "Secret Boss";
-            EditorUtility.SetDirty(strings);
-            return strings;
+            FrontEndStrings strings = GetOrCreate<FrontEndStrings>(StringsPath); // โหลดหรือสร้าง
+            if (strings.secretLockedHint == "See the True Ending to unlock" || strings.secretLockedHint == "See the Secret Ending to unlock") // ข้อความคำใบ้แบบเก่า
+                strings.secretLockedHint = "Get the Secret Ending to unlock"; // อัปเดตเป็นข้อความใหม่
+            if (strings.secretUnlockedLabel == "Tempest") strings.secretUnlockedLabel = "Secret Boss"; // อัปเดตชื่อช่องลับแบบเก่า
+            EditorUtility.SetDirty(strings); // บอกว่าไฟล์ถูกแก้
+            return strings; // ส่งกลับ
         }
 
-        private static T GetOrCreate<T>(string path) where T : ScriptableObject
+        private static T GetOrCreate<T>(string path) where T : ScriptableObject // โหลดหรือสร้าง ScriptableObject
         {
-            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            if (asset != null) return asset;
-            ObbyTestSceneBuilder.EnsureFolder("Assets/Data");
-            ObbyTestSceneBuilder.EnsureFolder(DataFolder);
-            asset = ScriptableObject.CreateInstance<T>();
-            AssetDatabase.CreateAsset(asset, path);
-            return asset;
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path); // ลองโหลด
+            if (asset != null) return asset; // มีแล้วใช้เลย
+            ObbyTestSceneBuilder.EnsureFolder("Assets/Data"); // สร้างโฟลเดอร์ Data
+            ObbyTestSceneBuilder.EnsureFolder(DataFolder); // สร้างโฟลเดอร์ Story
+            asset = ScriptableObject.CreateInstance<T>(); // สร้างใหม่
+            AssetDatabase.CreateAsset(asset, path); // บันทึกเป็นไฟล์
+            return asset; // ส่งกลับ
         }
 
-        private static void ImportArt()
+        private static void ImportArt() // ตั้งค่ารูปในโฟลเดอร์ Story ให้เป็น Sprite ไม่บีบอัด
         {
-            ObbyTestSceneBuilder.EnsureFolder("Assets/Art/UI/Story");
-            ObbyTestSceneBuilder.EnsureFolder("Assets/Art/UI/Story/Cutscenes");
-            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art/UI/Story" }))
+            ObbyTestSceneBuilder.EnsureFolder("Assets/Art/UI/Story"); // สร้างโฟลเดอร์ Story
+            ObbyTestSceneBuilder.EnsureFolder("Assets/Art/UI/Story/Cutscenes"); // สร้างโฟลเดอร์ Cutscenes
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art/UI/Story" })) // วนทุกรูป
             {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (AssetImporter.GetAtPath(path) is not TextureImporter importer) continue;
-                if (importer.textureType == TextureImporterType.Sprite && importer.textureCompression == TextureImporterCompression.Uncompressed) continue;
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.mipmapEnabled = false;
-                importer.alphaIsTransparency = true;
-                importer.maxTextureSize = 2048;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.SaveAndReimport();
+                string path = AssetDatabase.GUIDToAssetPath(guid); // ที่อยู่ไฟล์
+                if (AssetImporter.GetAtPath(path) is not TextureImporter importer) continue; // ข้ามถ้าไม่ใช่รูป
+                if (importer.textureType == TextureImporterType.Sprite && importer.textureCompression == TextureImporterCompression.Uncompressed) continue; // ตั้งไว้แล้ว ข้าม
+                importer.textureType = TextureImporterType.Sprite; // ใช้เป็น Sprite
+                importer.spriteImportMode = SpriteImportMode.Single; // Sprite เดี่ยว
+                importer.mipmapEnabled = false; // ไม่ใช้ mipmap
+                importer.alphaIsTransparency = true; // ใช้ช่องอัลฟาเป็นความโปร่ง
+                importer.maxTextureSize = 2048; // ขนาดสูงสุด 2048
+                importer.textureCompression = TextureImporterCompression.Uncompressed; // ไม่บีบอัด ภาพคมชัด
+                importer.SaveAndReimport(); // นำเข้าใหม่
             }
         }
 
-        private static Sprite S(string sheetName) => AssetDatabase.LoadAssetAtPath<Sprite>(Sheet + sheetName + ".png");
-        private static Sprite Story(string file) => AssetDatabase.LoadAssetAtPath<Sprite>(StoryArt + file);
+        private static Sprite S(string sheetName) => AssetDatabase.LoadAssetAtPath<Sprite>(Sheet + sheetName + ".png"); // โหลดรูปจากชีต UI
+        private static Sprite Story(string file) => AssetDatabase.LoadAssetAtPath<Sprite>(StoryArt + file); // โหลดรูปโหมดเรื่องราว
+        private static Font LegacyFont() => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); // ฟอนต์พื้นฐาน
+        private static ProgressService Progress() => AssetDatabase.LoadAssetAtPath<ProgressService>(ProgressPath); // โหลดไฟล์ความคืบหน้า
+        private static ShopSession Session() => AssetDatabase.LoadAssetAtPath<ShopSession>(SessionPath); // โหลดไฟล์รอบการเล่น
 
         // ------------------------------------------------------------------ Title
 
-        private static void BuildTitle()
+        private static void BuildTitle() // สร้างฉากหน้าแรก
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Camera cam = NewCamera(new Color(0.55f, 0.78f, 0.98f));
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            RectTransform c = NewCanvas("TitleCanvas");
-            FrontEndStrings strings = GetOrCreateStrings();
-            var shopStrings = AssetDatabase.LoadAssetAtPath<ShopStrings>("Assets/Data/Shop/ShopStrings.asset");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); // ฉากว่างใหม่
+            NewCamera(new Color(0.55f, 0.78f, 0.98f)); // กล้องพื้นหลังฟ้า
+            Font font = LegacyFont(); // ฟอนต์
+            RectTransform c = NewCanvas("TitleCanvas"); // Canvas หลัก
+            FrontEndStrings strings = GetOrCreateStrings(); // ข้อความหน้าเกม
+            var shopStrings = AssetDatabase.LoadAssetAtPath<ShopStrings>("Assets/Data/Shop/ShopStrings.asset"); // ข้อความของร้าน
 
-            // Cover (the logo is part of the picture).
-            RectTransform cover = Rect("Cover", c);
-            Stretch(cover);
-            Img(cover, Story("Cover.jpg"), Color.white, false);
+            // ปก (โลโก้อยู่ในรูปแล้ว)
+            RectTransform cover = Rect("Cover", c); // rect ปก
+            Stretch(cover); // ยืดเต็มจอ
+            Img(cover, Story("Cover.jpg"), Color.white, false); // รูปปกเกม
 
-            Button start = SpriteButton("StartButton", c, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Button_Start.png"),
-                new Vector2(0.5f, 0f), new Vector2(0f, 300f), new Vector2(440f, 170f)); // below the cover's crystal ball
-            Button titleQuit = SpriteButton("TitleQuitButton", c, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Button_Quit.png"),
-                new Vector2(0.5f, 0f), new Vector2(0f, 128f), new Vector2(380f, 140f)); // ~58 px above the bottom edge
-            Button settings = RoundIconButton("SettingsButton", c, S("IconGear"), new Vector2(0f, 0f), new Vector2(110f, 110f));
-            Button achievements = RoundIconButton("AchievementButton", c, S("IconBook"), new Vector2(1f, 0f), new Vector2(-110f, 110f));
+            Button start = SpriteButton("StartButton", c, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Button_Start.png"), // ปุ่มเริ่มเกม
+                new Vector2(0.5f, 0f), new Vector2(0f, 300f), new Vector2(440f, 170f)); // ใต้ลูกแก้วบนปก
+            Button titleQuit = SpriteButton("TitleQuitButton", c, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Button_Quit.png"), // ปุ่มออกเกม
+                new Vector2(0.5f, 0f), new Vector2(0f, 128f), new Vector2(380f, 140f)); // เหนือขอบล่างราว 58 px
+            Button settings = RoundIconButton("SettingsButton", c, S("IconGear"), new Vector2(0f, 0f), new Vector2(110f, 110f)); // ปุ่มตั้งค่ามุมซ้ายล่าง
+            Button achievements = RoundIconButton("AchievementButton", c, S("IconBook"), new Vector2(1f, 0f), new Vector2(-110f, 110f)); // ปุ่มสมุดความสำเร็จมุมขวาล่าง
 
-            // --- Mode Select
-            RectTransform modeRoot = Overlay("ModeSelect", c);
-            // Two picture cards (Story: Sam and Uncle John at the shop; Stage: the four maps), the mode name on a capsule.
-            RectTransform modeCard = Rect("Cards", modeRoot);
-            Place(modeCard, new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1200f, 900f));
-            Text modeTitle = Header(modeCard, font, new Vector2(0f, 410f)); // bottom edge just above the cards
-            Button story = ModeCardButton("StoryButton", modeCard, Story("ModeCard_Story.png"), font, new Vector2(-290f, -70f), out Text storyLabel);
-            Button stage = ModeCardButton("StageButton", modeCard, Story("ModeCard_Stage.png"), font, new Vector2(290f, -70f), out Text stageLabel);
-            CanvasGroup stageGroup = stage.gameObject.AddComponent<CanvasGroup>();
-            RectTransform stageLock = Rect("Lock", stage.transform);
-            Place(stageLock, new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(150f, 150f)); // over the "?" cloud
-            Img(stageLock, S("IconLock"), Color.white, false).preserveAspect = true;
-            Text stageLocked = Txt("LockedText", modeCard, font, "", 34, TextAnchor.MiddleCenter, Color.white);
-            Place(stageLocked.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(290f, -458f), new Vector2(620f, 50f)); // under the Stage card
-            stageLocked.gameObject.AddComponent<UnityEngine.UI.Outline>().effectColor = Outline;
-            Button modeClose = IconButton("CloseButton", modeCard, S("IconClose"), new Vector2(560f, 300f), new Vector2(100f, 100f)); // above the Stage card's top-right corner
-            modeRoot.gameObject.SetActive(false);
+            // --- Mode Select: การ์ดรูปสองใบ (Story / Stage) ชื่อโหมดบนป้ายแคปซูล
+            RectTransform modeRoot = Overlay("ModeSelect", c); // พื้นมืดของหน้าเลือกโหมด
+            RectTransform modeCard = Rect("Cards", modeRoot); // กลุ่มการ์ด
+            Place(modeCard, new Vector2(0.5f, 0.5f), new Vector2(0f, -10f), new Vector2(1200f, 900f)); // กลางจอ
+            Text modeTitle = Header(modeCard, font, new Vector2(0f, 410f)); // ป้ายหัวข้อเหนือการ์ด
+            Button story = ModeCardButton("StoryButton", modeCard, Story("ModeCard_Story.png"), font, new Vector2(-290f, -70f), out Text storyLabel); // การ์ดโหมดเรื่องราว
+            Button stage = ModeCardButton("StageButton", modeCard, Story("ModeCard_Stage.png"), font, new Vector2(290f, -70f), out Text stageLabel); // การ์ดโหมดเลือกด่าน
+            CanvasGroup stageGroup = stage.gameObject.AddComponent<CanvasGroup>(); // ไว้ทำให้การ์ดจางตอนล็อก
+            RectTransform stageLock = Rect("Lock", stage.transform); // ไอคอนกุญแจ
+            Place(stageLock, new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(150f, 150f)); // ทับเมฆ "?"
+            Img(stageLock, S("IconLock"), Color.white, false).preserveAspect = true; // รูปกุญแจ
+            Text stageLocked = Txt("LockedText", modeCard, font, "", 34, TextAnchor.MiddleCenter, Color.white); // ข้อความบอกว่าล็อก
+            Place(stageLocked.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(290f, -458f), new Vector2(620f, 50f)); // ใต้การ์ด Stage
+            AddOutline(stageLocked, Outline); // ขอบตัวอักษร
+            Button modeClose = IconButton("CloseButton", modeCard, S("IconClose"), new Vector2(560f, 300f), new Vector2(100f, 100f)); // ปุ่มปิด เหนือมุมขวาบนการ์ด
+            modeRoot.gameObject.SetActive(false); // ซ่อนไว้ก่อน
 
             // --- Options
-            RectTransform optionRoot = Overlay("Options", c);
-            RectTransform optionCard = Card(optionRoot, Vector2.zero, new Vector2(980f, 760f));
-            Text optionTitle = Txt("Title", optionCard, font, "", 72, TextAnchor.MiddleCenter, DarkBrown);
-            optionTitle.fontStyle = FontStyle.Bold;
-            Place(optionTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 185f), new Vector2(800f, 100f));
-            Slider all = VolumeRow("All", optionCard, font, 85f, out Text allLabel);
-            Slider music = VolumeRow("Music", optionCard, font, -20f, out Text musicLabel);
-            Slider sfx = VolumeRow("SFX", optionCard, font, -125f, out Text sfxLabel);
-            // Only Back, centred (the Title screen has its own Quit button).
-            Button back = TextButton("BackButton", optionCard, S("BtnBlueA"), font, new Vector2(0f, -240f), new Vector2(340f, 110f), Color.white, out Text backLabel);
-            optionRoot.gameObject.SetActive(false);
+            RectTransform optionRoot = Overlay("Options", c); // พื้นมืดของหน้าตั้งค่า
+            RectTransform optionCard = Card(optionRoot, Vector2.zero, new Vector2(980f, 760f)); // การ์ดตั้งค่า
+            Text optionTitle = Txt("Title", optionCard, font, "", 72, TextAnchor.MiddleCenter, DarkBrown); // หัวข้อหน้าตั้งค่า
+            optionTitle.fontStyle = FontStyle.Bold; // ตัวหนา
+            Place(optionTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 185f), new Vector2(800f, 100f)); // ด้านบนการ์ด
+            Slider all = VolumeRow("All", optionCard, font, 85f, out Text allLabel); // แถบเสียงรวม
+            Slider music = VolumeRow("Music", optionCard, font, -20f, out Text musicLabel); // แถบเสียงเพลง
+            Slider sfx = VolumeRow("SFX", optionCard, font, -125f, out Text sfxLabel); // แถบเสียงเอฟเฟกต์
+            // มีแค่ปุ่ม Back ตรงกลาง (หน้าแรกมีปุ่ม Quit ของตัวเอง)
+            Button back = TextButton("BackButton", optionCard, S("BtnBlueA"), font, new Vector2(0f, -240f), new Vector2(340f, 110f), Color.white, out Text backLabel); // ปุ่มกลับ
+            optionRoot.gameObject.SetActive(false); // ซ่อนไว้ก่อน
 
-            AchievementBookPanel book = BuildBook(c, font, shopStrings);
+            AchievementBookPanel book = BuildBook(c, font, shopStrings); // สมุดความสำเร็จ
 
-            var title = new GameObject("TitleScreen").AddComponent<TitleScreen>();
-            SetRefs(title,
-                ("state", GetOrCreateModeState()),
-                ("session", AssetDatabase.LoadAssetAtPath<ShopSession>("Assets/Data/Shop/ShopSession.asset")),
-                ("progress", AssetDatabase.LoadAssetAtPath<ProgressService>("Assets/Data/ProgressService.asset")),
-                ("audioSettings", AssetDatabase.LoadAssetAtPath<ShopAudioSettings>("Assets/Data/Shop/ShopAudioSettings.asset")),
-                ("strings", strings),
-                ("startButton", start), ("titleQuitButton", titleQuit), ("settingsButton", settings), ("achievementButton", achievements), ("achievementBook", book),
-                ("modeRoot", modeRoot.gameObject), ("modeTitle", modeTitle), ("storyButton", story), ("storyLabel", storyLabel),
-                ("stageButton", stage), ("stageLabel", stageLabel), ("stageGroup", stageGroup), ("stageCardImage", stage.targetGraphic), ("stageLockIcon", stageLock.gameObject), ("stageLockedText", stageLocked), ("modeCloseButton", modeClose),
-                ("optionRoot", optionRoot.gameObject), ("optionTitle", optionTitle), ("allSlider", all), ("musicSlider", music), ("sfxSlider", sfx),
-                ("allLabel", allLabel), ("musicLabel", musicLabel), ("sfxLabel", sfxLabel),
-                ("optionBackButton", back), ("optionBackLabel", backLabel));
-            // Labels filled now too, so the scene reads right in the editor.
-            storyLabel.text = strings.storyModeLabel; stageLabel.text = strings.stageModeLabel; modeTitle.text = strings.modeTitle;
-            stageLocked.text = strings.stageLockedText; optionTitle.text = strings.optionTitle; backLabel.text = strings.backLabel;
+            var title = new GameObject("TitleScreen").AddComponent<TitleScreen>(); // สคริปต์หน้าแรก
+            SetRefs(title, // ผูกค่าทั้งหมดของหน้าแรก
+                ("state", GetOrCreateModeState()), // สถานะโหมดเกม
+                ("session", Session()), // รอบการเล่น
+                ("progress", Progress()), // ความคืบหน้า
+                ("audioSettings", AssetDatabase.LoadAssetAtPath<ShopAudioSettings>("Assets/Data/Shop/ShopAudioSettings.asset")), // ค่าเสียง
+                ("strings", strings), // ข้อความ
+                ("startButton", start), ("titleQuitButton", titleQuit), ("settingsButton", settings), ("achievementButton", achievements), ("achievementBook", book), // ปุ่มหน้าแรก
+                ("modeRoot", modeRoot.gameObject), ("modeTitle", modeTitle), ("storyButton", story), ("storyLabel", storyLabel), // หน้าเลือกโหมด
+                ("stageButton", stage), ("stageLabel", stageLabel), ("stageGroup", stageGroup), ("stageCardImage", stage.targetGraphic), ("stageLockIcon", stageLock.gameObject), ("stageLockedText", stageLocked), ("modeCloseButton", modeClose), // การ์ด Stage
+                ("optionRoot", optionRoot.gameObject), ("optionTitle", optionTitle), ("allSlider", all), ("musicSlider", music), ("sfxSlider", sfx), // หน้าตั้งค่า
+                ("allLabel", allLabel), ("musicLabel", musicLabel), ("sfxLabel", sfxLabel), // ป้ายแถบเสียง
+                ("optionBackButton", back), ("optionBackLabel", backLabel)); // ปุ่มกลับ
+            // ใส่ข้อความไว้เลย ให้ฉากใน Editor อ่านถูก
+            storyLabel.text = strings.storyModeLabel; stageLabel.text = strings.stageModeLabel; modeTitle.text = strings.modeTitle; // ข้อความหน้าเลือกโหมด
+            stageLocked.text = strings.stageLockedText; optionTitle.text = strings.optionTitle; backLabel.text = strings.backLabel; // ข้อความล็อกและหน้าตั้งค่า
 
-            NewEventSystem();
-            Save(scene, TitleScene);
+            NewEventSystem(); // ตัวรับ input ของ UI
+            Save(scene, TitleScene); // บันทึกฉาก
         }
 
-        private static AchievementBookPanel BuildBook(RectTransform c, Font font, ShopStrings strings)
+        private static AchievementBookPanel BuildBook(RectTransform c, Font font, ShopStrings strings) // สร้างสมุดความสำเร็จ
         {
-            RectTransform host = Rect("AchievementBook", c);
-            Stretch(host);
-            var panel = host.gameObject.AddComponent<AchievementBookPanel>();
-            RectTransform root = Overlay("BookRoot", host);
-            RectTransform book = Rect("Book", root);
-            Place(book, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400f, 753f));
-            Img(book, S("BookOpen"), Color.white, true).preserveAspect = true;
-            Text title = Txt("Title", book, font, strings != null ? strings.achievementsTitle : "Achievements", 64, TextAnchor.MiddleCenter, DarkBrown);
-            title.fontStyle = FontStyle.Bold;
-            Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-290f, 190f), new Vector2(480f, 100f));
-            RectTransform trophy = Rect("Trophy", book);
-            Place(trophy, new Vector2(0.5f, 0.5f), new Vector2(-290f, -50f), new Vector2(220f, 220f));
-            Img(trophy, S("IconTrophy"), Color.white, false).preserveAspect = true;
-            var labels = new Object[4];
-            var locks = new Object[4];
-            AchievementId[] ids = { AchievementId.Die10Times, AchievementId.Earn12Stars, AchievementId.NormalEnding, AchievementId.TrueEnding };
-            for (int i = 0; i < 4; i++)
+            RectTransform host = Rect("AchievementBook", c); // ตัวแม่ของสมุด
+            Stretch(host); // ยืดเต็มจอ
+            var panel = host.gameObject.AddComponent<AchievementBookPanel>(); // สคริปต์สมุด
+            RectTransform root = Overlay("BookRoot", host); // พื้นมืด
+            RectTransform book = Rect("Book", root); // รูปสมุดเปิด
+            Place(book, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400f, 753f)); // กลางจอ
+            Img(book, S("BookOpen"), Color.white, true).preserveAspect = true; // รูปสมุด
+            Text title = Txt("Title", book, font, strings != null ? strings.achievementsTitle : "Achievements", 64, TextAnchor.MiddleCenter, DarkBrown); // หัวข้อหน้าซ้าย
+            title.fontStyle = FontStyle.Bold; // ตัวหนา
+            Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-290f, 190f), new Vector2(480f, 100f)); // บนหน้าซ้าย
+            RectTransform trophy = Rect("Trophy", book); // ถ้วยรางวัล
+            Place(trophy, new Vector2(0.5f, 0.5f), new Vector2(-290f, -50f), new Vector2(220f, 220f)); // กลางหน้าซ้าย
+            Img(trophy, S("IconTrophy"), Color.white, false).preserveAspect = true; // รูปถ้วย
+            var labels = new Object[4]; // ข้อความความสำเร็จสี่ข้อ
+            var locks = new Object[4]; // กุญแจสี่อัน
+            AchievementId[] ids = { AchievementId.Die10Times, AchievementId.Earn12Stars, AchievementId.NormalEnding, AchievementId.TrueEnding }; // ลำดับความสำเร็จ
+            for (int i = 0; i < 4; i++) // สร้างแต่ละแถว
             {
-                float y = 200f - i * 105f;
-                RectTransform lockRt = Rect("Lock_" + i, book);
-                Place(lockRt, new Vector2(0.5f, 0.5f), new Vector2(110f, y), new Vector2(72f, 72f));
-                Img(lockRt, S("IconLock"), Color.white, false).preserveAspect = true;
-                Text row = Txt("Row_" + i, book, font, strings != null ? strings.AchievementLabel(ids[i]) : ids[i].ToString(), 44, TextAnchor.MiddleLeft,
-                    new Color(DarkBrown.r, DarkBrown.g, DarkBrown.b, 0.55f));
-                Place(row.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(350f, y), new Vector2(380f, 80f));
-                labels[i] = row;
-                locks[i] = lockRt.gameObject;
+                float y = 200f - i * 105f; // ความสูงของแถว
+                RectTransform lockRt = Rect("Lock_" + i, book); // ไอคอนกุญแจ
+                Place(lockRt, new Vector2(0.5f, 0.5f), new Vector2(110f, y), new Vector2(72f, 72f)); // ซ้ายของหน้าขวา
+                Img(lockRt, S("IconLock"), Color.white, false).preserveAspect = true; // รูปกุญแจ
+                Text row = Txt("Row_" + i, book, font, strings != null ? strings.AchievementLabel(ids[i]) : ids[i].ToString(), 44, TextAnchor.MiddleLeft, // ชื่อความสำเร็จ
+                    new Color(DarkBrown.r, DarkBrown.g, DarkBrown.b, 0.55f)); // สีน้ำตาลจาง (ยังไม่ปลดล็อก)
+                Place(row.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(350f, y), new Vector2(380f, 80f)); // ข้างกุญแจ
+                labels[i] = row; // เก็บข้อความ
+                locks[i] = lockRt.gameObject; // เก็บกุญแจ
             }
-            Button close = IconButton("CloseButton", book, S("IconClose"), new Vector2(650f, 330f), new Vector2(100f, 100f));
-            SetRefs(panel, ("strings", strings), ("root", root.gameObject), ("titleText", title), ("closeButton", close));
-            SetArray(panel, "rowLabels", labels);
-            SetArray(panel, "rowLocks", locks);
-            root.gameObject.SetActive(false);
-            return panel;
+            Button close = IconButton("CloseButton", book, S("IconClose"), new Vector2(650f, 330f), new Vector2(100f, 100f)); // ปุ่มปิดมุมขวาบน
+            SetRefs(panel, ("strings", strings), ("root", root.gameObject), ("titleText", title), ("closeButton", close)); // ผูกค่าสมุด
+            SetArray(panel, "rowLabels", labels); // ผูกข้อความทุกแถว
+            SetArray(panel, "rowLocks", locks); // ผูกกุญแจทุกแถว
+            root.gameObject.SetActive(false); // ซ่อนไว้ก่อน
+            return panel; // ส่งกลับ
         }
 
         // ------------------------------------------------------------------ Cutscene
 
-        private static void BuildCutscene()
+        private static void BuildCutscene() // สร้างฉากคัตซีน
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            NewCamera(Color.black);
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            RectTransform c = NewCanvas("CutsceneCanvas");
-            FrontEndStrings strings = GetOrCreateStrings();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); // ฉากว่างใหม่
+            NewCamera(Color.black); // กล้องพื้นหลังดำ
+            Font font = LegacyFont(); // ฟอนต์
+            RectTransform c = NewCanvas("CutsceneCanvas"); // Canvas หลัก
+            FrontEndStrings strings = GetOrCreateStrings(); // ข้อความหน้าเกม
 
-            RectTransform bgHost = Rect("Picture", c);
-            Stretch(bgHost);
-            bgHost.offsetMin = new Vector2(-30f, -30f); // a little overscan so the storm shake shows no edge
-            bgHost.offsetMax = new Vector2(30f, 30f);
-            Image bg = Img(bgHost, null, Color.black, false);
+            RectTransform bgHost = Rect("Picture", c); // ภาพพื้นหลังคัตซีน
+            Stretch(bgHost); // ยืดเต็มจอ
+            bgHost.offsetMin = new Vector2(-30f, -30f); // เกินขอบนิดหน่อย ตอนจอสั่นจะไม่เห็นขอบ
+            bgHost.offsetMax = new Vector2(30f, 30f); // เกินขอบอีกด้าน
+            Image bg = Img(bgHost, null, Color.black, false); // รูปพื้นหลัง
 
-            RectTransform left = Rect("PortraitLeft", c);
-            Place(left, new Vector2(0f, 0f), new Vector2(360f, 600f), new Vector2(600f, 600f)); // half body, its fade behind the text box
-            Image leftImg = Img(left, null, Color.white, false);
-            leftImg.raycastTarget = false;
-            RectTransform right = Rect("PortraitRight", c);
-            Place(right, new Vector2(1f, 0f), new Vector2(-360f, 600f), new Vector2(600f, 600f));
-            Image rightImg = Img(right, null, Color.white, false);
-            rightImg.raycastTarget = false;
+            RectTransform left = Rect("PortraitLeft", c); // ภาพตัวละครด้านซ้าย
+            Place(left, new Vector2(0f, 0f), new Vector2(360f, 600f), new Vector2(600f, 600f)); // ครึ่งตัว ส่วนจางอยู่หลังกล่องข้อความ
+            Image leftImg = Img(left, null, Color.white, false); // รูปตัวละครซ้าย
+            leftImg.raycastTarget = false; // ไม่รับการคลิก
+            RectTransform right = Rect("PortraitRight", c); // ภาพตัวละครด้านขวา
+            Place(right, new Vector2(1f, 0f), new Vector2(-360f, 600f), new Vector2(600f, 600f)); // มุมขวาล่าง
+            Image rightImg = Img(right, null, Color.white, false); // รูปตัวละครขวา
+            rightImg.raycastTarget = false; // ไม่รับการคลิก
 
-            RectTransform box = Rect("TextBox", c);
-            Place(box, new Vector2(0.5f, 0f), new Vector2(0f, 170f), new Vector2(1620f, 290f));
-            Img(box, S("DialogFrame"), Color.white, true).raycastTarget = false;
-            Text speaker = Txt("Speaker", box, font, "", 44, TextAnchor.UpperLeft, DarkBrown);
-            speaker.fontStyle = FontStyle.Bold;
-            Place(speaker.rectTransform, new Vector2(0f, 1f), new Vector2(360f, -78f), new Vector2(600f, 56f)); // inside the frame
-            Text body = Txt("Body", box, font, "", 42, TextAnchor.UpperLeft, DarkBrown);
-            Stretch(body.rectTransform);
-            body.rectTransform.offsetMin = new Vector2(64f, 50f);
-            body.rectTransform.offsetMax = new Vector2(-64f, -112f);
-            Text hint = Txt("ContinueHint", box, font, "", 30, TextAnchor.LowerRight, new Color(DarkBrown.r, DarkBrown.g, DarkBrown.b, 0.6f));
-            Stretch(hint.rectTransform);
-            hint.rectTransform.offsetMin = new Vector2(70f, 40f);
-            hint.rectTransform.offsetMax = new Vector2(-70f, -40f);
+            RectTransform box = Rect("TextBox", c); // กล่องข้อความ
+            Place(box, new Vector2(0.5f, 0f), new Vector2(0f, 170f), new Vector2(1620f, 290f)); // ด้านล่างจอ
+            Img(box, S("DialogFrame"), Color.white, true).raycastTarget = false; // กรอบกล่องข้อความ
+            Text speaker = Txt("Speaker", box, font, "", 44, TextAnchor.UpperLeft, DarkBrown); // ชื่อคนพูด
+            speaker.fontStyle = FontStyle.Bold; // ตัวหนา
+            Place(speaker.rectTransform, new Vector2(0f, 1f), new Vector2(360f, -78f), new Vector2(600f, 56f)); // ในกรอบ
+            Text body = Txt("Body", box, font, "", 42, TextAnchor.UpperLeft, DarkBrown); // บทพูด
+            Stretch(body.rectTransform); // ยืดเต็มกล่อง
+            body.rectTransform.offsetMin = new Vector2(64f, 50f); // เว้นขอบซ้ายล่าง
+            body.rectTransform.offsetMax = new Vector2(-64f, -112f); // เว้นขอบขวาบน
+            Text hint = Txt("ContinueHint", box, font, "", 30, TextAnchor.LowerRight, new Color(DarkBrown.r, DarkBrown.g, DarkBrown.b, 0.6f)); // คำใบ้ให้กดต่อ
+            Stretch(hint.rectTransform); // ยืดเต็มกล่อง
+            hint.rectTransform.offsetMin = new Vector2(70f, 40f); // เว้นขอบซ้ายล่าง
+            hint.rectTransform.offsetMax = new Vector2(-70f, -40f); // เว้นขอบขวาบน
 
-            Text big = Txt("BigText", c, font, "", 66, TextAnchor.MiddleCenter, Color.white);
-            Stretch(big.rectTransform);
-            big.rectTransform.offsetMin = new Vector2(160f, 0f);
-            big.rectTransform.offsetMax = new Vector2(-160f, 0f);
-            big.lineSpacing = 1.3f;
-            big.fontStyle = FontStyle.Bold;
-            big.gameObject.SetActive(false);
+            Text big = Txt("BigText", c, font, "", 66, TextAnchor.MiddleCenter, Color.white); // ข้อความใหญ่กลางจอ
+            Stretch(big.rectTransform); // ยืดเต็มจอ
+            big.rectTransform.offsetMin = new Vector2(160f, 0f); // เว้นขอบซ้าย
+            big.rectTransform.offsetMax = new Vector2(-160f, 0f); // เว้นขอบขวา
+            big.lineSpacing = 1.3f; // ระยะห่างบรรทัด
+            big.fontStyle = FontStyle.Bold; // ตัวหนา
+            big.gameObject.SetActive(false); // ซ่อนไว้ก่อน
 
-            RectTransform flashRt = Rect("Flash", c);
-            Stretch(flashRt);
-            Image flash = Img(flashRt, null, new Color(1f, 1f, 1f, 0f), false);
-            flash.raycastTarget = false;
+            RectTransform flashRt = Rect("Flash", c); // แฟลชฟ้าผ่า
+            Stretch(flashRt); // ยืดเต็มจอ
+            Image flash = Img(flashRt, null, new Color(1f, 1f, 1f, 0f), false); // สีขาวใส
+            flash.raycastTarget = false; // ไม่รับการคลิก
 
-            // Skip: white text with a black outline only (no button picture).
-            Text skipLabel = Txt("SkipButton", c, font, "Skip", 52, TextAnchor.MiddleRight, Color.white);
-            skipLabel.fontStyle = FontStyle.Bold;
-            skipLabel.raycastTarget = true;
-            Place(skipLabel.rectTransform, new Vector2(1f, 1f), new Vector2(-150f, -70f), new Vector2(220f, 80f));
-            var skipOutline = skipLabel.gameObject.AddComponent<UnityEngine.UI.Outline>();
-            skipOutline.effectColor = Color.black;
-            skipOutline.effectDistance = new Vector2(3f, -3f);
-            var skip = skipLabel.gameObject.AddComponent<Button>();
-            skip.targetGraphic = skipLabel;
+            // Skip: ตัวอักษรขาวขอบดำ ไม่มีรูปปุ่ม
+            Text skipLabel = Txt("SkipButton", c, font, "Skip", 52, TextAnchor.MiddleRight, Color.white); // ข้อความ Skip
+            skipLabel.fontStyle = FontStyle.Bold; // ตัวหนา
+            skipLabel.raycastTarget = true; // ให้กดได้
+            Place(skipLabel.rectTransform, new Vector2(1f, 1f), new Vector2(-150f, -70f), new Vector2(220f, 80f)); // มุมขวาบน
+            AddOutline(skipLabel, Color.black).effectDistance = new Vector2(3f, -3f); // ขอบดำหนา
+            var skip = skipLabel.gameObject.AddComponent<Button>(); // ทำให้เป็นปุ่ม
+            skip.targetGraphic = skipLabel; // ตัวอักษรเปลี่ยนสีตอนกด
 
-            // Story Complete (after the True Ending)
-            RectTransform completeRoot = Overlay("StoryComplete", c);
-            RectTransform card = Card(completeRoot, Vector2.zero, new Vector2(900f, 700f));
-            Text completeTitle = Header(card, font, new Vector2(0f, 330f));
-            Text starsValue = ResultRow(card, font, S("IconStar"), strings.starsLabel, 120f);
-            Text secretValue = ResultRow(card, font, Story("StarSecret.png"), strings.secretStarsLabel, 10f);
-            Text timeValue = ResultRow(card, font, S("IconStopwatch"), strings.timeLabel, -100f);
-            Button menu = TextButton("MenuButton", card, S("BtnBlueA"), font, new Vector2(0f, -245f), new Vector2(380f, 116f), Color.white, out Text menuLabel);
-            completeRoot.gameObject.SetActive(false);
+            // Story Complete (หลังฉากจบจริง)
+            RectTransform completeRoot = Overlay("StoryComplete", c); // พื้นมืดหน้าสรุป
+            RectTransform card = Card(completeRoot, Vector2.zero, new Vector2(900f, 700f)); // การ์ดสรุป
+            Text completeTitle = Header(card, font, new Vector2(0f, 330f)); // ป้ายหัวข้อ
+            Text starsValue = ResultRow(card, font, S("IconStar"), strings.starsLabel, 120f); // แถวจำนวนดาว
+            Text secretValue = ResultRow(card, font, Story("StarSecret.png"), strings.secretStarsLabel, 10f); // แถวดาวลับ
+            Text timeValue = ResultRow(card, font, S("IconStopwatch"), strings.timeLabel, -100f); // แถวเวลา
+            Button menu = TextButton("MenuButton", card, S("BtnBlueA"), font, new Vector2(0f, -245f), new Vector2(380f, 116f), Color.white, out Text menuLabel); // ปุ่มกลับเมนู
+            completeRoot.gameObject.SetActive(false); // ซ่อนไว้ก่อน
 
-            var player = new GameObject("CutscenePlayer").AddComponent<CutscenePlayer>();
-            SetRefs(player,
-                ("state", GetOrCreateModeState()),
-                ("progress", AssetDatabase.LoadAssetAtPath<ProgressService>("Assets/Data/ProgressService.asset")),
-                ("strings", strings),
-                ("background", bg), ("backgroundRect", bgHost), ("portraitLeft", leftImg), ("portraitRight", rightImg),
-                ("textBox", box.gameObject), ("speakerText", speaker), ("bodyText", body), ("bigText", big), ("continueHint", hint),
-                ("flash", flash), ("skipButton", skip), ("skipLabel", skipLabel),
-                ("completeRoot", completeRoot.gameObject), ("completeTitle", completeTitle), ("starsText", starsValue), ("secretStarsText", secretValue), ("timeText", timeValue),
-                ("menuButton", menu), ("menuLabel", menuLabel));
-            SetArray(player, "cutscenes", BuildCutsceneAssets());
+            var player = new GameObject("CutscenePlayer").AddComponent<CutscenePlayer>(); // สคริปต์เล่นคัตซีน
+            SetRefs(player, // ผูกค่าทั้งหมดของคัตซีน
+                ("state", GetOrCreateModeState()), // สถานะโหมดเกม
+                ("progress", Progress()), // ความคืบหน้า
+                ("strings", strings), // ข้อความ
+                ("background", bg), ("backgroundRect", bgHost), ("portraitLeft", leftImg), ("portraitRight", rightImg), // ภาพพื้นหลังและตัวละคร
+                ("textBox", box.gameObject), ("speakerText", speaker), ("bodyText", body), ("bigText", big), ("continueHint", hint), // กล่องข้อความ
+                ("flash", flash), ("skipButton", skip), ("skipLabel", skipLabel), // แฟลชและปุ่มข้าม
+                ("completeRoot", completeRoot.gameObject), ("completeTitle", completeTitle), ("starsText", starsValue), ("secretStarsText", secretValue), ("timeText", timeValue), // หน้าสรุป
+                ("menuButton", menu), ("menuLabel", menuLabel)); // ปุ่มเมนู
+            SetArray(player, "cutscenes", BuildCutsceneAssets()); // ผูกคัตซีนทั้งสี่
 
-            NewEventSystem();
-            Save(scene, CutsceneScene);
+            NewEventSystem(); // ตัวรับ input ของ UI
+            Save(scene, CutsceneScene); // บันทึกฉาก
         }
 
-        private static Text ResultRow(RectTransform card, Font font, Sprite icon, string label, float y)
+        private static Text ResultRow(RectTransform card, Font font, Sprite icon, string label, float y) // สร้างแถวสรุป (ไอคอน ชื่อ ค่า)
         {
-            RectTransform iconRt = Rect("Icon_" + label, card);
-            Place(iconRt, new Vector2(0.5f, 0.5f), new Vector2(-280f, y), new Vector2(96f, 96f));
-            Img(iconRt, icon, Color.white, false).preserveAspect = true;
-            Text name = Txt("Label_" + label, card, font, label, 52, TextAnchor.MiddleLeft, DarkBrown);
-            name.fontStyle = FontStyle.Bold;
-            Place(name.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-50f, y), new Vector2(340f, 90f));
-            Text value = Txt("Value_" + label, card, font, "", 56, TextAnchor.MiddleRight, DarkBrown);
-            value.fontStyle = FontStyle.Bold;
-            Place(value.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(195f, y), new Vector2(260f, 90f)); // right edge 75 px inside the frame
-            return value;
+            RectTransform iconRt = Rect("Icon_" + label, card); // ไอคอน
+            Place(iconRt, new Vector2(0.5f, 0.5f), new Vector2(-280f, y), new Vector2(96f, 96f)); // ซ้ายสุด
+            Img(iconRt, icon, Color.white, false).preserveAspect = true; // รูปไอคอน
+            Text name = Txt("Label_" + label, card, font, label, 52, TextAnchor.MiddleLeft, DarkBrown); // ชื่อแถว
+            name.fontStyle = FontStyle.Bold; // ตัวหนา
+            Place(name.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-50f, y), new Vector2(340f, 90f)); // ข้างไอคอน
+            Text value = Txt("Value_" + label, card, font, "", 56, TextAnchor.MiddleRight, DarkBrown); // ค่าของแถว
+            value.fontStyle = FontStyle.Bold; // ตัวหนา
+            Place(value.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(195f, y), new Vector2(260f, 90f)); // ขอบขวาห่างกรอบ 75 px
+            return value; // ส่งกลับช่องค่า
         }
 
-        // Cutscene text and order (English, the game's language). Pictures: Assets/Art/UI/Story/Cutscenes/<Id>_<n>.png.
-        private static readonly Color Dawn = new Color(1f, 0.85f, 0.65f), Day = new Color(0.62f, 0.82f, 0.98f),
-            Shop = new Color(0.86f, 0.66f, 0.42f), Dusk = new Color(0.95f, 0.62f, 0.45f), Storm = new Color(0.25f, 0.18f, 0.35f),
-            Grey = new Color(0.6f, 0.64f, 0.7f), Clear = new Color(0.55f, 0.85f, 1f);
+        // สีพื้นของสไลด์คัตซีน (ข้อความเป็นภาษาอังกฤษ ภาษาของเกม). รูป: Assets/Art/UI/Story/Cutscenes/<Id>_<n>.png
+        private static readonly Color Dawn = new Color(1f, 0.85f, 0.65f), Day = new Color(0.62f, 0.82f, 0.98f), // รุ่งเช้า กลางวัน
+            Shop = new Color(0.86f, 0.66f, 0.42f), Dusk = new Color(0.95f, 0.62f, 0.45f), Storm = new Color(0.25f, 0.18f, 0.35f), // ในร้าน เย็น พายุ
+            Grey = new Color(0.6f, 0.64f, 0.7f), Clear = new Color(0.55f, 0.85f, 1f); // ฟ้าหม่น ฟ้าใส
 
-        private static Object[] BuildCutsceneAssets()
+        private static Object[] BuildCutsceneAssets() // สร้างไฟล์คัตซีนทั้งสี่
         {
-            // Talking characters are shown from the waist up.
-            Sprite sam = Story("Portrait_Sam_Half.png"), john = Story("Portrait_UncleJohn_Half.png"), tempest = Story("Portrait_Tempest.png");
-            var list = new List<Object>
+            // ตัวละครที่พูดแสดงครึ่งตัว
+            Sprite sam = Story("Portrait_Sam_Half.png"), john = Story("Portrait_UncleJohn_Half.png"), tempest = Story("Portrait_Tempest.png"); // รูปตัวละคร
+            var list = new List<Object> // รายการคัตซีน
             {
-                Cutscene(CutsceneId.Opening, false, EndingKind.Normal, CutsceneNext.Shop, new[]
+                Cutscene(CutsceneId.Opening, false, EndingKind.Normal, CutsceneNext.Shop, new[] // ฉากเปิดเรื่อง แล้วไปร้าน
                 {
-                    Slide(Dawn, null, false, "", "Sunrise spills over the rooftops. Sam bolts awake. Today feels different, as if the sky itself is holding its breath."),
-                    Slide(Dawn, sam, false, "Sam", "Red jacket? Check. Lucky goggles? Check. Whatever today throws at me, I'm ready for it!"),
-                    Slide(Day, null, false, "", "Down the cobbled street to Uncle John's Weather for Sale, the only shop in town that sells sunshine by the bottle."),
-                    Slide(Shop, sam, false, "Sam", "Uncle John? ...Hello? The lamps are lit, the bell rang... but nobody's here."),
-                    Slide(Shop, john, true, "A note on the counter", "Sam, I'm away for the day. The shop is yours. Every customer will tell you the weather they need: find it, bottle it, bring it home. I'm counting on you! - Uncle John"),
-                    Slide(Shop, sam, false, "Sam", "The whole shop... on my own? Okay. Deep breath. Today, I'm the keeper of the weather!"),
+                    Slide(Dawn, null, false, "", "Sunrise spills over the rooftops. Sam bolts awake. Today feels different, as if the sky itself is holding its breath."), // สไลด์ 1
+                    Slide(Dawn, sam, false, "Sam", "Red jacket? Check. Lucky goggles? Check. Whatever today throws at me, I'm ready for it!"), // สไลด์ 2
+                    Slide(Day, null, false, "", "Down the cobbled street to Uncle John's Weather for Sale, the only shop in town that sells sunshine by the bottle."), // สไลด์ 3
+                    Slide(Shop, sam, false, "Sam", "Uncle John? ...Hello? The lamps are lit, the bell rang... but nobody's here."), // สไลด์ 4
+                    Slide(Shop, john, true, "A note on the counter", "Sam, I'm away for the day. The shop is yours. Every customer will tell you the weather they need: find it, bottle it, bring it home. I'm counting on you! - Uncle John"), // สไลด์ 5 จดหมายของลุงจอห์น
+                    Slide(Shop, sam, false, "Sam", "The whole shop... on my own? Okay. Deep breath. Today, I'm the keeper of the weather!"), // สไลด์ 6
                 }),
-                // After Uncle John's lines in the shop.
-                Cutscene(CutsceneId.NormalEnding, true, EndingKind.Normal, CutsceneNext.Title, new[]
+                // หลังบทพูดของลุงจอห์นในร้าน
+                Cutscene(CutsceneId.NormalEnding, true, EndingKind.Normal, CutsceneNext.Title, new[] // ฉากจบปกติ แล้วกลับหน้าแรก
                 {
-                    Slide(Dusk, john, true, "Uncle John", "Not one customer left empty-handed. Sam... you were born for this. Will you open up with me again tomorrow?"),
-                    Slide(Dusk, sam, false, "Sam", "Every single day, Uncle John! Rain, snow, sun or wind - just say the word!"),
-                    Slide(Grey, null, false, "", "But high above the rooftops, the sky stays a dull, heavy grey... as if something out there is still waiting."),
-                    BigSlide("Normal Ending"),
-                    BigSlide("There's something you missed...\n\nCollect all 4 Shards"),
+                    Slide(Dusk, john, true, "Uncle John", "Not one customer left empty-handed. Sam... you were born for this. Will you open up with me again tomorrow?"), // สไลด์ 1
+                    Slide(Dusk, sam, false, "Sam", "Every single day, Uncle John! Rain, snow, sun or wind - just say the word!"), // สไลด์ 2
+                    Slide(Grey, null, false, "", "But high above the rooftops, the sky stays a dull, heavy grey... as if something out there is still waiting."), // สไลด์ 3
+                    BigSlide("Normal Ending"), // ข้อความใหญ่ฉากจบปกติ
+                    BigSlide("There's something you missed...\n\nCollect all 4 Shards"), // คำใบ้ให้เก็บเศษคริสตัล
                 }),
-                // After Uncle John's lines in the shop, with all four Shards.
-                Cutscene(CutsceneId.TrueIntro, false, EndingKind.True, CutsceneNext.Boss, new[]
+                // หลังบทพูดของลุงจอห์นในร้าน เมื่อมีเศษครบสี่ชิ้น
+                Cutscene(CutsceneId.TrueIntro, false, EndingKind.True, CutsceneNext.Boss, new[] // ก่อนสู้บอส แล้วไปฉากบอส
                 {
-                    Slide(Storm, null, false, "", "CRACK! Thunder splits the sky in two. In a single heartbeat, the whole town is swallowed by darkness.", flash: true, shake: true),
-                    Slide(Storm, tempest, true, "Tempest", "WHO dares bottle MY weather?! Every drop of rain, every gust of wind - it all belongs to ME!", flash: true, shake: true),
-                    Slide(Storm, null, false, "", "Rain, snow, scorching heat and howling wind tear through the streets. People run for cover as the storm goes wild.", shake: true),
-                    Slide(Storm, null, false, "", "Then Sam's bag begins to glow. The four Shards rise into the sky... and fuse into a shining purple bottle!"),
-                    Slide(Storm, john, true, "Uncle John", "Sam! That bottle is the only thing strong enough to hold a storm like this. Catch him!"),
-                    Slide(Storm, sam, false, "Sam", "Hey, storm! You want your weather back? Come and get it - because I'm bottling YOU!", shake: true),
+                    Slide(Storm, null, false, "", "CRACK! Thunder splits the sky in two. In a single heartbeat, the whole town is swallowed by darkness.", flash: true, shake: true), // สไลด์ 1 ฟ้าผ่า
+                    Slide(Storm, tempest, true, "Tempest", "WHO dares bottle MY weather?! Every drop of rain, every gust of wind - it all belongs to ME!", flash: true, shake: true), // สไลด์ 2 Tempest ปรากฏ
+                    Slide(Storm, null, false, "", "Rain, snow, scorching heat and howling wind tear through the streets. People run for cover as the storm goes wild.", shake: true), // สไลด์ 3
+                    Slide(Storm, null, false, "", "Then Sam's bag begins to glow. The four Shards rise into the sky... and fuse into a shining purple bottle!"), // สไลด์ 4
+                    Slide(Storm, john, true, "Uncle John", "Sam! That bottle is the only thing strong enough to hold a storm like this. Catch him!"), // สไลด์ 5
+                    Slide(Storm, sam, false, "Sam", "Hey, storm! You want your weather back? Come and get it - because I'm bottling YOU!", shake: true), // สไลด์ 6
                 }),
-                // After "Boss Sealed".
-                Cutscene(CutsceneId.TrueEnding, true, EndingKind.True, CutsceneNext.CompleteScreen, new[]
+                // หลัง "Boss Sealed"
+                Cutscene(CutsceneId.TrueEnding, true, EndingKind.True, CutsceneNext.CompleteScreen, new[] // ฉากจบจริง แล้วไปหน้าสรุป
                 {
-                    Slide(Storm, null, false, "", "With one last roar, Tempest spirals into the bottle. The glass flashes every colour of the rainbow - and the cork slams shut. POP!"),
-                    Slide(Storm, tempest, true, "Tempest", "Hmph... Fine. You win, little shopkeeper. I'll stay in here... for now."),
-                    Slide(Clear, null, false, "", "The clouds tear open. Sunlight pours over the town, and a rainbow stretches from one end of the sky to the other."),
-                    Slide(Clear, john, true, "Uncle John", "Sam... you didn't just run the shop. You saved the whole town. I've never been prouder of you."),
-                    Slide(Clear, sam, false, "Sam", "Then let's make it official - Weather for Sale is OPEN for business!"),
-                    BigSlide("Secret Ending"),
+                    Slide(Storm, null, false, "", "With one last roar, Tempest spirals into the bottle. The glass flashes every colour of the rainbow - and the cork slams shut. POP!"), // สไลด์ 1
+                    Slide(Storm, tempest, true, "Tempest", "Hmph... Fine. You win, little shopkeeper. I'll stay in here... for now."), // สไลด์ 2
+                    Slide(Clear, null, false, "", "The clouds tear open. Sunlight pours over the town, and a rainbow stretches from one end of the sky to the other."), // สไลด์ 3
+                    Slide(Clear, john, true, "Uncle John", "Sam... you didn't just run the shop. You saved the whole town. I've never been prouder of you."), // สไลด์ 4
+                    Slide(Clear, sam, false, "Sam", "Then let's make it official - Weather for Sale is OPEN for business!"), // สไลด์ 5
+                    BigSlide("Secret Ending"), // ข้อความใหญ่ฉากจบลับ
                 }),
             };
-            return list.ToArray();
+            return list.ToArray(); // ส่งกลับเป็นอาร์เรย์
         }
 
-        /// <summary>Slides (1-based) whose CGI picture does not show the speaker: Opening 5 is a close-up of Uncle John's note.</summary>
-        private static readonly (CutsceneId, int)[] SpeakerNotInPicture = { (CutsceneId.Opening, 5) };
+        /// <summary>สไลด์ (นับจาก 1) ที่รูป CGI ไม่มีคนพูดอยู่: Opening 5 เป็นภาพจดหมายของลุงจอห์น.</summary>
+        private static readonly (CutsceneId, int)[] SpeakerNotInPicture = { (CutsceneId.Opening, 5) }; // รายการสไลด์ที่ต้องโชว์ภาพตัวละครทับ
 
-        private static CutsceneSlide Slide(Color colour, Sprite portrait, bool right, string speaker, string text, bool flash = false, bool shake = false)
-            => new CutsceneSlide { backgroundColor = colour, portrait = portrait, portraitRight = right, speaker = speaker, text = text, flash = flash, shake = shake };
+        private static CutsceneSlide Slide(Color colour, Sprite portrait, bool right, string speaker, string text, bool flash = false, bool shake = false) // สร้างสไลด์ปกติ
+            => new CutsceneSlide { backgroundColor = colour, portrait = portrait, portraitRight = right, speaker = speaker, text = text, flash = flash, shake = shake }; // ค่าของสไลด์
 
-        private static CutsceneSlide BigSlide(string text)
-            => new CutsceneSlide { backgroundColor = Color.black, text = text, bigCentredText = true };
+        private static CutsceneSlide BigSlide(string text) // สร้างสไลด์ข้อความใหญ่พื้นดำ
+            => new CutsceneSlide { backgroundColor = Color.black, text = text, bigCentredText = true }; // ค่าของสไลด์
 
-        private static CutsceneData Cutscene(CutsceneId id, bool recordsEnding, EndingKind ending, CutsceneNext next, CutsceneSlide[] slides)
+        private static CutsceneData Cutscene(CutsceneId id, bool recordsEnding, EndingKind ending, CutsceneNext next, CutsceneSlide[] slides) // โหลดหรือสร้างไฟล์คัตซีน
         {
-            string path = DataFolder + "/Cutscene_" + id + ".asset";
-            CutsceneData data = GetOrCreate<CutsceneData>(path);
-            if (data.slides == null || data.slides.Length == 0) // new (or emptied): fill from the defaults above
+            CutsceneData data = GetOrCreate<CutsceneData>(DataFolder + "/Cutscene_" + id + ".asset"); // โหลดหรือสร้างไฟล์
+            if (data.slides == null || data.slides.Length == 0) // ใหม่หรือว่าง: ใส่ค่าเริ่มต้น
             {
-                data.id = id;
-                data.slides = slides;
-                data.recordsEnding = recordsEnding;
-                data.ending = ending;
-                data.next = next;
+                data.id = id; // รหัสคัตซีน
+                data.slides = slides; // สไลด์ทั้งหมด
+                data.recordsEnding = recordsEnding; // บันทึกว่าได้ฉากจบไหม
+                data.ending = ending; // ชนิดฉากจบ
+                data.next = next; // ไปไหนต่อ
             }
-            // Pictures by file name; an edited asset keeps its text. Talking characters: waist up.
-            for (int i = 0; i < data.slides.Length; i++)
+            // รูปหาจากชื่อไฟล์; ไฟล์ที่แก้แล้วเก็บข้อความเดิม ตัวละครแสดงครึ่งตัว
+            for (int i = 0; i < data.slides.Length; i++) // วนทุกสไลด์
             {
-                Sprite portrait = data.slides[i].portrait;
-                if (portrait != null && (portrait.name == "Portrait_Sam" || portrait.name == "Portrait_UncleJohn"))
-                    data.slides[i].portrait = Story(portrait.name + "_Half.png");
-                Sprite picture = AssetDatabase.LoadAssetAtPath<Sprite>(CutsceneArt + id + "_" + (i + 1) + ".png");
-                if (picture != null) data.slides[i].background = picture;
+                Sprite portrait = data.slides[i].portrait; // รูปตัวละครปัจจุบัน
+                if (portrait != null && (portrait.name == "Portrait_Sam" || portrait.name == "Portrait_UncleJohn")) // ถ้าเป็นรูปเต็มตัวแบบเก่า
+                    data.slides[i].portrait = Story(portrait.name + "_Half.png"); // เปลี่ยนเป็นรูปครึ่งตัว
+                Sprite picture = AssetDatabase.LoadAssetAtPath<Sprite>(CutsceneArt + id + "_" + (i + 1) + ".png"); // หารูปพื้นหลังของสไลด์
+                if (picture != null) data.slides[i].background = picture; // มีรูปก็ใส่
             }
-            // CGI slides whose speaker is not in the picture keep the waist-up portrait.
-            foreach ((CutsceneId slideOf, int slideNumber) in SpeakerNotInPicture)
-                if (slideOf == id && slideNumber <= data.slides.Length && data.slides[slideNumber - 1].portrait != null)
-                    data.slides[slideNumber - 1].portraitOverPicture = true;
-            EditorUtility.SetDirty(data);
-            AssetDatabase.SaveAssetIfDirty(data); // saved now: a folder refresh for the next asset would reload it empty
-            return data;
+            // สไลด์ CGI ที่ไม่มีคนพูดในรูป ให้แสดงรูปครึ่งตัวทับ
+            foreach ((CutsceneId slideOf, int slideNumber) in SpeakerNotInPicture) // วนรายการ
+                if (slideOf == id && slideNumber <= data.slides.Length && data.slides[slideNumber - 1].portrait != null) // ตรงคัตซีนนี้และมีรูปตัวละคร
+                    data.slides[slideNumber - 1].portraitOverPicture = true; // แสดงตัวละครทับภาพ
+            EditorUtility.SetDirty(data); // บอกว่าไฟล์ถูกแก้
+            AssetDatabase.SaveAssetIfDirty(data); // บันทึกทันที กันโดนโหลดใหม่เป็นค่าว่าง
+            return data; // ส่งกลับ
         }
 
         // ------------------------------------------------------------------ Level Select
 
-        private static void BuildLevelSelect()
+        private static void BuildLevelSelect() // สร้างฉากเลือกด่าน
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            NewCamera(new Color(0.55f, 0.78f, 0.98f));
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            RectTransform c = NewCanvas("LevelSelectCanvas");
-            FrontEndStrings strings = GetOrCreateStrings();
-            var catalog = AssetDatabase.LoadAssetAtPath<MapCatalog>("Assets/Data/Shop/MapCatalog.asset");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); // ฉากว่างใหม่
+            NewCamera(new Color(0.55f, 0.78f, 0.98f)); // กล้องพื้นหลังฟ้า
+            Font font = LegacyFont(); // ฟอนต์
+            RectTransform c = NewCanvas("LevelSelectCanvas"); // Canvas หลัก
+            FrontEndStrings strings = GetOrCreateStrings(); // ข้อความหน้าเกม
+            var catalog = AssetDatabase.LoadAssetAtPath<MapCatalog>("Assets/Data/Shop/MapCatalog.asset"); // รายการแผนที่
 
-            RectTransform bgRt = Rect("Background", c);
-            Stretch(bgRt);
-            // The map table picture; the map cards and the secret slot sit on its parchment.
-            Sprite tableArt = Story("LevelSelectBG.png");
-            Img(bgRt, tableArt != null ? tableArt : Story("Cover.jpg"), tableArt != null ? Color.white : new Color(0.55f, 0.55f, 0.6f), false);
+            RectTransform bgRt = Rect("Background", c); // พื้นหลัง
+            Stretch(bgRt); // ยืดเต็มจอ
+            Sprite tableArt = Story("LevelSelectBG.png"); // รูปโต๊ะแผนที่ (การ์ดแผนที่วางบนกระดาษ)
+            Img(bgRt, tableArt != null ? tableArt : Story("Cover.jpg"), tableArt != null ? Color.white : new Color(0.55f, 0.55f, 0.6f), false); // ไม่มีรูปใช้ปกสีหม่นแทน
 
-            RectTransform board = Rect("Board", c); // layout parent only: the background is the board
-            Place(board, new Vector2(0.5f, 0.5f), new Vector2(0f, -30f), new Vector2(1640f, 920f));
-            Text title = Header(board, font, new Vector2(0f, 440f)); // 234 tall: top 15 px inside the screen edge
+            RectTransform board = Rect("Board", c); // ตัวแม่ไว้จัดวางเท่านั้น
+            Place(board, new Vector2(0.5f, 0.5f), new Vector2(0f, -30f), new Vector2(1640f, 920f)); // ต่ำกว่ากลางจอ 30
+            Text title = Header(board, font, new Vector2(0f, 440f)); // ป้ายหัวข้อ ขอบบนห่างจอ 15 px
 
-            // The four maps are painted on the parchment (LevelSelectBG.png, 1920 x 1080): each button is a clear
-            // hit area over its painted map, with the stars along the top and the name on a capsule at the bottom.
-            // Rects are in canvas units from the centre (board is 30 lower); catalog order: rainforest, valley, desert, glacier.
-            Rect[] painted =
+            // แผนที่สี่ใบวาดอยู่บนกระดาษ (LevelSelectBG.png 1920x1080): ปุ่มเป็นพื้นที่ใสทับแผนที่ ดาวด้านบน ชื่อบนแคปซูลด้านล่าง
+            // หน่วย canvas จากกลาง (board ต่ำลง 30); ลำดับ: rainforest, valley, desert, glacier
+            Rect[] painted = // ตำแหน่งแผนที่บนภาพ
             {
-                new Rect(-326f, 220f, 610f, 320f), // top-left: rainforest and waterfall
-                new Rect(300f, 236f, 580f, 310f),  // top-right: red canyon in the wind (valley)
-                new Rect(-330f, -84f, 620f, 330f), // bottom-left: desert arch (same height as the glacier, so names and stars line up)
-                new Rect(354f, -84f, 690f, 330f),  // bottom-right: glacier
+                new Rect(-326f, 220f, 610f, 320f), // ซ้ายบน: ป่าฝนและน้ำตก
+                new Rect(300f, 236f, 580f, 310f), // ขวาบน: หุบเขาแดงในลม (valley)
+                new Rect(-330f, -84f, 620f, 330f), // ซ้ายล่าง: ซุ้มหินทะเลทราย (สูงเท่าธารน้ำแข็ง ชื่อและดาวจะตรงกัน)
+                new Rect(354f, -84f, 690f, 330f), // ขวาล่าง: ธารน้ำแข็ง
             };
-            int count = catalog != null ? Mathf.Min(4, catalog.Count) : 0;
-            var buttons = new Object[count];
-            var names = new Object[count];
-            var stars = new Object[count * 3];
-            for (int i = 0; i < count; i++)
+            int count = catalog != null ? Mathf.Min(4, catalog.Count) : 0; // จำนวนแผนที่ (สูงสุด 4)
+            var buttons = new Object[count]; // ปุ่มแผนที่
+            var names = new Object[count]; // ชื่อแผนที่
+            var stars = new Object[count * 3]; // ดาวแผนที่ละ 3 ดวง
+            for (int i = 0; i < count; i++) // สร้างแต่ละแผนที่
             {
-                MapEntry map = catalog.maps[i];
-                RectTransform cardRt = Rect("Map_" + map.id, board);
-                Place(cardRt, new Vector2(0.5f, 0.5f), painted[i].position, painted[i].size);
-                Image hit = Img(cardRt, null, new Color(1f, 1f, 1f, 0f), false); // invisible: the painting is the picture
-                var button = cardRt.gameObject.AddComponent<Button>();
-                button.targetGraphic = hit;
-                button.transition = Selectable.Transition.None;
-                RectTransform labelRt = Rect("Label", cardRt);
-                Place(labelRt, new Vector2(0.5f, 0f), new Vector2(0f, 48f), new Vector2(320f, 80f)); // up off the painted map's bottom edge
-                Img(labelRt, S("CapsuleWood"), Color.white, false).raycastTarget = false;
-                Text name = Txt("Name", labelRt, font, map.displayName, 40, TextAnchor.MiddleCenter, DarkBrown);
-                Stretch(name.rectTransform);
-                name.rectTransform.offsetMin = new Vector2(40f, 8f); // inside the capsule, clear of its rivets
-                name.rectTransform.offsetMax = new Vector2(-40f, -8f);
-                name.resizeTextForBestFit = true;
-                name.resizeTextMinSize = 24;
-                name.resizeTextMaxSize = 40;
-                name.fontStyle = FontStyle.Bold;
-                for (int s = 0; s < 3; s++)
+                MapEntry map = catalog.maps[i]; // ข้อมูลแผนที่
+                RectTransform cardRt = Rect("Map_" + map.id, board); // พื้นที่ปุ่ม
+                Place(cardRt, new Vector2(0.5f, 0.5f), painted[i].position, painted[i].size); // ทับแผนที่ที่วาดไว้
+                Image hit = Img(cardRt, null, new Color(1f, 1f, 1f, 0f), false); // ใส: ภาพวาดคือรูปแผนที่
+                var button = cardRt.gameObject.AddComponent<Button>(); // ทำให้เป็นปุ่ม
+                button.targetGraphic = hit; // รูปของปุ่ม
+                button.transition = Selectable.Transition.None; // ไม่เปลี่ยนสีตอนกด
+                RectTransform labelRt = Rect("Label", cardRt); // ป้ายชื่อ
+                Place(labelRt, new Vector2(0.5f, 0f), new Vector2(0f, 48f), new Vector2(320f, 80f)); // ยกขึ้นจากขอบล่างแผนที่
+                Img(labelRt, S("CapsuleWood"), Color.white, false).raycastTarget = false; // แคปซูลไม้
+                Text name = Txt("Name", labelRt, font, map.displayName, 40, TextAnchor.MiddleCenter, DarkBrown); // ชื่อแผนที่
+                Stretch(name.rectTransform); // ยืดเต็มแคปซูล
+                name.rectTransform.offsetMin = new Vector2(40f, 8f); // อยู่ในแคปซูล ไม่ทับหมุด
+                name.rectTransform.offsetMax = new Vector2(-40f, -8f); // เว้นขอบอีกด้าน
+                name.resizeTextForBestFit = true; // ย่อให้พอดี
+                name.resizeTextMinSize = 24; // ขนาดเล็กสุด
+                name.resizeTextMaxSize = 40; // ขนาดใหญ่สุด
+                name.fontStyle = FontStyle.Bold; // ตัวหนา
+                for (int s = 0; s < 3; s++) // ดาวสามดวง
                 {
-                    RectTransform star = Rect("Star_" + s, cardRt);
-                    Place(star, new Vector2(0.5f, 1f), new Vector2(-80f + s * 80f, -110f), new Vector2(76f, 76f)); // down off the top edge, clear of the header
-                    Image starImg = Img(star, S("StarSmallEmpty"), Color.white, false);
-                    starImg.preserveAspect = true;
-                    starImg.raycastTarget = false;
-                    stars[i * 3 + s] = starImg;
+                    RectTransform star = Rect("Star_" + s, cardRt); // rect ดาว
+                    Place(star, new Vector2(0.5f, 1f), new Vector2(-80f + s * 80f, -110f), new Vector2(76f, 76f)); // ต่ำจากขอบบน ไม่ทับป้ายหัวข้อ
+                    Image starImg = Img(star, S("StarSmallEmpty"), Color.white, false); // รูปดาวว่าง
+                    starImg.preserveAspect = true; // รักษาสัดส่วน
+                    starImg.raycastTarget = false; // ไม่รับการคลิก
+                    stars[i * 3 + s] = starImg; // เก็บดาว
                 }
-                buttons[i] = button;
-                names[i] = name;
+                buttons[i] = button; // เก็บปุ่ม
+                names[i] = name; // เก็บชื่อ
             }
 
-            // The secret slot on the painted compass rose in the middle: a round button (lock, or Tempest once
-            // unlocked); its name and hint on the parchment below the maps.
-            RectTransform secret = Rect("Secret", board);
-            Place(secret, new Vector2(0.5f, 0.5f), new Vector2(0f, 90f), new Vector2(220f, 220f));
-            Sprite secretFrame = Story("SecretSlotFrame.png");
-            Image secretBg = Img(secret, secretFrame != null ? secretFrame : S("RoundWood"), Color.white, false);
-            secretBg.preserveAspect = true;
-            var secretButton = secret.gameObject.AddComponent<Button>();
-            secretButton.targetGraphic = secretBg;
-            // Tempest in full colour inside the frame's ring (no lock badge: "???" and the press hint say it is locked).
-            RectTransform tempestRt = Rect("Tempest", secret);
-            Place(tempestRt, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(140f, 124f));
-            Image tempestImg = Img(tempestRt, Story("Portrait_Tempest.png"), Color.white, false);
-            tempestImg.preserveAspect = true;
-            tempestImg.raycastTarget = false;
-            Text secretLabel = null; // no name under the slot (user): only the hint when the locked slot is pressed
-            Text secretHint = Txt("Hint", board, font, strings.secretLockedHint, 28, TextAnchor.UpperCenter, Color.white);
-            Place(secretHint.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -318f), new Vector2(520f, 44f));
-            secretHint.gameObject.AddComponent<UnityEngine.UI.Outline>().effectColor = Outline;
-            secretHint.gameObject.SetActive(false); // shown for a moment when the locked slot is pressed
+            // ช่องลับบนเข็มทิศกลางภาพ: ปุ่มกลม มี Tempest อยู่ข้างใน; คำใบ้อยู่ใต้แผนที่
+            RectTransform secret = Rect("Secret", board); // ช่องลับ
+            Place(secret, new Vector2(0.5f, 0.5f), new Vector2(0f, 90f), new Vector2(220f, 220f)); // กลางกระดาน
+            Sprite secretFrame = Story("SecretSlotFrame.png"); // กรอบช่องลับ
+            Image secretBg = Img(secret, secretFrame != null ? secretFrame : S("RoundWood"), Color.white, false); // ไม่มีกรอบใช้ปุ่มไม้กลมแทน
+            secretBg.preserveAspect = true; // รักษาสัดส่วน
+            var secretButton = secret.gameObject.AddComponent<Button>(); // ทำให้เป็นปุ่ม
+            secretButton.targetGraphic = secretBg; // รูปของปุ่ม
+            // Tempest สีเต็มในวงกรอบ (ไม่มีกุญแจ: "???" และคำใบ้บอกว่าล็อก)
+            RectTransform tempestRt = Rect("Tempest", secret); // rect รูป Tempest
+            Place(tempestRt, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(140f, 124f)); // ในวงกรอบ
+            Image tempestImg = Img(tempestRt, Story("Portrait_Tempest.png"), Color.white, false); // รูป Tempest
+            tempestImg.preserveAspect = true; // รักษาสัดส่วน
+            tempestImg.raycastTarget = false; // ไม่รับการคลิก
+            Text secretHint = Txt("Hint", board, font, strings.secretLockedHint, 28, TextAnchor.UpperCenter, Color.white); // คำใบ้ตอนกดช่องที่ล็อก
+            Place(secretHint.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -318f), new Vector2(520f, 44f)); // ใต้แผนที่
+            AddOutline(secretHint, Outline); // ขอบตัวอักษร
+            secretHint.gameObject.SetActive(false); // โชว์ครู่เดียวตอนกดช่องที่ล็อก
 
-            Button back = RoundIconButton("BackButton", c, S("IconBack"), new Vector2(0f, 1f), new Vector2(100f, -100f));
+            Button back = RoundIconButton("BackButton", c, S("IconBack"), new Vector2(0f, 1f), new Vector2(100f, -100f)); // ปุ่มกลับมุมซ้ายบน
 
-            // Details
-            RectTransform detail = Overlay("Details", c);
-            RectTransform dCard = Card(detail, Vector2.zero, new Vector2(900f, 760f));
-            Text dName = Header(dCard, font, new Vector2(0f, 360f));
-            var dStars = new Object[3];
-            for (int s = 0; s < 3; s++)
+            // รายละเอียดแผนที่
+            RectTransform detail = Overlay("Details", c); // พื้นมืดหน้ารายละเอียด
+            RectTransform dCard = Card(detail, Vector2.zero, new Vector2(900f, 760f)); // การ์ดรายละเอียด
+            Text dName = Header(dCard, font, new Vector2(0f, 360f)); // ป้ายชื่อแผนที่
+            var dStars = new Object[3]; // ดาวใหญ่สามดวง
+            for (int s = 0; s < 3; s++) // สร้างดาวแต่ละดวง
             {
-                RectTransform star = Rect("Star_" + s, dCard);
-                Place(star, new Vector2(0.5f, 0.5f), new Vector2(-150f + s * 150f, s == 1 ? 175f : 158f), new Vector2(120f, 120f)); // clear of the header
-                Image img = Img(star, S("StarBigEmpty"), Color.white, false);
-                img.preserveAspect = true;
-                dStars[s] = img;
+                RectTransform star = Rect("Star_" + s, dCard); // rect ดาว
+                Place(star, new Vector2(0.5f, 0.5f), new Vector2(-150f + s * 150f, s == 1 ? 175f : 158f), new Vector2(120f, 120f)); // ดวงกลางสูงกว่า ไม่ทับป้าย
+                Image img = Img(star, S("StarBigEmpty"), Color.white, false); // รูปดาวว่าง
+                img.preserveAspect = true; // รักษาสัดส่วน
+                dStars[s] = img; // เก็บดาว
             }
-            var lines = new Object[3];
-            for (int s = 0; s < 3; s++)
+            var lines = new Object[3]; // ข้อความเงื่อนไขดาว
+            for (int s = 0; s < 3; s++) // สร้างแต่ละบรรทัด
             {
-                Text line = Txt("StarLine_" + s, dCard, font, "", 40, TextAnchor.MiddleCenter, DarkBrown);
-                Place(line.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 48f - s * 56f), new Vector2(700f, 54f));
-                lines[s] = line;
+                Text line = Txt("StarLine_" + s, dCard, font, "", 40, TextAnchor.MiddleCenter, DarkBrown); // บรรทัดเงื่อนไข
+                Place(line.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 48f - s * 56f), new Vector2(700f, 54f)); // เรียงลงมา
+                lines[s] = line; // เก็บบรรทัด
             }
-            RectTransform shardIcon = Rect("ShardIcon", dCard);
-            Place(shardIcon, new Vector2(0.5f, 0.5f), new Vector2(-120f, -140f), new Vector2(76f, 76f));
-            Image shardImg = Img(shardIcon, S("IconShardEmpty"), Color.white, false);
-            shardImg.preserveAspect = true;
-            Text shardText = Txt("ShardText", dCard, font, "", 46, TextAnchor.MiddleLeft, DarkBrown);
-            shardText.fontStyle = FontStyle.Bold;
-            Place(shardText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(90f, -140f), new Vector2(320f, 70f));
-            Button dStart = TextButton("StartButton", dCard, S("BtnBlueA"), font, new Vector2(0f, -268f), new Vector2(400f, 116f), Color.white, out Text dStartLabel);
-            Button dClose = IconButton("CloseButton", dCard, S("IconClose"), new Vector2(455f, 300f), new Vector2(96f, 96f)); // beside the header, not on it
-            detail.gameObject.SetActive(false);
+            RectTransform shardIcon = Rect("ShardIcon", dCard); // ไอคอนเศษคริสตัล
+            Place(shardIcon, new Vector2(0.5f, 0.5f), new Vector2(-120f, -140f), new Vector2(76f, 76f)); // ใต้ข้อความ
+            Image shardImg = Img(shardIcon, S("IconShardEmpty"), Color.white, false); // รูปเศษว่าง
+            shardImg.preserveAspect = true; // รักษาสัดส่วน
+            Text shardText = Txt("ShardText", dCard, font, "", 46, TextAnchor.MiddleLeft, DarkBrown); // ข้อความเศษคริสตัล
+            shardText.fontStyle = FontStyle.Bold; // ตัวหนา
+            Place(shardText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(90f, -140f), new Vector2(320f, 70f)); // ข้างไอคอน
+            Button dStart = TextButton("StartButton", dCard, S("BtnBlueA"), font, new Vector2(0f, -268f), new Vector2(400f, 116f), Color.white, out Text dStartLabel); // ปุ่มเริ่มด่าน
+            Button dClose = IconButton("CloseButton", dCard, S("IconClose"), new Vector2(455f, 300f), new Vector2(96f, 96f)); // ปุ่มปิด ข้างป้ายชื่อ
+            detail.gameObject.SetActive(false); // ซ่อนไว้ก่อน
 
-            var select = new GameObject("LevelSelect").AddComponent<LevelSelect>();
-            SetRefs(select,
-                ("state", GetOrCreateModeState()),
-                ("session", AssetDatabase.LoadAssetAtPath<ShopSession>("Assets/Data/Shop/ShopSession.asset")),
-                ("progress", AssetDatabase.LoadAssetAtPath<ProgressService>("Assets/Data/ProgressService.asset")),
-                ("catalog", catalog), ("suctionConfig", AssetDatabase.LoadAssetAtPath<SuctionConfig>("Assets/Data/Suction/SuctionConfig.asset")),
-                ("strings", strings),
-                ("starFull", S("StarSmall")), ("starEmpty", S("StarSmallEmpty")), ("shardFull", S("IconShard")), ("shardEmpty", S("IconShardEmpty")),
-                ("title", title), ("secretButton", secretButton), ("secretLabel", secretLabel), ("secretLock", null),
-                ("secretPicture", tempestImg), ("secretHint", secretHint),
-                ("bossConfig", AssetDatabase.LoadAssetAtPath<WeatherForSale.Boss.BossConfig>("Assets/Data/Boss/BossConfig.asset")),
-                ("secretStarFull", Story("StarSecret.png")), ("secretStarEmpty", Story("StarSecretEmpty.png")), ("backButton", back),
-                ("detailRoot", detail.gameObject), ("detailName", dName), ("detailShardIcon", shardImg), ("detailShardText", shardText),
-                ("detailStart", dStart), ("detailStartLabel", dStartLabel), ("detailClose", dClose));
-            SetArray(select, "mapButtons", buttons);
-            SetArray(select, "mapPictures", new Object[0]); // the maps are painted on the background
-            SetArray(select, "mapNames", names);
-            SetArray(select, "mapStars", stars);
-            SetArray(select, "detailStars", dStars);
-            SetArray(select, "detailStarLines", lines);
-            title.text = strings.levelSelectTitle;
-            dStartLabel.text = strings.startLabel;
+            var select = new GameObject("LevelSelect").AddComponent<LevelSelect>(); // สคริปต์หน้าเลือกด่าน
+            SetRefs(select, // ผูกค่าทั้งหมดของหน้าเลือกด่าน
+                ("state", GetOrCreateModeState()), // สถานะโหมดเกม
+                ("session", Session()), // รอบการเล่น
+                ("progress", Progress()), // ความคืบหน้า
+                ("catalog", catalog), ("suctionConfig", AssetDatabase.LoadAssetAtPath<SuctionConfig>("Assets/Data/Suction/SuctionConfig.asset")), // รายการแผนที่และค่าดูด
+                ("strings", strings), // ข้อความ
+                ("starFull", S("StarSmall")), ("starEmpty", S("StarSmallEmpty")), ("shardFull", S("IconShard")), ("shardEmpty", S("IconShardEmpty")), // รูปดาวและเศษ
+                ("title", title), ("secretButton", secretButton), ("secretLabel", null), ("secretLock", null), // ช่องลับ (ไม่มีชื่อและกุญแจ)
+                ("secretPicture", tempestImg), ("secretHint", secretHint), // รูปและคำใบ้ช่องลับ
+                ("bossConfig", AssetDatabase.LoadAssetAtPath<WeatherForSale.Boss.BossConfig>("Assets/Data/Boss/BossConfig.asset")), // ค่าตั้งบอส
+                ("secretStarFull", Story("StarSecret.png")), ("secretStarEmpty", Story("StarSecretEmpty.png")), ("backButton", back), // ดาวลับและปุ่มกลับ
+                ("detailRoot", detail.gameObject), ("detailName", dName), ("detailShardIcon", shardImg), ("detailShardText", shardText), // หน้ารายละเอียด
+                ("detailStart", dStart), ("detailStartLabel", dStartLabel), ("detailClose", dClose)); // ปุ่มในหน้ารายละเอียด
+            SetArray(select, "mapButtons", buttons); // ผูกปุ่มแผนที่
+            SetArray(select, "mapPictures", new Object[0]); // แผนที่วาดอยู่บนพื้นหลังแล้ว
+            SetArray(select, "mapNames", names); // ผูกชื่อแผนที่
+            SetArray(select, "mapStars", stars); // ผูกดาวแผนที่
+            SetArray(select, "detailStars", dStars); // ผูกดาวหน้ารายละเอียด
+            SetArray(select, "detailStarLines", lines); // ผูกบรรทัดเงื่อนไข
+            title.text = strings.levelSelectTitle; // ข้อความหัวข้อ
+            dStartLabel.text = strings.startLabel; // ข้อความปุ่มเริ่ม
 
-            NewEventSystem();
-            Save(scene, LevelSelectScene);
+            NewEventSystem(); // ตัวรับ input ของ UI
+            Save(scene, LevelSelectScene); // บันทึกฉาก
         }
 
         // ------------------------------------------------------------------ build settings
 
-        private static void FixBuildSettings()
+        private static void FixBuildSettings() // จัดลำดับฉากใน Build Settings
         {
-            var scenes = new List<EditorBuildSettingsScene>();
-            void Add(string path) { if (System.IO.File.Exists(path) && !scenes.Exists(s => s.path == path)) scenes.Add(new EditorBuildSettingsScene(path, true)); }
-            Add(TitleScene);
-            Add(CutsceneScene);
-            Add("Assets/Scenes/Shop.unity");
-            Add(LevelSelectScene);
-            foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes) Add(s.path); // keeps the maps and boss, drops missing ones
-            EditorBuildSettings.scenes = scenes.ToArray();
+            var scenes = new List<EditorBuildSettingsScene>(); // รายการฉากใหม่
+            void Add(string path) { if (System.IO.File.Exists(path) && !scenes.Exists(s => s.path == path)) scenes.Add(new EditorBuildSettingsScene(path, true)); } // เพิ่มฉากที่มีอยู่จริงและยังไม่ซ้ำ
+            Add(TitleScene); // หน้าแรกเป็นลำดับแรก
+            Add(CutsceneScene); // คัตซีน
+            Add("Assets/Scenes/Shop.unity"); // ร้าน
+            Add(LevelSelectScene); // เลือกด่าน
+            foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes) Add(s.path); // เก็บฉากแผนที่และบอสเดิม ตัดที่หายไป
+            EditorBuildSettings.scenes = scenes.ToArray(); // บันทึกรายการ
         }
 
         // ------------------------------------------------------------------ helpers
 
-        private static void Save(UnityEngine.SceneManagement.Scene scene, string path)
+        private static void Save(UnityEngine.SceneManagement.Scene scene, string path) // บันทึกฉาก
         {
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, path);
+            EditorSceneManager.MarkSceneDirty(scene); // บอกว่าฉากถูกแก้
+            EditorSceneManager.SaveScene(scene, path); // บันทึกลงไฟล์
         }
 
-        private static Camera NewCamera(Color background)
+        private static Camera NewCamera(Color background) // สร้างกล้องหลัก
         {
-            var go = new GameObject("Main Camera");
-            go.tag = "MainCamera";
-            var cam = go.AddComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = background;
-            go.AddComponent<AudioListener>();
-            return cam;
+            var go = new GameObject("Main Camera") { tag = "MainCamera" }; // วัตถุกล้อง
+            var cam = go.AddComponent<Camera>(); // ใส่กล้อง
+            cam.clearFlags = CameraClearFlags.SolidColor; // พื้นหลังสีเรียบ
+            cam.backgroundColor = background; // สีพื้นหลัง
+            go.AddComponent<AudioListener>(); // ตัวรับเสียง
+            return cam; // ส่งกลับ
         }
 
-        private static RectTransform NewCanvas(string name)
+        private static RectTransform NewCanvas(string name) // สร้าง Canvas ที่ย่อขยายตามจอ
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            var canvas = go.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = go.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
-            go.AddComponent<GraphicRaycaster>();
-            return (RectTransform)go.transform;
+            var go = new GameObject(name, typeof(RectTransform)); // วัตถุ Canvas
+            var canvas = go.AddComponent<Canvas>(); // ใส่ Canvas
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay; // วาดทับหน้าจอ
+            var scaler = go.AddComponent<CanvasScaler>(); // ปรับขนาดตามจอ
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; // ย่อขยายตามขนาดจอ
+            scaler.referenceResolution = new Vector2(1920f, 1080f); // ความละเอียดอ้างอิง
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; // เทียบกว้างหรือสูง
+            scaler.matchWidthOrHeight = 0.5f; // เทียบเท่า ๆ กัน
+            go.AddComponent<GraphicRaycaster>(); // รับการคลิก UI
+            return (RectTransform)go.transform; // ส่งกลับ
         }
 
-        private static void NewEventSystem()
+        private static void NewEventSystem() // สร้าง EventSystem
         {
-            var go = new GameObject("EventSystem");
-            go.AddComponent<EventSystem>();
-            var module = go.AddComponent<InputSystemUIInputModule>();
-            if (module.actionsAsset == null) module.AssignDefaultActions();
+            var go = new GameObject("EventSystem"); // วัตถุ EventSystem
+            go.AddComponent<EventSystem>(); // ใส่ EventSystem
+            var module = go.AddComponent<InputSystemUIInputModule>(); // โมดูล input ใหม่
+            if (module.actionsAsset == null) module.AssignDefaultActions(); // ใช้ปุ่มมาตรฐานถ้ายังไม่มี
         }
 
-        private static RectTransform Rect(string name, Transform parent)
+        private static RectTransform Rect(string name, Transform parent) // สร้าง RectTransform ลูก
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            return (RectTransform)go.transform;
+            var go = new GameObject(name, typeof(RectTransform)); // วัตถุใหม่
+            go.transform.SetParent(parent, false); // ไว้ใต้ตัวแม่
+            return (RectTransform)go.transform; // ส่งกลับ
         }
 
-        private static void Stretch(RectTransform rt)
+        private static void Stretch(RectTransform rt) // ยืดเต็มตัวแม่
         {
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            rt.anchorMin = Vector2.zero; // มุมล่างซ้าย
+            rt.anchorMax = Vector2.one; // มุมบนขวา
+            rt.offsetMin = rt.offsetMax = Vector2.zero; // ไม่เว้นขอบ
         }
 
-        private static void Place(RectTransform rt, Vector2 anchor, Vector2 position, Vector2 size)
+        private static void Place(RectTransform rt, Vector2 anchor, Vector2 position, Vector2 size) // วางตำแหน่งและขนาด (จุดหมุนกลาง)
         {
-            rt.anchorMin = rt.anchorMax = anchor;
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = position;
-            rt.sizeDelta = size;
+            rt.anchorMin = rt.anchorMax = anchor; // จุดยึด
+            rt.pivot = new Vector2(0.5f, 0.5f); // จุดหมุนกลาง
+            rt.anchoredPosition = position; // ตำแหน่ง
+            rt.sizeDelta = size; // ขนาด
         }
 
-        private static Image Img(RectTransform rt, Sprite sprite, Color colour, bool sliced)
+        private static Image Img(RectTransform rt, Sprite sprite, Color colour, bool sliced) // ใส่รูปให้ rect
         {
-            var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = sprite;
-            img.color = colour;
-            if (sliced && sprite != null && sprite.border != Vector4.zero) img.type = Image.Type.Sliced;
-            return img;
+            var img = rt.gameObject.AddComponent<Image>(); // ใส่ Image
+            img.sprite = sprite; // รูป
+            img.color = colour; // สี
+            if (sliced && sprite != null && sprite.border != Vector4.zero) img.type = Image.Type.Sliced; // ตัด 9 ช่องถ้ารูปมีขอบ
+            return img; // ส่งกลับ
         }
 
-        private static Text Txt(string name, Transform parent, Font font, string text, int size, TextAnchor anchor, Color colour)
+        private static Text Txt(string name, Transform parent, Font font, string text, int size, TextAnchor anchor, Color colour) // สร้างข้อความ
         {
-            RectTransform rt = Rect(name, parent);
-            var t = rt.gameObject.AddComponent<Text>();
-            t.font = font;
-            t.text = text;
-            t.fontSize = size;
-            t.alignment = anchor;
-            t.color = colour;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.raycastTarget = false;
-            return t;
+            RectTransform rt = Rect(name, parent); // rect ใหม่
+            var t = rt.gameObject.AddComponent<Text>(); // ใส่ Text
+            t.font = font; // ฟอนต์
+            t.text = text; // ข้อความ
+            t.fontSize = size; // ขนาด
+            t.alignment = anchor; // การจัดวาง
+            t.color = colour; // สี
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; // ขึ้นบรรทัดใหม่เมื่อยาว
+            t.verticalOverflow = VerticalWrapMode.Overflow; // ล้นแนวตั้งได้
+            t.raycastTarget = false; // ไม่รับการคลิก
+            return t; // ส่งกลับ
         }
 
-        private static RectTransform Overlay(string name, RectTransform parent)
+        private static UnityEngine.UI.Outline AddOutline(Text text, Color colour) // ใส่ขอบตัวอักษร
         {
-            RectTransform rt = Rect(name, parent);
-            Stretch(rt);
-            Img(rt, null, new Color(0f, 0f, 0f, 0.7f), false);
-            return rt;
+            var outline = text.gameObject.AddComponent<UnityEngine.UI.Outline>(); // ใส่ Outline
+            outline.effectColor = colour; // สีขอบ
+            return outline; // ส่งกลับ
         }
 
-        private static RectTransform Card(RectTransform parent, Vector2 position, Vector2 size)
+        private static RectTransform Overlay(string name, RectTransform parent) // พื้นดำโปร่งเต็มจอ
         {
-            RectTransform rt = Rect("Card", parent);
-            Place(rt, new Vector2(0.5f, 0.5f), position, size);
-            Img(rt, S("PanelLarge"), Color.white, true);
-            return rt;
+            RectTransform rt = Rect(name, parent); // rect ใหม่
+            Stretch(rt); // ยืดเต็มจอ
+            Img(rt, null, new Color(0f, 0f, 0f, 0.7f), false); // สีดำโปร่ง 70%
+            return rt; // ส่งกลับ
         }
 
-        /// <summary>The navy signboard header with white outlined title text on its face.</summary>
-        private static Text Header(RectTransform card, Font font, Vector2 position)
+        private static RectTransform Card(RectTransform parent, Vector2 position, Vector2 size) // การ์ดแผ่นใหญ่
         {
-            RectTransform header = Rect("Header", card);
-            Place(header, new Vector2(0.5f, 0.5f), position, SuctionStageBuilder.HeaderSize);
-            Img(header, S("RibbonBlue"), Color.white, false);
-            Text text = Txt("Title", header, font, "", 50, TextAnchor.MiddleCenter, Color.white);
-            SuctionStageBuilder.PlaceOnHeaderFace(text.rectTransform);
-            text.fontStyle = FontStyle.Bold;
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = 28;
-            text.resizeTextMaxSize = 50;
-            var outline = text.gameObject.AddComponent<UnityEngine.UI.Outline>();
-            outline.effectColor = Outline;
-            outline.effectDistance = new Vector2(3f, -3f);
-            return text;
+            RectTransform rt = Rect("Card", parent); // rect ใหม่
+            Place(rt, new Vector2(0.5f, 0.5f), position, size); // วางตำแหน่ง
+            Img(rt, S("PanelLarge"), Color.white, true); // รูปแผ่นการ์ด
+            return rt; // ส่งกลับ
         }
 
-        private static Button TextButton(string name, Transform parent, Sprite sprite, Font font, Vector2 position, Vector2 size, Color textColour, out Text label)
+        /// <summary>ป้ายหัวข้อสีกรมท่า มีข้อความขาวขอบเข้มบนหน้าป้าย.</summary>
+        private static Text Header(RectTransform card, Font font, Vector2 position) // สร้างป้ายหัวข้อ
         {
-            RectTransform rt = Rect(name, parent);
-            Place(rt, new Vector2(0.5f, 0.5f), position, size);
-            Image img = Img(rt, sprite, Color.white, true);
-            var button = rt.gameObject.AddComponent<Button>();
-            button.targetGraphic = img;
-            label = Txt("Label", rt, font, "", 50, TextAnchor.MiddleCenter, textColour);
-            Stretch(label.rectTransform);
-            label.fontStyle = FontStyle.Bold;
-            if (textColour == Color.white)
+            RectTransform header = Rect("Header", card); // rect ป้าย
+            Place(header, new Vector2(0.5f, 0.5f), position, SuctionStageBuilder.HeaderSize); // วางตำแหน่ง
+            Img(header, S("RibbonBlue"), Color.white, false); // รูปป้ายสีน้ำเงิน
+            Text text = Txt("Title", header, font, "", 50, TextAnchor.MiddleCenter, Color.white); // ข้อความหัวข้อ
+            SuctionStageBuilder.PlaceOnHeaderFace(text.rectTransform); // วางบนหน้าป้าย
+            text.fontStyle = FontStyle.Bold; // ตัวหนา
+            text.resizeTextForBestFit = true; // ย่อให้พอดี
+            text.resizeTextMinSize = 28; // ขนาดเล็กสุด
+            text.resizeTextMaxSize = 50; // ขนาดใหญ่สุด
+            AddOutline(text, Outline).effectDistance = new Vector2(3f, -3f); // ขอบหนา 3
+            return text; // ส่งกลับ
+        }
+
+        private static Button TextButton(string name, Transform parent, Sprite sprite, Font font, Vector2 position, Vector2 size, Color textColour, out Text label) // ปุ่มรูปพร้อมข้อความ
+        {
+            RectTransform rt = Rect(name, parent); // rect ใหม่
+            Place(rt, new Vector2(0.5f, 0.5f), position, size); // วางตำแหน่ง
+            Image img = Img(rt, sprite, Color.white, true); // รูปปุ่ม
+            var button = rt.gameObject.AddComponent<Button>(); // ใส่ Button
+            button.targetGraphic = img; // รูปที่เปลี่ยนสีตอนกด
+            label = Txt("Label", rt, font, "", 50, TextAnchor.MiddleCenter, textColour); // ข้อความบนปุ่ม
+            Stretch(label.rectTransform); // ยืดเต็มปุ่ม
+            label.fontStyle = FontStyle.Bold; // ตัวหนา
+            if (textColour == Color.white) AddOutline(label, Outline).effectDistance = new Vector2(2f, -2f); // ตัวขาวใส่ขอบเข้ม
+            return button; // ส่งกลับ
+        }
+
+        /// <summary>การ์ดรูปใน Mode Select (รูป 720 x 998) มีชื่อโหมดบนแคปซูลไม้ใกล้ขอบล่าง.</summary>
+        private static Button ModeCardButton(string name, Transform parent, Sprite card, Font font, Vector2 position, out Text label) // สร้างการ์ดเลือกโหมด
+        {
+            Button button = SpriteButton(name, parent, card, new Vector2(0.5f, 0.5f), position, new Vector2(520f, 720f)); // ปุ่มรูปการ์ด
+            RectTransform capsule = Rect("Capsule", button.transform); // แคปซูลชื่อ
+            Place(capsule, new Vector2(0.5f, 0f), new Vector2(0f, 95f), new Vector2(380f, 110f)); // ใกล้ขอบล่าง
+            Image capsuleImg = Img(capsule, S("CapsuleWood"), Color.white, false); // รูปแคปซูลไม้
+            capsuleImg.raycastTarget = false; // ไม่รับการคลิก
+            label = Txt("Label", capsule, font, "", 48, TextAnchor.MiddleCenter, DarkBrown); // ชื่อโหมด
+            Stretch(label.rectTransform); // ยืดเต็มแคปซูล
+            label.rectTransform.offsetMin = new Vector2(40f, 8f); // เว้นขอบซ้ายล่าง
+            label.rectTransform.offsetMax = new Vector2(-40f, -8f); // เว้นขอบขวาบน
+            label.fontStyle = FontStyle.Bold; // ตัวหนา
+            label.raycastTarget = false; // ไม่รับการคลิก
+            return button; // ส่งกลับ
+        }
+
+        private static Button SpriteButton(string name, Transform parent, Sprite sprite, Vector2 anchor, Vector2 position, Vector2 size) // ปุ่มรูปภาพล้วน
+        {
+            RectTransform rt = Rect(name, parent); // rect ใหม่
+            Place(rt, anchor, position, size); // วางตำแหน่ง
+            Image img = Img(rt, sprite, Color.white, false); // รูปปุ่ม
+            img.preserveAspect = true; // รักษาสัดส่วน
+            var button = rt.gameObject.AddComponent<Button>(); // ใส่ Button
+            button.targetGraphic = img; // รูปที่เปลี่ยนสีตอนกด
+            return button; // ส่งกลับ
+        }
+
+        private static Button IconButton(string name, Transform parent, Sprite icon, Vector2 position, Vector2 size) // ปุ่มไอคอนยึดกลาง
+            => SpriteButton(name, parent, icon, new Vector2(0.5f, 0.5f), position, size); // ใช้ปุ่มรูปภาพ
+
+        /// <summary>ปุ่มกลมสีส้ม (ปุ่มไม้ v2) มีไอคอนบนปุ่ม ที่มุมจอ.</summary>
+        private static Button RoundIconButton(string name, Transform parent, Sprite icon, Vector2 anchor, Vector2 position) // สร้างปุ่มกลมมีไอคอน
+        {
+            Button b = SpriteButton(name, parent, S("RoundWood"), anchor, position, new Vector2(150f, 150f)); // ปุ่มไม้กลม
+            RectTransform iconRt = Rect("Icon", b.transform); // rect ไอคอน
+            Place(iconRt, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(86f, 86f)); // กลางปุ่ม
+            Image img = Img(iconRt, icon, Color.white, false); // รูปไอคอน
+            img.preserveAspect = true; // รักษาสัดส่วน
+            img.raycastTarget = false; // ไม่รับการคลิก
+            return b; // ส่งกลับ
+        }
+
+        private static Slider VolumeRow(string name, RectTransform card, Font font, float y, out Text label) // สร้างแถวปรับเสียง
+        {
+            label = Txt(name + "Label", card, font, name, 48, TextAnchor.MiddleLeft, DarkBrown); // ชื่อแถว
+            label.fontStyle = FontStyle.Bold; // ตัวหนา
+            Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-265f, y), new Vector2(200f, 80f)); // ด้านซ้าย
+            RectTransform sliderRt = Rect(name + "Slider", card); // rect แถบเลื่อน
+            Place(sliderRt, new Vector2(0.5f, 0.5f), new Vector2(110f, y), new Vector2(540f, 56f)); // ด้านขวา
+            RectTransform background = Rect("Background", sliderRt); // พื้นแถบ
+            Stretch(background); // ยืดเต็มแถบ
+            Img(background, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Boss/PlayerFrame.png"), Color.white, true); // รูปกรอบแถบ
+            RectTransform fillArea = Rect("Fill Area", sliderRt); // พื้นที่เติม
+            Stretch(fillArea); // ยืดเต็มแถบ
+            fillArea.offsetMin = new Vector2(14f, 9f); // เว้นขอบซ้ายล่าง
+            fillArea.offsetMax = new Vector2(-14f, -9f); // เว้นขอบขวาบน
+            RectTransform fill = Rect("Fill", fillArea); // ส่วนที่เติม
+            Stretch(fill); // ยืดเต็มพื้นที่
+            Img(fill, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Boss/PlayerFillGreen.png"), Color.white, true); // รูปแถบเขียว
+            RectTransform handleArea = Rect("Handle Slide Area", sliderRt); // พื้นที่เลื่อนปุ่มจับ
+            Stretch(handleArea); // ยืดเต็มแถบ
+            handleArea.offsetMin = new Vector2(28f, 0f); // เว้นขอบซ้าย
+            handleArea.offsetMax = new Vector2(-28f, 0f); // เว้นขอบขวา
+            RectTransform handle = Rect("Handle", handleArea); // ปุ่มจับ
+            handle.sizeDelta = new Vector2(64f, 64f); // ขนาดปุ่มจับ
+            Image handleImg = Img(handle, S("RoundWood"), Color.white, false); // รูปปุ่มไม้กลม
+            handleImg.preserveAspect = true; // รักษาสัดส่วน
+            var slider = sliderRt.gameObject.AddComponent<Slider>(); // ใส่ Slider
+            slider.fillRect = fill; // ส่วนที่เติม
+            slider.handleRect = handle; // ปุ่มจับ
+            slider.targetGraphic = handleImg; // รูปที่เปลี่ยนสีตอนกด
+            slider.minValue = 0f; // ค่าต่ำสุด
+            slider.maxValue = 100f; // ค่าสูงสุด
+            slider.wholeNumbers = true; // ใช้เลขจำนวนเต็ม
+            slider.value = 100f; // เริ่มที่เสียงเต็ม
+            return slider; // ส่งกลับ
+        }
+
+        private static void SetRefs(Object target, params (string field, Object value)[] refs) // ผูกค่าอ้างอิงหลายช่องตามชื่อ
+        {
+            var so = new SerializedObject(target); // เปิดค่าที่ serialize
+            foreach (var (field, value) in refs) // วนทุกคู่
             {
-                var outline = label.gameObject.AddComponent<UnityEngine.UI.Outline>();
-                outline.effectColor = Outline;
-                outline.effectDistance = new Vector2(2f, -2f);
+                SerializedProperty p = so.FindProperty(field); // หาช่องตามชื่อ
+                if (p == null) { Debug.LogWarning("[FrontEndSceneBuilder] No field '" + field + "' on " + target.GetType().Name); continue; } // ไม่เจอก็เตือนแล้วข้าม
+                p.objectReferenceValue = value; // ใส่ค่า
             }
-            return button;
+            so.ApplyModifiedPropertiesWithoutUndo(); // บันทึกการแก้
         }
 
-        /// <summary>A Mode Select picture card (720 x 998 art) with its mode name on a wooden capsule near the bottom.</summary>
-        private static Button ModeCardButton(string name, Transform parent, Sprite card, Font font, Vector2 position, out Text label)
+        private static void SetArray(Object target, string field, Object[] values) // ผูกอาร์เรย์อ้างอิงตามชื่อ
         {
-            Button button = SpriteButton(name, parent, card, new Vector2(0.5f, 0.5f), position, new Vector2(520f, 720f));
-            RectTransform capsule = Rect("Capsule", button.transform);
-            Place(capsule, new Vector2(0.5f, 0f), new Vector2(0f, 95f), new Vector2(380f, 110f));
-            Image capsuleImg = Img(capsule, S("CapsuleWood"), Color.white, false);
-            capsuleImg.raycastTarget = false;
-            label = Txt("Label", capsule, font, "", 48, TextAnchor.MiddleCenter, DarkBrown);
-            Stretch(label.rectTransform);
-            label.rectTransform.offsetMin = new Vector2(40f, 8f);
-            label.rectTransform.offsetMax = new Vector2(-40f, -8f);
-            label.fontStyle = FontStyle.Bold;
-            label.raycastTarget = false;
-            return button;
-        }
-
-        private static Button SpriteButton(string name, Transform parent, Sprite sprite, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            RectTransform rt = Rect(name, parent);
-            Place(rt, anchor, position, size);
-            Image img = Img(rt, sprite, Color.white, false);
-            img.preserveAspect = true;
-            var button = rt.gameObject.AddComponent<Button>();
-            button.targetGraphic = img;
-            return button;
-        }
-
-        private static Button IconButton(string name, Transform parent, Sprite icon, Vector2 position, Vector2 size)
-        {
-            Button b = SpriteButton(name, parent, icon, new Vector2(0.5f, 0.5f), position, size);
-            return b;
-        }
-
-        /// <summary>A round orange button (the v2 key cap) with an icon on it, at a screen corner.</summary>
-        private static Button RoundIconButton(string name, Transform parent, Sprite icon, Vector2 anchor, Vector2 position)
-        {
-            Button b = SpriteButton(name, parent, S("RoundWood"), anchor, position, new Vector2(150f, 150f));
-            RectTransform iconRt = Rect("Icon", b.transform);
-            Place(iconRt, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(86f, 86f));
-            Image img = Img(iconRt, icon, Color.white, false);
-            img.preserveAspect = true;
-            img.raycastTarget = false;
-            return b;
-        }
-
-        private static Slider VolumeRow(string name, RectTransform card, Font font, float y, out Text label)
-        {
-            label = Txt(name + "Label", card, font, name, 48, TextAnchor.MiddleLeft, DarkBrown);
-            label.fontStyle = FontStyle.Bold;
-            Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-265f, y), new Vector2(200f, 80f));
-            RectTransform sliderRt = Rect(name + "Slider", card);
-            Place(sliderRt, new Vector2(0.5f, 0.5f), new Vector2(110f, y), new Vector2(540f, 56f));
-            RectTransform background = Rect("Background", sliderRt);
-            Stretch(background);
-            Img(background, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Boss/PlayerFrame.png"), Color.white, true);
-            RectTransform fillArea = Rect("Fill Area", sliderRt);
-            Stretch(fillArea);
-            fillArea.offsetMin = new Vector2(14f, 9f);
-            fillArea.offsetMax = new Vector2(-14f, -9f);
-            RectTransform fill = Rect("Fill", fillArea);
-            Stretch(fill);
-            Img(fill, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Boss/PlayerFillGreen.png"), Color.white, true);
-            RectTransform handleArea = Rect("Handle Slide Area", sliderRt);
-            Stretch(handleArea);
-            handleArea.offsetMin = new Vector2(28f, 0f);
-            handleArea.offsetMax = new Vector2(-28f, 0f);
-            RectTransform handle = Rect("Handle", handleArea);
-            handle.sizeDelta = new Vector2(64f, 64f);
-            Image handleImg = Img(handle, S("RoundWood"), Color.white, false);
-            handleImg.preserveAspect = true;
-            var slider = sliderRt.gameObject.AddComponent<Slider>();
-            slider.fillRect = fill;
-            slider.handleRect = handle;
-            slider.targetGraphic = handleImg;
-            slider.minValue = 0f;
-            slider.maxValue = 100f;
-            slider.wholeNumbers = true;
-            slider.value = 100f;
-            return slider;
-        }
-
-        private static void SetRefs(Object target, params (string field, Object value)[] refs)
-        {
-            var so = new SerializedObject(target);
-            foreach (var (field, value) in refs)
-            {
-                SerializedProperty p = so.FindProperty(field);
-                if (p == null) { Debug.LogWarning("[FrontEndSceneBuilder] No field '" + field + "' on " + target.GetType().Name); continue; }
-                p.objectReferenceValue = value;
-            }
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void SetArray(Object target, string field, Object[] values)
-        {
-            var so = new SerializedObject(target);
-            SerializedProperty p = so.FindProperty(field);
-            if (p == null) { Debug.LogWarning("[FrontEndSceneBuilder] No field '" + field + "' on " + target.GetType().Name); return; }
-            p.arraySize = values.Length;
-            for (int i = 0; i < values.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
-            so.ApplyModifiedPropertiesWithoutUndo();
+            var so = new SerializedObject(target); // เปิดค่าที่ serialize
+            SerializedProperty p = so.FindProperty(field); // หาช่องตามชื่อ
+            if (p == null) { Debug.LogWarning("[FrontEndSceneBuilder] No field '" + field + "' on " + target.GetType().Name); return; } // ไม่เจอก็เตือนแล้วหยุด
+            p.arraySize = values.Length; // ตั้งขนาดอาร์เรย์
+            for (int i = 0; i < values.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = values[i]; // ใส่ค่าทีละช่อง
+            so.ApplyModifiedPropertiesWithoutUndo(); // บันทึกการแก้
         }
     }
 }

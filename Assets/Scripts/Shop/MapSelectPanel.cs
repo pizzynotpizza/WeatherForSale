@@ -1,114 +1,107 @@
-using System;
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
+using System; // ใช้ Action และ Array.Empty
+using UnityEngine; // ใช้ MonoBehaviour และ GameObject
+using UnityEngine.EventSystems; // ใช้ EventSystem
+using UnityEngine.UI; // ใช้ Button, Image, Text
 
-namespace WeatherForSale.Shop
+namespace WeatherForSale.Shop // กลุ่มโค้ดของร้านค้า
 {
     /// <summary>
-    /// The map that pops up from the counter: one large picture button per <see cref="MapCatalog"/>
-    /// entry (Rainforest, Valley, Desert, Glacier) plus a close button. There is no confirmation
-    /// box; a press reports the choice straight away and the flow decides right or wrong.
-    /// Implements: story-002 criteria 3-5.
+    /// แผนที่ที่เด้งขึ้นจากเคาน์เตอร์: ปุ่มรูปใหญ่หนึ่งปุ่มต่อแผนที่ใน <see cref="MapCatalog"/> และปุ่มปิด
+    /// ไม่มีกล่องยืนยัน กดแล้วแจ้งทันที ตัวคุมร้านเป็นคนตัดสินว่าถูกหรือผิด (story-002 ข้อ 3-5)
     /// </summary>
-    public sealed class MapSelectPanel : MonoBehaviour
+    public sealed class MapSelectPanel : MonoBehaviour // หน้าต่างเลือกแผนที่
     {
-        [SerializeField] private MapCatalog catalog;
-        [SerializeField] private ShopStrings strings;
-        [SerializeField, Tooltip("Panel root (full-screen dim + card); shown and hidden.")]
-        private GameObject root;
-        [SerializeField] private Text titleText;
-        [SerializeField, Tooltip("One button per catalog entry, same order as the catalog.")]
-        private Button[] mapButtons = Array.Empty<Button>();
-        [SerializeField, Tooltip("Picture on each button, same order as the catalog.")]
-        private Image[] mapImages = Array.Empty<Image>();
-        [SerializeField, Tooltip("Name label under each button, same order as the catalog.")]
-        private Text[] mapLabels = Array.Empty<Text>();
-        [SerializeField] private Button closeButton;
+        [SerializeField] private MapCatalog catalog; // รายการแผนที่
+        [SerializeField] private ShopStrings strings; // ข้อความของร้าน
+        [SerializeField, Tooltip("Panel root (full-screen dim + card); shown and hidden.")] // คำอธิบายใน Inspector
+        private GameObject root; // ตัวแม่ของหน้าต่าง
+        [SerializeField] private Text titleText; // ข้อความหัวข้อ
+        [SerializeField, Tooltip("One button per catalog entry, same order as the catalog.")] // คำอธิบายใน Inspector
+        private Button[] mapButtons = Array.Empty<Button>(); // ปุ่มของแต่ละแผนที่
+        [SerializeField, Tooltip("Picture on each button, same order as the catalog.")] // คำอธิบายใน Inspector
+        private Image[] mapImages = Array.Empty<Image>(); // รูปบนแต่ละปุ่ม
+        [SerializeField, Tooltip("Name label under each button, same order as the catalog.")] // คำอธิบายใน Inspector
+        private Text[] mapLabels = Array.Empty<Text>(); // ชื่อใต้แต่ละปุ่ม
+        [SerializeField] private Button closeButton; // ปุ่มปิด
 
-        /// <summary>Raised when the player presses a map. The panel stays open; the flow closes it.</summary>
-        public event Action<MapEntry> MapChosen;
+        /// <summary>ยิงเมื่อผู้เล่นกดแผนที่ หน้าต่างยังเปิดอยู่ ตัวคุมร้านเป็นคนปิด</summary>
+        public event Action<MapEntry> MapChosen; // เหตุการณ์เลือกแผนที่
 
-        /// <summary>Raised when the player presses the close button.</summary>
-        public event Action CloseRequested;
+        /// <summary>ยิงเมื่อผู้เล่นกดปุ่มปิด</summary>
+        public event Action CloseRequested; // เหตุการณ์ขอปิดหน้าต่าง
 
-        /// <summary>True while the panel is visible.</summary>
-        public bool IsOpen => root != null && root.activeSelf;
+        /// <summary>true ตอนหน้าต่างแสดงอยู่</summary>
+        public bool IsOpen => root != null && root.activeSelf; // หน้าต่างเปิดอยู่ไหม
 
-        private void Awake()
+        private void Awake() // ตอนเริ่ม
         {
-            for (int i = 0; i < mapButtons.Length; i++)
+            for (int i = 0; i < mapButtons.Length; i++) // ผูกทุกปุ่มแผนที่
             {
-                if (mapButtons[i] == null) continue;
-                int index = i; // captured once here; no per-click allocation
-                mapButtons[i].onClick.AddListener(() => OnMapPressed(index));
+                if (mapButtons[i] == null) continue; // ข้ามช่องว่าง
+                int index = i; // จำลำดับปุ่มไว้ครั้งเดียว ไม่สร้างใหม่ทุกคลิก
+                mapButtons[i].onClick.AddListener(() => OnMapPressed(index)); // กดแล้วแจ้งแผนที่ลำดับนี้
             }
-            if (closeButton != null) closeButton.onClick.AddListener(OnClosePressed);
-            Refresh();
+            if (closeButton != null) closeButton.onClick.AddListener(OnClosePressed); // ผูกปุ่มปิด
+            Refresh(); // ใส่รูปและชื่อแผนที่
         }
 
-        private void OnDestroy()
+        private void OnDestroy() // ตอนถูกทำลาย
         {
-            foreach (Button button in mapButtons)
+            foreach (Button button in mapButtons) // ไล่ทุกปุ่ม
             {
-                if (button != null) button.onClick.RemoveAllListeners();
+                if (button != null) button.onClick.RemoveAllListeners(); // เลิกผูกปุ่มแผนที่
             }
-            if (closeButton != null) closeButton.onClick.RemoveListener(OnClosePressed);
+            if (closeButton != null) closeButton.onClick.RemoveListener(OnClosePressed); // เลิกผูกปุ่มปิด
         }
 
-        /// <summary>Shows the panel.</summary>
-        public void Open()
+        /// <summary>แสดงหน้าต่าง</summary>
+        public void Open() // เปิดหน้าต่าง
         {
-            Refresh();
-            if (root != null) root.SetActive(true);
-            ClearUiSelection();
+            Refresh(); // อัปเดตปุ่มก่อนแสดง
+            if (root != null) root.SetActive(true); // แสดงหน้าต่าง
+            ClearUiSelection(); // ล้างปุ่มที่ถูกเลือกค้าง
         }
 
-        /// <summary>Hides the panel.</summary>
-        public void Close()
+        /// <summary>ซ่อนหน้าต่าง</summary>
+        public void Close() // ปิดหน้าต่าง
         {
-            if (root != null) root.SetActive(false);
-            ClearUiSelection();
+            if (root != null) root.SetActive(false); // ซ่อนหน้าต่าง
+            ClearUiSelection(); // ล้างปุ่มที่ถูกเลือกค้าง
         }
 
-        /// <summary>Same as pressing the map with <paramref name="mapId"/> (for tests and tools).</summary>
-        public void Choose(string mapId)
+        /// <summary>เหมือนกดแผนที่ที่มี <paramref name="mapId"/> (ใช้กับเทสและเครื่องมือ)</summary>
+        public void Choose(string mapId) // เลือกแผนที่จาก id
         {
-            MapEntry entry = catalog != null ? catalog.Find(mapId) : null;
-            if (entry != null) MapChosen?.Invoke(entry);
+            MapEntry entry = catalog != null ? catalog.Find(mapId) : null; // หาแผนที่
+            if (entry != null) MapChosen?.Invoke(entry); // เจอแล้วแจ้งว่าเลือก
         }
 
-        private void Refresh()
+        private void Refresh() // วาดปุ่มแผนที่ใหม่
         {
-            if (titleText != null && strings != null) titleText.text = strings.mapPanelTitle;
-            if (catalog == null) return;
-            for (int i = 0; i < mapButtons.Length; i++)
+            if (titleText != null && strings != null) titleText.text = strings.mapPanelTitle; // ตั้งหัวข้อ
+            if (catalog == null) return; // ไม่มีรายการแผนที่
+            for (int i = 0; i < mapButtons.Length; i++) // ไล่ทุกปุ่ม
             {
-                MapEntry entry = i < catalog.Count ? catalog.maps[i] : null;
-                if (mapButtons[i] != null) mapButtons[i].gameObject.SetActive(entry != null);
-                if (entry == null) continue;
-                if (i < mapImages.Length && mapImages[i] != null && entry.thumbnail != null) mapImages[i].sprite = entry.thumbnail;
-                if (i < mapLabels.Length && mapLabels[i] != null) mapLabels[i].text = entry.displayName;
+                MapEntry entry = i < catalog.Count ? catalog.maps[i] : null; // แผนที่ของปุ่มนี้
+                if (mapButtons[i] != null) mapButtons[i].gameObject.SetActive(entry != null); // ซ่อนปุ่มที่ไม่มีแผนที่
+                if (entry == null) continue; // ไม่มีแผนที่ ข้าม
+                if (i < mapImages.Length && mapImages[i] != null && entry.thumbnail != null) mapImages[i].sprite = entry.thumbnail; // ใส่รูปแผนที่
+                if (i < mapLabels.Length && mapLabels[i] != null) mapLabels[i].text = entry.displayName; // ใส่ชื่อแผนที่
             }
         }
 
-        private void OnMapPressed(int index)
+        private void OnMapPressed(int index) // ผู้เล่นกดปุ่มแผนที่
         {
-            if (!IsOpen || catalog == null || index >= catalog.Count) return;
-            MapChosen?.Invoke(catalog.maps[index]);
+            if (!IsOpen || catalog == null || index >= catalog.Count) return; // ปิดอยู่หรือปุ่มเกินรายการ
+            MapChosen?.Invoke(catalog.maps[index]); // แจ้งแผนที่ที่เลือก
         }
 
-        private static void ClearUiSelection()
+        private static void ClearUiSelection() // กันไม่ให้ Space/Enter กดปุ่มที่ค้างซ้ำ (ชนกับ Space ของกล่องข้อความ)
         {
-            // A button left selected would be "clicked" again by Space/Enter (UI Submit), which
-            // collides with Space advancing the Dialog box.
-            EventSystem eventSystem = EventSystem.current;
-            if (eventSystem != null) eventSystem.SetSelectedGameObject(null);
+            EventSystem eventSystem = EventSystem.current; // ระบบ UI ปัจจุบัน
+            if (eventSystem != null) eventSystem.SetSelectedGameObject(null); // ยกเลิกการเลือกปุ่ม
         }
 
-        private void OnClosePressed()
-        {
-            CloseRequested?.Invoke();
-        }
+        private void OnClosePressed() => CloseRequested?.Invoke(); // แจ้งว่าผู้เล่นกดปิด
     }
 }

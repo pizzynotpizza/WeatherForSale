@@ -1,456 +1,435 @@
 #if UNITY_EDITOR
-using System.Collections;
-using System.Collections.Generic;
-using System.IO;
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
-using WeatherForSale.Boss;
-using WeatherForSale.Obby;
-using WeatherForSale.Progress;
-using WeatherForSale.Story;
-using WeatherForSale.Suction;
+using System.Collections; // ใช้ IEnumerator ของ coroutine
+using System.Collections.Generic; // ใช้ List
+using System.IO; // ใช้เขียนไฟล์ log และสร้างโฟลเดอร์
+using UnityEngine; // ใช้ MonoBehaviour, Time, Physics
+using UnityEngine.EventSystems; // ใช้จำลองการคลิกปุ่ม UI
+using UnityEngine.InputSystem; // ใช้คีย์บอร์ดของ Input System
+using UnityEngine.InputSystem.LowLevel; // ใช้ KeyboardState จำลองการกดปุ่ม
+using UnityEngine.SceneManagement; // ใช้โหลดและเช็ค scene
+using UnityEngine.UI; // ใช้ Button
+using WeatherForSale.Boss; // ใช้ระบบบอส
+using WeatherForSale.Obby; // ใช้ PlayerController และ FinishTrigger
+using WeatherForSale.Progress; // ใช้ ProgressService
+using WeatherForSale.Story; // ใช้ GameModeState และ CutsceneId
+using WeatherForSale.Suction; // ใช้ SuctionMinigame
 
-namespace WeatherForSale.Dev
+namespace WeatherForSale.Dev // กลุ่มโค้ดเครื่องมือทดสอบ
 {
     /// <summary>
-    /// Editor-only play-test bot. Plays the untested routes the way a player does: it presses the real UI
-    /// buttons (pointer click events), taps Space through cutscenes and presses the shown key in every
-    /// suction prompt through the Input System. It steers Sam back toward the arena centre with the
-    /// virtual stick during the boss fight. One shortcut: it puts Sam on the obby finish instead of running
-    /// the course (the route under test starts after the obby). Writes a step log and screenshots to
-    /// <see cref="outFolder"/>. Not in builds.
+    /// บอทเล่นทดสอบเฉพาะใน Editor เล่นเส้นทางที่ยังไม่ได้ทดสอบเหมือนผู้เล่น: กดปุ่ม UI จริง (pointer click) กด Space ผ่านคัตซีน
+    /// และกดปุ่มที่แสดงในทุกการดูดผ่าน Input System ตอนสู้บอสจะเดินกลับกลางเวที ทางลัดเดียวคือวางแซมที่เส้นชัย obby
+    /// เขียน log และภาพหน้าจอไปที่ <see cref="outFolder"/> ไม่อยู่ใน build
     /// </summary>
-    public sealed class PlaytestBot : MonoBehaviour
+    public sealed class PlaytestBot : MonoBehaviour // บอทเล่นทดสอบอัตโนมัติ
     {
-        public enum Route { SecretEnding, FreeplayMap, SecretBossFromLevelSelect, All, BossProbe, Screens }
+        public enum Route { SecretEnding, FreeplayMap, SecretBossFromLevelSelect, All, BossProbe, Screens } // เส้นทางที่บอทเล่นได้
 
-        public Route route = Route.All;
-        public string outFolder = "production/qa/evidence/bot-run";
-        public float timeScale = 2f;
-        public bool steer = true;
+        public Route route = Route.All; // เส้นทางที่จะเล่น
+        public string outFolder = "production/qa/evidence/bot-run"; // โฟลเดอร์เก็บ log และภาพ
+        public float timeScale = 2f; // ความเร็วเกมตอนทดสอบ
+        public bool steer = true; // ให้บอทเดินกลับกลางเวทีไหม
 
-        private readonly List<string> log = new List<string>();
-        private int shot;
-        private bool failed;
+        private readonly List<string> log = new List<string>(); // บรรทัด log ทั้งหมด
+        private int shot; // ลำดับภาพหน้าจอ
+        private bool failed; // มีขั้นตอนที่ล้มเหลวไหม
 
-        /// <summary>Starts the bot on a route (call in play mode).</summary>
-        public static PlaytestBot Launch(Route route, string outFolder)
+        /// <summary>เริ่มบอทบนเส้นทาง (เรียกใน play mode)</summary>
+        public static PlaytestBot Launch(Route route, string outFolder) // สร้างและเริ่มบอท
         {
-            var go = new GameObject("PlaytestBot");
-            DontDestroyOnLoad(go);
-            var bot = go.AddComponent<PlaytestBot>();
-            bot.route = route;
-            bot.outFolder = outFolder;
-            return bot;
+            var go = new GameObject("PlaytestBot"); // วัตถุของบอท
+            DontDestroyOnLoad(go); // อยู่รอดข้าม scene
+            var bot = go.AddComponent<PlaytestBot>(); // เพิ่มคอมโพเนนต์บอท
+            bot.route = route; // ตั้งเส้นทาง
+            bot.outFolder = outFolder; // ตั้งโฟลเดอร์
+            return bot; // คืนบอท
         }
 
-        private IEnumerator Start()
+        private IEnumerator Start() // เล่นทุกเส้นทางที่เลือก
         {
-            Directory.CreateDirectory(outFolder);
-            Time.timeScale = timeScale;
-            if (route == Route.SecretEnding || route == Route.All) yield return Run("Route 1: boss win -> Secret Ending (Story)", SecretEnding());
-            if (route == Route.SecretBossFromLevelSelect || route == Route.All) yield return Run("Route 3: secret boss from Level Select (Freeplay)", SecretBoss());
-            if (route == Route.FreeplayMap || route == Route.All) yield return Run("Route 2: Freeplay map to the end -> Level Select", FreeplayMap());
-            if (route == Route.Screens) yield return Run("Screens", Screens());
-            if (route == Route.BossProbe) yield return Run("Boss probe (steer " + steer + ")", BossProbe());
-            Time.timeScale = 1f;
-            Log(failed ? "RESULT: FAIL" : "RESULT: PASS");
-            File.WriteAllLines(Path.Combine(outFolder, "bot-log.txt"), log);
-            Destroy(gameObject);
+            Directory.CreateDirectory(outFolder); // สร้างโฟลเดอร์ผลลัพธ์
+            Time.timeScale = timeScale; // เร่งความเร็วเกม
+            if (route == Route.SecretEnding || route == Route.All) yield return Run("Route 1: boss win -> Secret Ending (Story)", SecretEnding()); // เส้นทาง 1
+            if (route == Route.SecretBossFromLevelSelect || route == Route.All) yield return Run("Route 3: secret boss from Level Select (Freeplay)", SecretBoss()); // เส้นทาง 3
+            if (route == Route.FreeplayMap || route == Route.All) yield return Run("Route 2: Freeplay map to the end -> Level Select", FreeplayMap()); // เส้นทาง 2
+            if (route == Route.Screens) yield return Run("Screens", Screens()); // ถ่ายภาพหน้าจอต่างๆ
+            if (route == Route.BossProbe) yield return Run("Boss probe (steer " + steer + ")", BossProbe()); // สำรวจการสู้บอส
+            Time.timeScale = 1f; // คืนความเร็วปกติ
+            Log(failed ? "RESULT: FAIL" : "RESULT: PASS"); // สรุปผล
+            File.WriteAllLines(Path.Combine(outFolder, "bot-log.txt"), log); // เขียน log ลงไฟล์
+            Destroy(gameObject); // ลบบอท
         }
 
-        private IEnumerator Run(string name, IEnumerator body)
+        private IEnumerator Run(string name, IEnumerator body) // เล่นหนึ่งเส้นทางและจับ exception
         {
-            Log("== " + name);
-            while (true)
+            Log("== " + name); // หัวข้อเส้นทาง
+            while (true) // เดิน coroutine ทีละขั้น
             {
-                object cur;
-                try
+                object cur; // ค่าที่ขั้นนี้ yield ออกมา
+                try // จับข้อผิดพลาดในแต่ละขั้น
                 {
-                    if (!body.MoveNext()) break;
-                    cur = body.Current;
+                    if (!body.MoveNext()) break; // จบเส้นทาง
+                    cur = body.Current; // ค่าที่ต้องรอ
                 }
-                catch (System.Exception e)
+                catch (System.Exception e) // เกิดข้อผิดพลาด
                 {
-                    Fail("exception: " + e.Message);
-                    break;
+                    Fail("exception: " + e.Message); // บันทึกว่าล้มเหลว
+                    break; // หยุดเส้นทางนี้
                 }
-                yield return cur;
+                yield return cur; // รอตามค่าที่ได้
             }
         }
 
-        // ------------------------------------------------------------------ routes
-
-        private IEnumerator SecretEnding()
+        private IEnumerator SecretEnding() // เส้นทาง: ชนะบอสแล้วได้ฉากจบลับ
         {
-            var state = Find<GameModeState>("Assets/Data/Story/GameModeState.asset");
-            state.BeginStory();
-            state.SetCutscene(CutsceneId.TrueIntro); // the shop hands over here when all four Shards are in
-            SceneManager.LoadScene(state.cutsceneScene);
-            yield return WaitScene("Cutscene", 10f);
-            yield return Shot("r1-true-intro");
-            yield return TapThroughCutscene("Boss_Tempest", 60f);
-            yield return WaitScene("Boss_Tempest", 15f);
-            yield return BeatBoss("r1");
-            yield return ClickUntilScene("ResultButton", "Cutscene", 20f);
-            yield return Wait(1.5f);
-            yield return Shot("r1-true-ending");
-            yield return TapThroughCutscene(null, 60f, () => Active("MenuButton"));
-            if (!Active("MenuButton")) { Fail("Story Complete screen did not show"); yield break; }
-            yield return Wait(1f);
-            yield return Shot("r1-story-complete");
-            var progress = Find<ProgressService>("Assets/Data/ProgressService.asset");
-            Check(progress.Data.secretBossUnlocked, "secret boss unlocked after the Secret Ending");
-            Check(progress.Data.secretStars > 0, "secret stars saved (" + progress.Data.secretStars + ")");
-            yield return ClickUntilScene("MenuButton", "Title", 15f);
-            Check(SceneManager.GetActiveScene().name == "Title", "Menu returns to Title");
+            var state = Find<GameModeState>("Assets/Data/Story/GameModeState.asset"); // โหลดสถานะโหมดเกม
+            state.BeginStory(); // เริ่มโหมดเนื้อเรื่อง
+            state.SetCutscene(CutsceneId.TrueIntro); // คัตซีนที่ร้านส่งต่อเมื่อเก็บเศษครบสี่ชิ้น
+            SceneManager.LoadScene(state.cutsceneScene); // โหลด scene คัตซีน
+            yield return WaitScene("Cutscene", 10f); // รอโหลด
+            yield return Shot("r1-true-intro"); // ถ่ายภาพ
+            yield return TapThroughCutscene("Boss_Tempest", 60f); // กด Space จนถึงด่านบอส
+            yield return WaitScene("Boss_Tempest", 15f); // รอด่านบอส
+            yield return BeatBoss("r1"); // สู้บอส
+            yield return ClickUntilScene("ResultButton", "Cutscene", 20f); // กดผลลัพธ์จนไปคัตซีน
+            yield return Wait(1.5f); // รอสักครู่
+            yield return Shot("r1-true-ending"); // ถ่ายภาพฉากจบ
+            yield return TapThroughCutscene(null, 60f, () => Active("MenuButton")); // กด Space จนปุ่ม Menu ขึ้น
+            if (!Active("MenuButton")) { Fail("Story Complete screen did not show"); yield break; } // หน้าจบเนื้อเรื่องไม่ขึ้น
+            yield return Wait(1f); // รอสักครู่
+            yield return Shot("r1-story-complete"); // ถ่ายภาพหน้าจบ
+            var progress = Find<ProgressService>("Assets/Data/ProgressService.asset"); // โหลดเซฟ
+            Check(progress.Data.secretBossUnlocked, "secret boss unlocked after the Secret Ending"); // เช็คว่าบอสลับปลดล็อก
+            Check(progress.Data.secretStars > 0, "secret stars saved (" + progress.Data.secretStars + ")"); // เช็คว่าดาวลับถูกบันทึก
+            yield return ClickUntilScene("MenuButton", "Title", 15f); // กลับหน้าแรก
+            Check(SceneManager.GetActiveScene().name == "Title", "Menu returns to Title"); // เช็คว่าอยู่หน้าแรก
         }
 
-        private IEnumerator SecretBoss()
+        private IEnumerator SecretBoss() // เส้นทาง: เล่นบอสลับจากหน้าเลือกด่าน
         {
-            yield return FromTitleToLevelSelect();
-            yield return Shot("r3-level-select");
-            Click("Secret"); // opens Tempest's details panel
-            yield return Wait(0.5f);
-            yield return Shot("r3-secret-details");
-            yield return ClickUntilScene("StartButton", "Boss_Tempest", 10f);
-            yield return WaitScene("Boss_Tempest", 15f);
-            yield return BeatBoss("r3");
-            yield return ClickUntilScene("ResultButton", "LevelSelect", 20f);
-            Check(SceneManager.GetActiveScene().name == "LevelSelect", "secret boss Continue returns to Level Select");
-            yield return Wait(1f);
-            yield return Shot("r3-back-at-level-select");
+            yield return FromTitleToLevelSelect(); // ไปหน้าเลือกด่าน
+            yield return Shot("r3-level-select"); // ถ่ายภาพ
+            Click("Secret"); // เปิดรายละเอียดของบอส
+            yield return Wait(0.5f); // รอสักครู่
+            yield return Shot("r3-secret-details"); // ถ่ายภาพ
+            yield return ClickUntilScene("StartButton", "Boss_Tempest", 10f); // กดเริ่มจนไปด่านบอส
+            yield return WaitScene("Boss_Tempest", 15f); // รอด่านบอส
+            yield return BeatBoss("r3"); // สู้บอส
+            yield return ClickUntilScene("ResultButton", "LevelSelect", 20f); // กดผลลัพธ์จนกลับหน้าเลือกด่าน
+            Check(SceneManager.GetActiveScene().name == "LevelSelect", "secret boss Continue returns to Level Select"); // เช็คว่ากลับหน้าเลือกด่าน
+            yield return Wait(1f); // รอสักครู่
+            yield return Shot("r3-back-at-level-select"); // ถ่ายภาพ
         }
 
-        private IEnumerator FreeplayMap()
+        private IEnumerator FreeplayMap() // เส้นทาง: เล่นแผนที่แบบอิสระจนจบ
         {
-            yield return FromTitleToLevelSelect();
-            var progress = Find<ProgressService>("Assets/Data/ProgressService.asset");
-            int before = progress.Data.BestStars("rainforest");
-            Click("Map_rainforest");
-            yield return Wait(0.5f);
-            yield return Shot("r2-details");
-            yield return ClickUntilScene("StartButton", "Obby_Rainforest", 10f);
-            yield return WaitScene("Obby_Rainforest", 20f);
-            yield return Wait(2f);
-            // Shortcut: Sam is put on the finish (the route under test is what comes after the course).
-            var finish = FindAnyObjectByType<FinishTrigger>();
-            var player = FindAnyObjectByType<PlayerController>();
-            if (finish == null || player == null) { Fail("no finish or player in Obby_Rainforest"); yield break; }
-            var cc = player.GetComponent<CharacterController>();
-            if (cc != null) cc.enabled = false;
-            player.transform.position = finish.transform.position;
-            if (cc != null) cc.enabled = true;
-            Physics.SyncTransforms();
-            Log("put Sam on the finish");
-            var suction = FindAnyObjectByType<SuctionMinigame>();
-            float t = 0f;
-            while (suction != null && suction.Phase != SuctionPhase.Collecting && t < 10f) { t += Time.unscaledDeltaTime; yield return null; }
-            if (suction == null || suction.Phase != SuctionPhase.Collecting) { Fail("suction did not start"); yield break; }
-            yield return Shot("r2-suction");
-            int presses = 0;
-            t = 0f;
-            while (suction.Phase == SuctionPhase.Collecting && t < 60f)
+            yield return FromTitleToLevelSelect(); // ไปหน้าเลือกด่าน
+            var progress = Find<ProgressService>("Assets/Data/ProgressService.asset"); // โหลดเซฟ
+            int before = progress.Data.BestStars("rainforest"); // ดาวเดิมของป่าฝน
+            Click("Map_rainforest"); // กดแผนที่ป่าฝน
+            yield return Wait(0.5f); // รอสักครู่
+            yield return Shot("r2-details"); // ถ่ายภาพ
+            yield return ClickUntilScene("StartButton", "Obby_Rainforest", 10f); // กดเริ่มจนเข้าด่าน
+            yield return WaitScene("Obby_Rainforest", 20f); // รอด่าน
+            yield return Wait(2f); // รอให้ด่านพร้อม
+            var finish = FindAnyObjectByType<FinishTrigger>(); // ทางลัด: หาเส้นชัย
+            var player = FindAnyObjectByType<PlayerController>(); // หาตัวแซม
+            if (finish == null || player == null) { Fail("no finish or player in Obby_Rainforest"); yield break; } // ไม่เจอก็ล้มเหลว
+            var cc = player.GetComponent<CharacterController>(); // ตัวควบคุมการชน
+            if (cc != null) cc.enabled = false; // ปิดชั่วคราวเพื่อย้ายตัว
+            player.transform.position = finish.transform.position; // วางแซมที่เส้นชัย
+            if (cc != null) cc.enabled = true; // เปิดกลับ
+            Physics.SyncTransforms(); // อัปเดตฟิสิกส์ทันที
+            Log("put Sam on the finish"); // บันทึก
+            var suction = FindAnyObjectByType<SuctionMinigame>(); // หามินิเกมดูด
+            float t = 0f; // ตัวจับเวลา
+            while (suction != null && suction.Phase != SuctionPhase.Collecting && t < 10f) { t += Time.unscaledDeltaTime; yield return null; } // รอให้เริ่มดูด
+            if (suction == null || suction.Phase != SuctionPhase.Collecting) { Fail("suction did not start"); yield break; } // ไม่เริ่มก็ล้มเหลว
+            yield return Shot("r2-suction"); // ถ่ายภาพ
+            int presses = 0; // นับการกด
+            t = 0f; // รีเซ็ตตัวจับเวลา
+            while (suction.Phase == SuctionPhase.Collecting && t < 60f) // กดจนเกจเต็ม
             {
-                yield return PressKey(suction.CurrentKey);
-                presses++;
-                yield return new WaitForSecondsRealtime(0.07f);
-                t += 0.1f;
+                yield return PressKey(suction.CurrentKey); // กดปุ่มที่แสดง
+                presses++; // นับ
+                yield return new WaitForSecondsRealtime(0.07f); // เว้นช่วงนิดหน่อย
+                t += 0.1f; // เวลาโดยประมาณ
             }
-            Log("suction filled after " + presses + " key presses");
-            yield return ClickUntil("ContinueButton", () => suction.Phase != SuctionPhase.Collected, 15f);
-            yield return Wait(1f);
-            yield return Shot("r2-complete");
-            yield return ClickUntilScene("NextButton", "LevelSelect", 15f);
-            Check(SceneManager.GetActiveScene().name == "LevelSelect", "Freeplay map end returns to Level Select");
-            yield return Wait(1f);
-            Check(progress.Data.BestStars("rainforest") >= Mathf.Max(1, before), "rainforest stars saved (" + progress.Data.BestStars("rainforest") + ")");
-            yield return Shot("r2-back-at-level-select");
+            Log("suction filled after " + presses + " key presses"); // บันทึกจำนวนการกด
+            yield return ClickUntil("ContinueButton", () => suction.Phase != SuctionPhase.Collected, 15f); // กด Continue
+            yield return Wait(1f); // รอสักครู่
+            yield return Shot("r2-complete"); // ถ่ายภาพ
+            yield return ClickUntilScene("NextButton", "LevelSelect", 15f); // กด Next จนกลับหน้าเลือกด่าน
+            Check(SceneManager.GetActiveScene().name == "LevelSelect", "Freeplay map end returns to Level Select"); // เช็คว่ากลับหน้าเลือกด่าน
+            yield return Wait(1f); // รอสักครู่
+            Check(progress.Data.BestStars("rainforest") >= Mathf.Max(1, before), "rainforest stars saved (" + progress.Data.BestStars("rainforest") + ")"); // เช็คว่าดาวถูกบันทึก
+            yield return Shot("r2-back-at-level-select"); // ถ่ายภาพ
         }
 
-        private IEnumerator FromTitleToLevelSelect()
+        private IEnumerator FromTitleToLevelSelect() // จากหน้าแรกไปหน้าเลือกด่าน
         {
-            if (SceneManager.GetActiveScene().name != "Title") SceneManager.LoadScene("Title");
-            yield return WaitScene("Title", 10f);
-            yield return Wait(0.5f);
-            Click("StartButton");
-            yield return Wait(0.5f);
-            yield return ClickUntilScene("StageButton", "LevelSelect", 10f);
-            yield return WaitScene("LevelSelect", 10f);
-            yield return Wait(0.5f);
+            if (SceneManager.GetActiveScene().name != "Title") SceneManager.LoadScene("Title"); // โหลดหน้าแรกถ้ายังไม่อยู่
+            yield return WaitScene("Title", 10f); // รอหน้าแรก
+            yield return Wait(0.5f); // รอสักครู่
+            Click("StartButton"); // กดเริ่ม
+            yield return Wait(0.5f); // รอสักครู่
+            yield return ClickUntilScene("StageButton", "LevelSelect", 10f); // กดเลือกด่าน
+            yield return WaitScene("LevelSelect", 10f); // รอหน้าเลือกด่าน
+            yield return Wait(0.5f); // รอสักครู่
         }
 
-        // Screenshots of the front-end screens (Mode Select, Level Select, locked hint, details, a cutscene still).
-        private IEnumerator Screens()
+        private IEnumerator Screens() // ถ่ายภาพหน้าจอเมนูต่างๆ และคัตซีน
         {
-            if (SceneManager.GetActiveScene().name != "Title") SceneManager.LoadScene("Title");
-            yield return WaitScene("Title", 10f);
-            yield return Wait(0.5f);
-            Click("StartButton");
-            yield return Wait(0.6f);
-            yield return Shot("mode-select");
-            yield return ClickUntilScene("StageButton", "LevelSelect", 10f);
-            yield return Wait(0.6f);
-            yield return Shot("level-select");
-            Click("Secret");
-            yield return Wait(0.3f);
-            yield return Shot("secret-pressed");
-            if (SceneManager.GetActiveScene().name != "LevelSelect") yield break;
-            Click("Map_desert");
-            yield return Wait(0.5f);
-            yield return Shot("details");
-            var state = Find<GameModeState>("Assets/Data/Story/GameModeState.asset");
-            state.BeginStory();
-            state.SetCutscene(CutsceneId.Opening);
-            SceneManager.LoadScene(state.cutsceneScene);
-            yield return WaitScene("Cutscene", 10f);
-            for (int i = 0; i < 8; i++) { yield return PressKey(Key.Space); yield return Wait(0.25f); }
-            yield return Wait(1.5f);
-            yield return Shot("opening-note-with-portrait");
+            if (SceneManager.GetActiveScene().name != "Title") SceneManager.LoadScene("Title"); // โหลดหน้าแรกถ้ายังไม่อยู่
+            yield return WaitScene("Title", 10f); // รอหน้าแรก
+            yield return Wait(0.5f); // รอสักครู่
+            Click("StartButton"); // กดเริ่ม
+            yield return Wait(0.6f); // รอสักครู่
+            yield return Shot("mode-select"); // ถ่ายหน้าเลือกโหมด
+            yield return ClickUntilScene("StageButton", "LevelSelect", 10f); // ไปหน้าเลือกด่าน
+            yield return Wait(0.6f); // รอสักครู่
+            yield return Shot("level-select"); // ถ่ายหน้าเลือกด่าน
+            Click("Secret"); // กดด่านลับ
+            yield return Wait(0.3f); // รอสักครู่
+            yield return Shot("secret-pressed"); // ถ่ายภาพ
+            if (SceneManager.GetActiveScene().name != "LevelSelect") yield break; // ออกจากหน้าเลือกด่านแล้ว หยุด
+            Click("Map_desert"); // กดแผนที่ทะเลทราย
+            yield return Wait(0.5f); // รอสักครู่
+            yield return Shot("details"); // ถ่ายรายละเอียด
+            var state = Find<GameModeState>("Assets/Data/Story/GameModeState.asset"); // โหลดสถานะโหมดเกม
+            state.BeginStory(); // เริ่มโหมดเนื้อเรื่อง
+            state.SetCutscene(CutsceneId.Opening); // ตั้งคัตซีนเปิดเรื่อง
+            SceneManager.LoadScene(state.cutsceneScene); // โหลดคัตซีน
+            yield return WaitScene("Cutscene", 10f); // รอโหลด
+            for (int i = 0; i < 8; i++) { yield return PressKey(Key.Space); yield return Wait(0.25f); } // กด Space 8 ครั้ง
+            yield return Wait(1.5f); // รอสักครู่
+            yield return Shot("opening-note-with-portrait"); // ถ่ายภาพ
         }
 
-        // Watches Sam and the boss twice a second for one attempt (to see how Sam is lost).
-        private IEnumerator BossProbe()
+        private IEnumerator BossProbe() // ดูตำแหน่งแซมและบอสวินาทีละสองครั้ง เพื่อดูว่าแซมแพ้อย่างไร
         {
-            SceneManager.LoadScene("Boss_Tempest");
-            yield return WaitScene("Boss_Tempest", 15f);
-            Time.timeScale = 1f;
-            var fight = FindAnyObjectByType<BossFightController>();
-            var suction = FindAnyObjectByType<BossSuction>();
-            var player = FindAnyObjectByType<PlayerController>();
-            var boss = FindAnyObjectByType<TempestBoss>();
-            yield return Wait(1f);
-            Bounds bb = new Bounds(boss.transform.position, Vector3.zero);
-            foreach (Renderer r in boss.GetComponentsInChildren<Renderer>()) bb.Encapsulate(r.bounds);
-            Log("boss bounds centre y=" + (bb.center.y - fight.Center.y).ToString("0.0") + " size=" + bb.size + " pivot y=" + (boss.transform.position.y - fight.Center.y).ToString("0.0")
-                + " camera=" + Camera.main.transform.position + " fov=" + Camera.main.fieldOfView);
-            float next = 0f;
-            while (fight.Result == null && Time.unscaledTime < 600f)
+            SceneManager.LoadScene("Boss_Tempest"); // โหลดด่านบอส
+            yield return WaitScene("Boss_Tempest", 15f); // รอโหลด
+            Time.timeScale = 1f; // ความเร็วปกติ
+            var fight = FindAnyObjectByType<BossFightController>(); // ตัวคุมการต่อสู้
+            var suction = FindAnyObjectByType<BossSuction>(); // การดูดบอส
+            var player = FindAnyObjectByType<PlayerController>(); // ตัวแซม
+            var boss = FindAnyObjectByType<TempestBoss>(); // ตัวบอส
+            yield return Wait(1f); // รอสักครู่
+            Bounds bb = new Bounds(boss.transform.position, Vector3.zero); // กรอบของบอส
+            foreach (Renderer r in boss.GetComponentsInChildren<Renderer>()) bb.Encapsulate(r.bounds); // รวมทุก renderer
+            Log("boss bounds centre y=" + (bb.center.y - fight.Center.y).ToString("0.0") + " size=" + bb.size + " pivot y=" + (boss.transform.position.y - fight.Center.y).ToString("0.0") // บันทึกขนาดบอส
+                + " camera=" + Camera.main.transform.position + " fov=" + Camera.main.fieldOfView); // และตำแหน่งกล้อง
+            float next = 0f; // เวลาบันทึกครั้งถัดไป
+            while (fight.Result == null && Time.unscaledTime < 600f) // จนกว่าจะมีผล
             {
-                if (Time.unscaledTime >= next)
+                if (Time.unscaledTime >= next) // ถึงเวลาบันทึก
                 {
-                    next = Time.unscaledTime + 0.5f;
-                    Vector3 p = player.transform.position - fight.Center;
-                    Log("Sam r=" + new Vector2(p.x, p.z).magnitude.ToString("0.0") + " y=" + p.y.ToString("0.0") + " ctrl=" + player.ControlEnabled
-                        + " move=" + player.MoveInput + " boss=" + boss.State + " bossY=" + (boss.transform.position.y - fight.Center.y).ToString("0.0"));
+                    next = Time.unscaledTime + 0.5f; // อีกครึ่งวินาที
+                    Vector3 p = player.transform.position - fight.Center; // ตำแหน่งแซมเทียบกลางเวที
+                    Log("Sam r=" + new Vector2(p.x, p.z).magnitude.ToString("0.0") + " y=" + p.y.ToString("0.0") + " ctrl=" + player.ControlEnabled // บันทึกสถานะแซม
+                        + " move=" + player.MoveInput + " boss=" + boss.State + " bossY=" + (boss.transform.position.y - fight.Center.y).ToString("0.0")); // และสถานะบอส
                 }
-                if (suction.IsActive) { yield return PressKey(suction.CurrentKey); yield return new WaitForSecondsRealtime(0.04f); }
-                else { if (steer) HoldMoveKeys(fight, player); yield return null; }
+                if (suction.IsActive) { yield return PressKey(suction.CurrentKey); yield return new WaitForSecondsRealtime(0.04f); } // ช่วงดูดก็กดปุ่ม
+                else { if (steer) HoldMoveKeys(fight, player); yield return null; } // ไม่ใช่ช่วงดูดก็เดินกลับกลาง
             }
-            ReleaseKeys();
-            Log("probe result " + fight.Result);
+            ReleaseKeys(); // ปล่อยปุ่มทั้งหมด
+            Log("probe result " + fight.Result); // บันทึกผล
         }
 
-        // ------------------------------------------------------------------ boss
-
-        private IEnumerator BeatBoss(string tag)
+        private IEnumerator BeatBoss(string tag) // สู้บอสให้ชนะ ไม่เกิน 4 ครั้ง
         {
-            Time.timeScale = 1f; // real speed: the suction window is timed like a player's mashing
-            for (int attempt = 1; attempt <= 4; attempt++)
+            Time.timeScale = 1f; // ความเร็วจริง ช่วงดูดจับเวลาเหมือนผู้เล่นรัวปุ่ม
+            for (int attempt = 1; attempt <= 4; attempt++) // ลองสูงสุด 4 ครั้ง
             {
-                yield return Wait(0.5f);
-                var fight = FindAnyObjectByType<BossFightController>();
-                var suction = FindAnyObjectByType<BossSuction>();
-                var player = FindAnyObjectByType<PlayerController>();
-                var boss = FindAnyObjectByType<TempestBoss>();
-                if (fight == null || suction == null || player == null || boss == null) { Fail("boss arena parts missing"); yield break; }
-                bool shotSuction = false, wasActive = false;
-                float peak = 0f;
-                int presses = 0, rescues = 0;
-                while (fight.Result == null)
+                yield return Wait(0.5f); // รอสักครู่
+                var fight = FindAnyObjectByType<BossFightController>(); // ตัวคุมการต่อสู้
+                var suction = FindAnyObjectByType<BossSuction>(); // การดูดบอส
+                var player = FindAnyObjectByType<PlayerController>(); // ตัวแซม
+                var boss = FindAnyObjectByType<TempestBoss>(); // ตัวบอส
+                if (fight == null || suction == null || player == null || boss == null) { Fail("boss arena parts missing"); yield break; } // ส่วนประกอบไม่ครบ
+                bool shotSuction = false, wasActive = false; // ถ่ายภาพการดูดแล้วไหม และเฟรมก่อนดูดอยู่ไหม
+                float peak = 0f; // เกจสูงสุดในช่วงดูดนี้
+                int presses = 0, rescues = 0; // นับการกดและการช่วยแซม
+                while (fight.Result == null) // จนกว่าจะมีผล
                 {
-                    if (suction.IsActive)
+                    if (suction.IsActive) // ช่วงดูด
                     {
-                        wasActive = true;
-                        if (!shotSuction) { shotSuction = true; yield return Shot(tag + "-boss-suction"); }
-                        yield return PressKey(suction.CurrentKey);
-                        presses++;
-                        peak = Mathf.Max(peak, suction.Fill);
-                        yield return new WaitForSecondsRealtime(0.04f); // about 12 presses a second
+                        wasActive = true; // จำว่ากำลังดูด
+                        if (!shotSuction) { shotSuction = true; yield return Shot(tag + "-boss-suction"); } // ถ่ายภาพครั้งแรก
+                        yield return PressKey(suction.CurrentKey); // กดปุ่มที่แสดง
+                        presses++; // นับ
+                        peak = Mathf.Max(peak, suction.Fill); // จำเกจสูงสุด
+                        yield return new WaitForSecondsRealtime(0.04f); // ประมาณ 12 ครั้งต่อวินาที
                     }
-                    else
+                    else // ไม่ใช่ช่วงดูด
                     {
-                        if (wasActive)
+                        if (wasActive) // ช่วงดูดเพิ่งจบ
                         {
-                            wasActive = false;
-                            Log("suction window over: peak fill " + peak.ToString("0.00") + ", boss HP " + boss.Hp + "/" + boss.MaxHp);
-                            peak = 0f;
+                            wasActive = false; // รีเซ็ต
+                            Log("suction window over: peak fill " + peak.ToString("0.00") + ", boss HP " + boss.Hp + "/" + boss.MaxHp); // บันทึกผลช่วงดูด
+                            peak = 0f; // รีเซ็ตเกจสูงสุด
                         }
-                        HoldMoveKeys(fight, player);
-                        if (CatchIfThrown(fight, player)) rescues++;
-                        yield return null;
+                        HoldMoveKeys(fight, player); // เดินกลับกลาง
+                        if (CatchIfThrown(fight, player)) rescues++; // ช่วยแซมถ้าถูกเหวี่ยงออก
+                        yield return null; // รอเฟรมถัดไป
                     }
                 }
-                ReleaseKeys();
-                if (rescues > 0) Log("safety net: Sam put back on the arena " + rescues + " time(s) after being thrown off (the bot cannot read the attack warnings)");
-                Log("boss attempt " + attempt + ": " + fight.Result + " (" + presses + " key presses, HP " + boss.Hp + ", " + Mathf.RoundToInt(fight.TimeRemaining) + " s left)");
-                if (fight.Result == BossResult.Won)
+                ReleaseKeys(); // ปล่อยปุ่มทั้งหมด
+                if (rescues > 0) Log("safety net: Sam put back on the arena " + rescues + " time(s) after being thrown off (the bot cannot read the attack warnings)"); // บันทึกการช่วย
+                Log("boss attempt " + attempt + ": " + fight.Result + " (" + presses + " key presses, HP " + boss.Hp + ", " + Mathf.RoundToInt(fight.TimeRemaining) + " s left)"); // บันทึกผลรอบนี้
+                if (fight.Result == BossResult.Won) // ชนะ
                 {
-                    yield return Wait(0.8f);
-                    yield return Shot(tag + "-boss-sealed");
-                    Time.timeScale = timeScale;
-                    yield break;
+                    yield return Wait(0.8f); // รอสักครู่
+                    yield return Shot(tag + "-boss-sealed"); // ถ่ายภาพ
+                    Time.timeScale = timeScale; // คืนความเร็วทดสอบ
+                    yield break; // จบ
                 }
-                yield return ClickUntilScene("ResultButton", "Boss_Tempest", 10f, reload: true); // Try Again reloads the arena
+                yield return ClickUntilScene("ResultButton", "Boss_Tempest", 10f, reload: true); // Try Again โหลดด่านใหม่
             }
-            Time.timeScale = timeScale;
-            Fail("boss not beaten in 4 attempts");
+            Time.timeScale = timeScale; // คืนความเร็วทดสอบ
+            Fail("boss not beaten in 4 attempts"); // แพ้ครบ 4 ครั้ง
         }
 
-        // Walks back toward the middle with W/A/S/D (camera relative) when Sam drifts past a third of the radius.
-        private static void HoldMoveKeys(BossFightController fight, PlayerController player)
+        private static void HoldMoveKeys(BossFightController fight, PlayerController player) // กด W/A/S/D (ตามกล้อง) เดินกลับกลางเมื่อห่างเกินหนึ่งในสามของรัศมี
         {
-            Keyboard kb = Keyboard.current;
-            if (kb == null) return;
-            Vector3 to = fight.Center - player.transform.position;
-            to.y = 0f;
-            var keys = new List<Key>();
-            if (to.magnitude > fight.Radius * 0.3f)
+            Keyboard kb = Keyboard.current; // คีย์บอร์ด
+            if (kb == null) return; // ไม่มีคีย์บอร์ด
+            Vector3 to = fight.Center - player.transform.position; // ทิศไปกลางเวที
+            to.y = 0f; // ไม่สนความสูง
+            var keys = new List<Key>(); // ปุ่มที่จะกด
+            if (to.magnitude > fight.Radius * 0.3f) // ห่างกลางเกินไป
             {
-                Camera cam = Camera.main;
-                Vector3 fwd = cam != null ? Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized : Vector3.forward;
-                Vector3 right = cam != null ? Vector3.ProjectOnPlane(cam.transform.right, Vector3.up).normalized : Vector3.right;
-                to.Normalize();
-                float x = Vector3.Dot(to, right), y = Vector3.Dot(to, fwd);
-                if (y > 0.38f) keys.Add(Key.W);
-                if (y < -0.38f) keys.Add(Key.S);
-                if (x > 0.38f) keys.Add(Key.D);
-                if (x < -0.38f) keys.Add(Key.A);
+                Camera cam = Camera.main; // กล้องหลัก
+                Vector3 fwd = cam != null ? Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized : Vector3.forward; // ทิศหน้าของกล้อง
+                Vector3 right = cam != null ? Vector3.ProjectOnPlane(cam.transform.right, Vector3.up).normalized : Vector3.right; // ทิศขวาของกล้อง
+                to.Normalize(); // ทำเป็นหนึ่งหน่วย
+                float x = Vector3.Dot(to, right), y = Vector3.Dot(to, fwd); // แยกเป็นซ้ายขวาและหน้าหลัง
+                if (y > 0.38f) keys.Add(Key.W); // เดินหน้า
+                if (y < -0.38f) keys.Add(Key.S); // ถอยหลัง
+                if (x > 0.38f) keys.Add(Key.D); // ไปขวา
+                if (x < -0.38f) keys.Add(Key.A); // ไปซ้าย
             }
-            InputSystem.QueueStateEvent(kb, new KeyboardState(keys.ToArray()));
+            InputSystem.QueueStateEvent(kb, new KeyboardState(keys.ToArray())); // ส่งสถานะปุ่มเข้า Input System
         }
 
-        // Shortcut: a hit throws Sam far (no health, the edge is the danger). The bot does not dodge, so when Sam is
-        // flying out past the edge it puts him back near the middle, the way a player who dodged would still be there.
-        private static bool CatchIfThrown(BossFightController fight, PlayerController player)
+        private static bool CatchIfThrown(BossFightController fight, PlayerController player) // ทางลัด: บอทไม่หลบ ถ้าแซมถูกเหวี่ยงออกนอกขอบจะวางกลับใกล้กลาง
         {
-            Vector3 rel = player.transform.position - fight.Center;
-            if (new Vector2(rel.x, rel.z).magnitude < fight.Radius * 0.85f && rel.y > -1f) return false;
-            var cc = player.GetComponent<CharacterController>();
-            if (cc != null) cc.enabled = false;
-            player.transform.position = fight.Center + new Vector3(0f, 0.3f, -fight.Radius * 0.35f);
-            if (cc != null) cc.enabled = true;
-            Physics.SyncTransforms();
-            return true;
+            Vector3 rel = player.transform.position - fight.Center; // ตำแหน่งเทียบกลาง
+            if (new Vector2(rel.x, rel.z).magnitude < fight.Radius * 0.85f && rel.y > -1f) return false; // ยังอยู่บนเวที
+            var cc = player.GetComponent<CharacterController>(); // ตัวควบคุมการชน
+            if (cc != null) cc.enabled = false; // ปิดชั่วคราว
+            player.transform.position = fight.Center + new Vector3(0f, 0.3f, -fight.Radius * 0.35f); // วางกลับใกล้กลาง
+            if (cc != null) cc.enabled = true; // เปิดกลับ
+            Physics.SyncTransforms(); // อัปเดตฟิสิกส์
+            return true; // ช่วยแล้ว
         }
 
-        private static void ReleaseKeys()
-        {
-            if (Keyboard.current != null) InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
-        }
+        private static void ReleaseKeys() { if (Keyboard.current != null) InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); } // ปล่อยทุกปุ่ม
 
-        // ------------------------------------------------------------------ input
-
-        private IEnumerator TapThroughCutscene(string untilScene, float timeout, System.Func<bool> until = null)
+        private IEnumerator TapThroughCutscene(string untilScene, float timeout, System.Func<bool> until = null) // กด Space ผ่านคัตซีน
         {
-            string start = SceneManager.GetActiveScene().name;
-            int taps = 0;
-            float t = 0f;
-            while (t < timeout)
+            string start = SceneManager.GetActiveScene().name; // scene ตอนเริ่ม
+            int taps = 0; // นับการกด
+            float t = 0f; // ตัวจับเวลา
+            while (t < timeout) // จนกว่าจะหมดเวลา
             {
-                if (untilScene != null && SceneManager.GetActiveScene().name == untilScene) break;
-                if (until != null && until()) break;
-                yield return PressKey(Key.Space);
-                taps++;
-                yield return new WaitForSecondsRealtime(0.25f);
-                t += 0.3f;
+                if (untilScene != null && SceneManager.GetActiveScene().name == untilScene) break; // ถึง scene ที่ต้องการ
+                if (until != null && until()) break; // เงื่อนไขครบ
+                yield return PressKey(Key.Space); // กด Space
+                taps++; // นับ
+                yield return new WaitForSecondsRealtime(0.25f); // เว้นช่วง
+                t += 0.3f; // เวลาโดยประมาณ
             }
-            Log("tapped Space " + taps + " times in " + start);
+            Log("tapped Space " + taps + " times in " + start); // บันทึกจำนวนการกด
         }
 
-        private static IEnumerator PressKey(Key key)
+        private static IEnumerator PressKey(Key key) // จำลองการกดและปล่อยปุ่มหนึ่งครั้ง
         {
-            Keyboard kb = Keyboard.current;
-            if (kb == null || key == Key.None) yield break;
-            InputSystem.QueueStateEvent(kb, new KeyboardState(key));
-            yield return null;
-            InputSystem.QueueStateEvent(kb, new KeyboardState());
-            yield return null;
+            Keyboard kb = Keyboard.current; // คีย์บอร์ด
+            if (kb == null || key == Key.None) yield break; // ไม่มีคีย์บอร์ดหรือไม่มีปุ่ม
+            InputSystem.QueueStateEvent(kb, new KeyboardState(key)); // กดลง
+            yield return null; // รอหนึ่งเฟรม
+            InputSystem.QueueStateEvent(kb, new KeyboardState()); // ปล่อย
+            yield return null; // รอหนึ่งเฟรม
         }
 
-        private bool Click(string name)
+        private bool Click(string name) // คลิกปุ่ม UI ตามชื่อ
         {
-            foreach (Button b in FindObjectsByType<Button>(FindObjectsSortMode.None))
+            foreach (Button b in FindObjectsByType<Button>(FindObjectsSortMode.None)) // ไล่ทุกปุ่ม
             {
-                if (b.name != name || !b.isActiveAndEnabled || !b.interactable) continue;
-                var data = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
-                ExecuteEvents.Execute(b.gameObject, data, ExecuteEvents.pointerClickHandler);
-                Log("click " + name + " in " + SceneManager.GetActiveScene().name);
-                return true;
+                if (b.name != name || !b.isActiveAndEnabled || !b.interactable) continue; // ชื่อไม่ตรงหรือกดไม่ได้
+                var data = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }; // ข้อมูลคลิกซ้าย
+                ExecuteEvents.Execute(b.gameObject, data, ExecuteEvents.pointerClickHandler); // ส่งการคลิก
+                Log("click " + name + " in " + SceneManager.GetActiveScene().name); // บันทึก
+                return true; // คลิกแล้ว
             }
-            return false;
+            return false; // ไม่เจอปุ่ม
         }
 
-        private static bool Active(string name)
+        private static bool Active(string name) // มีปุ่มชื่อนี้แสดงอยู่ไหม
         {
-            foreach (Button b in FindObjectsByType<Button>(FindObjectsSortMode.None)) if (b.name == name && b.isActiveAndEnabled) return true;
-            return false;
+            foreach (Button b in FindObjectsByType<Button>(FindObjectsSortMode.None)) if (b.name == name && b.isActiveAndEnabled) return true; // เจอปุ่มที่แสดงอยู่
+            return false; // ไม่เจอ
         }
 
-        private IEnumerator ClickUntilScene(string button, string scene, float timeout, bool reload = false)
+        private IEnumerator ClickUntilScene(string button, string scene, float timeout, bool reload = false) // คลิกจนไปถึง scene
         {
-            int handle = SceneManager.GetActiveScene().handle;
-            yield return ClickUntil(button, () => SceneManager.GetActiveScene().name == scene && (!reload || SceneManager.GetActiveScene().handle != handle), timeout);
-            if (SceneManager.GetActiveScene().name != scene) Fail(button + " did not lead to " + scene);
-            yield return Wait(0.5f);
+            int handle = SceneManager.GetActiveScene().handle; // จำ scene เดิม
+            yield return ClickUntil(button, () => SceneManager.GetActiveScene().name == scene && (!reload || SceneManager.GetActiveScene().handle != handle), timeout); // คลิกจนถึง (หรือโหลดใหม่)
+            if (SceneManager.GetActiveScene().name != scene) Fail(button + " did not lead to " + scene); // ไม่ถึงก็ล้มเหลว
+            yield return Wait(0.5f); // รอสักครู่
         }
 
-        // Panels ignore presses for a short delay after they open, so keep clicking until something happens.
-        private IEnumerator ClickUntil(string button, System.Func<bool> done, float timeout)
+        private IEnumerator ClickUntil(string button, System.Func<bool> done, float timeout) // หน้าต่างไม่รับการกดช่วงแรก จึงคลิกซ้ำจนมีผล
         {
-            float t = 0f;
-            while (!done() && t < timeout)
+            float t = 0f; // ตัวจับเวลา
+            while (!done() && t < timeout) // จนกว่าจะเสร็จหรือหมดเวลา
             {
-                Click(button);
-                yield return new WaitForSecondsRealtime(0.5f);
-                t += 0.5f;
+                Click(button); // คลิก
+                yield return new WaitForSecondsRealtime(0.5f); // รอครึ่งวินาที
+                t += 0.5f; // นับเวลา
             }
         }
 
-        // ------------------------------------------------------------------ helpers
-
-        private IEnumerator WaitScene(string scene, float timeout)
+        private IEnumerator WaitScene(string scene, float timeout) // รอ scene โหลด
         {
-            float t = 0f;
-            while (SceneManager.GetActiveScene().name != scene && t < timeout) { t += Time.unscaledDeltaTime; yield return null; }
-            if (SceneManager.GetActiveScene().name != scene) Fail("scene " + scene + " did not load");
-            else Log("in " + scene);
+            float t = 0f; // ตัวจับเวลา
+            while (SceneManager.GetActiveScene().name != scene && t < timeout) { t += Time.unscaledDeltaTime; yield return null; } // รอทีละเฟรม
+            if (SceneManager.GetActiveScene().name != scene) Fail("scene " + scene + " did not load"); // ไม่โหลดก็ล้มเหลว
+            else Log("in " + scene); // บันทึกว่าเข้าแล้ว
         }
 
-        private static IEnumerator Wait(float seconds) { yield return new WaitForSecondsRealtime(seconds); }
+        private static IEnumerator Wait(float seconds) { yield return new WaitForSecondsRealtime(seconds); } // รอตามเวลาจริง
 
-        private IEnumerator Shot(string name)
+        private IEnumerator Shot(string name) // ถ่ายภาพหน้าจอ
         {
-            yield return new WaitForEndOfFrame();
-            string path = Path.Combine(outFolder, (++shot).ToString("00") + "-" + name + ".png");
-            ScreenCapture.CaptureScreenshot(path);
-            Log("screenshot " + path);
+            yield return new WaitForEndOfFrame(); // รอวาดเฟรมเสร็จ
+            string path = Path.Combine(outFolder, (++shot).ToString("00") + "-" + name + ".png"); // ชื่อไฟล์ภาพตามลำดับ
+            ScreenCapture.CaptureScreenshot(path); // บันทึกภาพ
+            Log("screenshot " + path); // บันทึก
         }
 
-        private static T Find<T>(string path) where T : Object => UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path);
+        private static T Find<T>(string path) where T : Object => UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path); // โหลด asset จาก path
 
-        private void Check(bool ok, string what)
+        private void Check(bool ok, string what) // บันทึกผ่านหรือไม่ผ่าน
         {
-            if (ok) Log("OK   " + what);
-            else Fail(what);
+            if (ok) Log("OK   " + what); // ผ่าน
+            else Fail(what); // ไม่ผ่าน
         }
 
-        private void Fail(string what)
+        private void Fail(string what) // บันทึกความล้มเหลว
         {
-            failed = true;
-            Log("FAIL " + what);
+            failed = true; // จำว่าล้มเหลว
+            Log("FAIL " + what); // บันทึก
         }
 
-        private void Log(string line)
+        private void Log(string line) // เพิ่มบรรทัด log และเขียนลงไฟล์
         {
-            line = "[" + Time.realtimeSinceStartup.ToString("0.0") + "] " + line;
-            log.Add(line);
-            Debug.Log("[PlaytestBot] " + line);
-            File.WriteAllLines(Path.Combine(outFolder, "bot-log.txt"), log);
+            line = "[" + Time.realtimeSinceStartup.ToString("0.0") + "] " + line; // ใส่เวลา
+            log.Add(line); // เก็บในรายการ
+            Debug.Log("[PlaytestBot] " + line); // แสดงใน Console
+            File.WriteAllLines(Path.Combine(outFolder, "bot-log.txt"), log); // เขียนไฟล์ทันที
         }
     }
 }

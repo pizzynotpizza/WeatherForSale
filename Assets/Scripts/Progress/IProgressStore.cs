@@ -1,16 +1,15 @@
-namespace WeatherForSale.Progress
+namespace WeatherForSale.Progress // กลุ่มโค้ดระบบเซฟความคืบหน้า
 {
     /// <summary>
-    /// Where the progress JSON lives. WebGL builds use <see cref="LocalStorageProgressStore"/>;
-    /// the Editor and other platforms use <see cref="PlayerPrefsProgressStore"/>.
-    /// Implements: story-005 criteria 2 and 4 (one interface, two stores).
+    /// ที่เก็บ JSON ความคืบหน้า WebGL ใช้ <see cref="LocalStorageProgressStore"/>
+    /// Editor และแพลตฟอร์มอื่นใช้ <see cref="PlayerPrefsProgressStore"/> (story-005 ข้อ 2 และ 4)
     /// </summary>
-    public interface IProgressStore
+    public interface IProgressStore // ที่เก็บเซฟ
     {
-        /// <summary>The saved JSON, or null/empty when nothing is saved or storage is unavailable.</summary>
-        string Load();
+        /// <summary>JSON ที่เซฟไว้ หรือ null/ว่างถ้ายังไม่มีหรือใช้ที่เก็บไม่ได้</summary>
+        string Load(); // โหลดเซฟ
 
-        /// <summary>Writes <paramref name="json"/>. Must not throw when storage is unavailable.</summary>
-        void Save(string json);
+        /// <summary>เขียน <paramref name="json"/> ห้าม throw ถ้าใช้ที่เก็บไม่ได้</summary>
+        void Save(string json); // บันทึกเซฟ
     }
 }

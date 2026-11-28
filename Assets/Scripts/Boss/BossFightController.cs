@@ -1,382 +1,334 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.SceneManagement;
-using WeatherForSale.Obby;
+using System; // ใช้ Action สำหรับ event
+using System.Collections; // ใช้ IEnumerator สำหรับ coroutine
+using System.Collections.Generic; // ใช้ List
+using UnityEngine; // API หลักของ Unity
+using UnityEngine.Rendering; // ใช้ ShadowCastingMode
+using UnityEngine.SceneManagement; // ใช้โหลดฉากใหม่
+using WeatherForSale.Obby; // ใช้ PlayerController
 
-namespace WeatherForSale.Boss
+namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
 {
-    /// <summary>How the boss fight ended.</summary>
-    public enum BossResult
+    /// <summary>ผลจบของการสู้บอส.</summary>
+    public enum BossResult // ผลการสู้
     {
-        /// <summary>The boss is sealed in the purple bottle.</summary>
-        Won,
-        /// <summary>Player HP reached 0.</summary>
-        PlayerDown,
-        /// <summary>The time limit ran out.</summary>
-        TimeUp,
+        /// <summary>ผนึกบอสในขวดม่วงได้.</summary>
+        Won, // ชนะ
+        /// <summary>ผู้เล่นแพ้ (ตกสนาม).</summary>
+        PlayerDown, // ผู้เล่นแพ้
+        /// <summary>หมดเวลา.</summary>
+        TimeUp, // หมดเวลา
     }
 
     /// <summary>
-    /// Runs one Tempest fight in the boss arena: the time limit, the throws (a hit throws Sam back; there is no health: falling off the
-    /// arena ends the fight), the win and lose results, and the shapes the attack patterns spawn (it is their <see cref="IBossArena"/>).
-    /// The same scene serves Story Mode (story 006) and Freeplay (story 007): they listen to
-    /// <see cref="Finished"/> and <see cref="ContinueRequested"/> and decide where to go next; with no
-    /// listener the Continue button simply reloads the arena.
-    /// Implements: story-008 criteria 1, 3, 4, 7, 8 and the Implementation Notes (result by event).
+    /// คุมการสู้ Tempest หนึ่งครั้ง: เวลา, การผลักผู้เล่น (ไม่มีเลือด ตกสนามคือแพ้), ผลแพ้ชนะ และรูปที่ท่าโจมตีสร้าง
+    /// (เป็น <see cref="IBossArena"/> ของท่า). Story Mode และ Freeplay ใช้ฉากเดียวกันโดยฟัง <see cref="Finished"/>
+    /// และ <see cref="ContinueRequested"/>; ถ้าไม่มีใครฟัง ปุ่ม Continue จะโหลดสนามใหม่. Implements: story-008 criteria 1, 3, 4, 7, 8.
     /// </summary>
-    public sealed class BossFightController : MonoBehaviour, IBossArena
+    public sealed class BossFightController : MonoBehaviour, IBossArena // ตัวคุมการสู้บอสและสนาม
     {
-        [SerializeField] private BossConfig config;
-        [SerializeField] private PlayerController player;
-        [SerializeField] private TempestBoss boss;
-        [SerializeField] private BossSky sky;
-        [SerializeField, Tooltip("Floor centre; its position is the middle of the arena floor surface.")] private Transform arenaCenter;
-        [SerializeField, Tooltip("Where the player starts and returns to after falling off.")] private Transform playerStart;
-        [SerializeField, Tooltip("The Storm Crystal prefab dropped after a suction in the later phases.")] private GameObject crystalPrefab;
-        [SerializeField] private BossSuction suction;
-        [SerializeField, Tooltip("Purple bottle on the floor; hidden until the boss is drawn in.")] private GameObject bottle;
-        [SerializeField, Tooltip("Start the fight when the scene starts. Off when a caller starts it with StartFight.")] private bool autoStart = true;
+        [SerializeField] private BossConfig config; // ค่าตั้งการสู้บอส
+        [SerializeField] private PlayerController player; // ตัวผู้เล่น
+        [SerializeField] private TempestBoss boss; // ตัวบอส
+        [SerializeField] private BossSky sky; // ท้องฟ้าฉากบอส
+        [SerializeField, Tooltip("Floor centre; its position is the middle of the arena floor surface.")] private Transform arenaCenter; // จุดกลางพื้นสนาม
+        [SerializeField, Tooltip("Where the player starts and returns to after falling off.")] private Transform playerStart; // จุดเริ่มของผู้เล่น
+        [SerializeField, Tooltip("The Storm Crystal prefab dropped after a suction in the later phases.")] private GameObject crystalPrefab; // prefab คริสตัล
+        [SerializeField] private BossSuction suction; // ระบบดูด
+        [SerializeField, Tooltip("Purple bottle on the floor; hidden until the boss is drawn in.")] private GameObject bottle; // ขวดม่วงบนพื้น
+        [SerializeField, Tooltip("Start the fight when the scene starts. Off when a caller starts it with StartFight.")] private bool autoStart = true; // เริ่มสู้เองตอนเปิดฉาก
 
-        private readonly List<GameObject> shapes = new List<GameObject>();
-        private readonly List<Coroutine> routines = new List<Coroutine>();
-        private Material shapeMaterial;
-        private bool running;
-        private bool finished;
-        private float immuneUntil;
-        private GameObject crystal;
+        private readonly List<GameObject> shapes = new List<GameObject>(); // รูปที่สร้างไว้ทั้งหมด
+        private readonly List<Coroutine> routines = new List<Coroutine>(); // coroutine เสริมของท่า
+        private Material shapeMaterial; // material ร่วมของรูปทุกอัน
+        private bool running; // การสู้กำลังเดิน
+        private bool finished; // การสู้จบแล้ว
+        private float immuneUntil; // เวลาที่หมดอมตะ
+        private GameObject crystal; // คริสตัลที่อยู่ในฉาก
 
-        /// <summary>Seconds left on the clock.</summary>
-        public float TimeRemaining { get; private set; }
+        /// <summary>เวลาที่เหลือ (วินาที).</summary>
+        public float TimeRemaining { get; private set; } // เวลาที่เหลือ
 
-        /// <summary>Seconds the fight has taken so far (the secret stars are judged on it).</summary>
-        public float SecondsUsed => config != null ? config.fightSeconds - TimeRemaining : 0f;
+        /// <summary>เวลาที่ใช้ไปแล้ว (ใช้ตัดสินดาวลับ).</summary>
+        public float SecondsUsed => config != null ? config.fightSeconds - TimeRemaining : 0f; // เวลาที่ใช้ไป
 
-        /// <summary>Secret stars (1-3) this fight earns; 0 unless won.</summary>
-        public int SecretStars => Result == BossResult.Won && config != null ? config.SecretStarsFor(SecondsUsed) : 0;
+        /// <summary>ดาวลับ (1-3) ที่ได้; 0 ถ้าไม่ชนะ.</summary>
+        public int SecretStars => Result == BossResult.Won && config != null ? config.SecretStarsFor(SecondsUsed) : 0; // ดาวลับที่ได้
 
-        /// <summary>The result, or null while the fight is on.</summary>
-        public BossResult? Result { get; private set; }
+        /// <summary>ผลการสู้ หรือ null ระหว่างสู้.</summary>
+        public BossResult? Result { get; private set; } // ผลการสู้
 
-        /// <summary>Raised once with the result (after the win animation for <see cref="BossResult.Won"/>).</summary>
-        public event Action<BossResult> Finished;
+        /// <summary>เรียกครั้งเดียวพร้อมผล (สำหรับ Won หลังแอนิเมชันชนะ).</summary>
+        public event Action<BossResult> Finished; // แจ้งจบการสู้
 
-        /// <summary>Raised when the player presses Continue on the victory panel. No listener: the arena reloads.</summary>
-        public event Action ContinueRequested;
+        /// <summary>เรียกเมื่อกด Continue บนหน้าชนะ. ไม่มีผู้ฟัง: โหลดสนามใหม่.</summary>
+        public event Action ContinueRequested; // แจ้งกดไปต่อ
 
-        /// <summary>Raised when Sam is thrown by a hit.</summary>
-        public event Action PlayerHit;
+        /// <summary>เรียกเมื่อ Sam โดนผลัก.</summary>
+        public event Action PlayerHit; // แจ้งผู้เล่นโดน
 
-        /// <summary>Raised when the Storm Crystal is picked up.</summary>
-        public event Action CrystalCollected;
+        /// <summary>เรียกเมื่อเก็บคริสตัล.</summary>
+        public event Action CrystalCollected; // แจ้งเก็บคริสตัล
 
-        /// <summary>Raised on every <see cref="Flash"/>.</summary>
-        public event Action Flashed;
+        /// <summary>เรียกทุกครั้งที่ <see cref="Flash"/>.</summary>
+        public event Action Flashed; // แจ้งแฟลช
 
-        /// <summary>The config in use.</summary>
-        public BossConfig Config => config;
-
-        /// <inheritdoc />
-        public Vector3 Center => arenaCenter != null ? arenaCenter.position : Vector3.zero;
+        /// <summary>config ที่ใช้อยู่.</summary>
+        public BossConfig Config => config; // อ่าน config
 
         /// <inheritdoc />
-        public float Radius => config != null ? config.arenaRadius : 14f;
+        public Vector3 Center => arenaCenter != null ? arenaCenter.position : Vector3.zero; // จุดกลางสนาม
 
         /// <inheritdoc />
-        public Transform Player => player != null ? player.transform : null;
+        public float Radius => config != null ? config.arenaRadius : 14f; // รัศมีสนาม
 
         /// <inheritdoc />
-        public float WarningHeight => 0.12f;
+        public Transform Player => player != null ? player.transform : null; // transform ผู้เล่น
 
         /// <inheritdoc />
-        public Transform Boss => boss != null ? boss.transform : null;
+        public float WarningHeight => 0.12f; // ความสูงรูปเตือนเหนือพื้น
 
         /// <inheritdoc />
-        public float BossRestHeight => boss != null ? boss.RestHeight : (config != null ? config.bossHoverHeight : 0f);
+        public Transform Boss => boss != null ? boss.transform : null; // transform บอส
 
         /// <inheritdoc />
-        public void SetBossHeight(float centreHeight)
+        public float BossRestHeight => boss != null ? boss.RestHeight : (config != null ? config.bossHoverHeight : 0f); // ความสูงพักของบอส
+
+        /// <inheritdoc />
+        public void SetBossHeight(float centreHeight) // ตั้งความสูงบอส
         {
-            if (boss != null) boss.SetTargetHeight(centreHeight);
+            if (boss != null) boss.SetTargetHeight(centreHeight); // ส่งต่อให้บอส
         }
 
         /// <inheritdoc />
-        public void SetBossMoving(bool moving)
+        public void SetBossMoving(bool moving) // บอกว่าท่าขยับบอสเอง
         {
-            if (boss != null) boss.attackMovesBoss = moving;
+            if (boss != null) boss.attackMovesBoss = moving; // ส่งต่อให้บอส
         }
 
-        private void Awake()
+        private void Awake() // เตรียมตอนสร้าง
         {
-            shapeMaterial = new Material(Shader.Find("Sprites/Default"));
-            if (bottle != null) bottle.SetActive(false);
-            TimeRemaining = config.fightSeconds;
+            shapeMaterial = new Material(Shader.Find("Sprites/Default")); // material โปร่งใสของรูป
+            if (bottle != null) bottle.SetActive(false); // ซ่อนขวดไว้ก่อน
+            TimeRemaining = config.fightSeconds; // ตั้งเวลาเต็ม
         }
 
-        private void OnEnable()
+        private void OnEnable() // ผูก event ของบอส
         {
-            boss.DefeatStarted += OnBossDefeatStarted;
-            boss.Defeated += OnBossDefeated;
-            boss.ItemDropped += OnItemDropped;
+            boss.DefeatStarted += OnBossDefeatStarted; // ฟังเริ่มแพ้
+            boss.Defeated += OnBossDefeated; // ฟังแพ้เสร็จ
+            boss.ItemDropped += OnItemDropped; // ฟังดรอปคริสตัล
         }
 
-        private void OnDisable()
+        private void OnDisable() // ยกเลิก event ของบอส
         {
-            boss.DefeatStarted -= OnBossDefeatStarted;
-            boss.Defeated -= OnBossDefeated;
-            boss.ItemDropped -= OnItemDropped;
+            boss.DefeatStarted -= OnBossDefeatStarted; // เลิกฟังเริ่มแพ้
+            boss.Defeated -= OnBossDefeated; // เลิกฟังแพ้เสร็จ
+            boss.ItemDropped -= OnItemDropped; // เลิกฟังดรอปคริสตัล
         }
 
-        private void Start()
+        private void Start() // เริ่มฉาก
         {
-            boss.Initialize(this);
-            if (autoStart) StartFight();
+            boss.Initialize(this); // ให้สนามแก่บอส
+            if (autoStart) StartFight(); // เริ่มสู้อัตโนมัติ
         }
 
-        /// <summary>Starts the clock and the boss. Ignored when already running or over.</summary>
-        public void StartFight()
+        /// <summary>เริ่มนาฬิกาและบอส. ไม่ทำอะไรถ้าเริ่มแล้วหรือจบแล้ว.</summary>
+        public void StartFight() // เริ่มการสู้
         {
-            if (running || finished) return;
-            running = true;
-            boss.Begin();
+            if (running || finished) return; // เริ่มแล้วหรือจบแล้ว ข้าม
+            running = true; // เริ่มเดินเวลา
+            boss.Begin(); // บอสเริ่มโจมตี
         }
 
-        private void Update()
+        private void Update() // ทำงานทุกเฟรม
         {
-            if (!running) return;
-            TimeRemaining = Mathf.Max(0f, TimeRemaining - Time.deltaTime);
-            if (TimeRemaining <= 0f)
+            if (!running) return; // ไม่ได้สู้ ข้าม
+            TimeRemaining = Mathf.Max(0f, TimeRemaining - Time.deltaTime); // ลดเวลา
+            if (TimeRemaining <= 0f) { Finish(BossResult.TimeUp); return; } // หมดเวลา แพ้
+            if (player.transform.position.y < Center.y - config.fallDeathDepth) Finish(BossResult.PlayerDown); // ตกขอบสนาม แพ้
+        }
+
+        /// <summary>โหลดสนามใหม่ (Try Again ตอน Game Over).</summary>
+        public void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name); // โหลดฉากเดิมใหม่
+
+        /// <summary>Continue บนหน้าชนะ: บอกผู้ฟัง หรือโหลดใหม่ถ้าไม่มีใครฟัง.</summary>
+        public void Continue() // กดไปต่อ
+        {
+            if (ContinueRequested != null) ContinueRequested.Invoke(); // มีผู้ฟัง ให้ผู้ฟังจัดการ
+            else Restart(); // ไม่มี โหลดใหม่
+        }
+
+        private void OnItemDropped() // บอสดรอปคริสตัล
+        {
+            if (crystalPrefab == null || suction == null) return; // ไม่มี prefab หรือระบบดูด ข้าม
+            ClearCrystal(); // ลบคริสตัลเก่า
+            Vector2 ring = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(config.itemDropRadius * 0.6f, config.itemDropRadius); // จุดสุ่มรอบกลางสนาม
+            Vector3 spot = Center + new Vector3(ring.x, 1.3f, ring.y); // ตำแหน่งลอยเหนือพื้น
+            crystal = Instantiate(crystalPrefab, spot, Quaternion.identity, transform); // สร้างคริสตัล
+            var item = crystal.GetComponent<SuctionBoostItem>(); // หยิบสคริปต์คริสตัล
+            if (item != null) item.Collected += OnCrystalCollected; // ฟังตอนเก็บ
+        }
+
+        private void OnCrystalCollected() // ผู้เล่นเก็บคริสตัล
+        {
+            suction.Boost(); // บูสต์การดูดครั้งหน้า
+            CrystalCollected?.Invoke(); // แจ้งเก็บคริสตัล
+        }
+
+        private void ClearCrystal() // ลบคริสตัลในฉาก
+        {
+            if (crystal != null) Destroy(crystal); // ทำลายคริสตัล
+            crystal = null; // ล้างตัวอ้างอิง
+        }
+
+        private void OnBossDefeatStarted() // บอสเริ่มแพ้
+        {
+            ClearShapes(); // ลบรูปโจมตีทั้งหมด
+            ClearCrystal(); // ลบคริสตัล
+        }
+
+        private void OnBossDefeated() => StartCoroutine(WinSequence()); // บอสหายไป เริ่มฉากชนะ
+
+        private IEnumerator WinSequence() // ลำดับฉากชนะ
+        {
+            running = false; // หยุดนาฬิกา
+            player.ControlEnabled = false; // ปิดการควบคุม
+            yield return new WaitForSeconds(0.6f); // ขวดดูดพายุส่วนสุดท้าย
+            if (suction != null) suction.ReleasePose(); // เก็บขวด
+            player.ControlEnabled = false; // ปิดการควบคุมอีกครั้ง (ReleasePose เปิดคืน)
+            if (sky != null) // มีท้องฟ้า
             {
-                Finish(BossResult.TimeUp);
-                return;
+                sky.Calm(); // ฟ้าสงบ
+                if (config.rainbowOnWin) sky.ShowRainbow(player.transform.position, player.transform.forward); // รุ้งขึ้นหน้า Sam
             }
-
-            // No wall and no health: Sam is lost when he falls off the edge of the arena.
-            if (player.transform.position.y < Center.y - config.fallDeathDepth) Finish(BossResult.PlayerDown);
+            yield return new WaitForSeconds(3f); // ให้ดูฉากชนะ
+            Result = BossResult.Won; // บันทึกผลชนะ
+            finished = true; // จบการสู้
+            Finished?.Invoke(BossResult.Won); // แจ้งชนะ
         }
 
-        /// <summary>Reloads the arena (Game Over Try Again).</summary>
-        public void Restart()
+        private void Finish(BossResult result) // จบการสู้แบบแพ้
         {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-        }
-
-        /// <summary>Victory panel Continue: tells the listener, or reloads when nobody listens.</summary>
-        public void Continue()
-        {
-            if (ContinueRequested != null) ContinueRequested.Invoke();
-            else Restart();
-        }
-
-        // ------------------------------------------------------------------ results
-
-        private void OnItemDropped()
-        {
-            if (crystalPrefab == null || suction == null) return;
-            ClearCrystal();
-            Vector2 ring = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(config.itemDropRadius * 0.6f, config.itemDropRadius);
-            Vector3 spot = Center + new Vector3(ring.x, 1.3f, ring.y);
-            crystal = Instantiate(crystalPrefab, spot, Quaternion.identity, transform);
-            var item = crystal.GetComponent<SuctionBoostItem>();
-            if (item != null) item.Collected += OnCrystalCollected;
-        }
-
-        private void OnCrystalCollected()
-        {
-            suction.Boost();
-            CrystalCollected?.Invoke();
-        }
-
-        private void ClearCrystal()
-        {
-            if (crystal != null) Destroy(crystal);
-            crystal = null;
-        }
-
-        private void OnBossDefeatStarted()
-        {
-            ClearShapes();
-            ClearCrystal();
-        }
-
-        private void OnBossDefeated()
-        {
-            StartCoroutine(WinSequence());
-        }
-
-        private IEnumerator WinSequence()
-        {
-            running = false;
-            player.ControlEnabled = false;
-            yield return new WaitForSeconds(0.6f); // the bottle takes the last of the storm
-            if (suction != null) suction.ReleasePose();
-            player.ControlEnabled = false;
-            if (sky != null)
-            {
-                sky.Calm();
-                // The rainbow rises in front of Sam, the way he faces.
-                if (config.rainbowOnWin) sky.ShowRainbow(player.transform.position, player.transform.forward);
-            }
-            yield return new WaitForSeconds(3f);
-            Result = BossResult.Won;
-            finished = true;
-            Finished?.Invoke(BossResult.Won);
-        }
-
-        private IEnumerator GrowBottle()
-        {
-            bottle.SetActive(true);
-            Vector3 full = bottle.transform.localScale;
-            for (float t = 0f; t < 0.6f; t += Time.deltaTime)
-            {
-                bottle.transform.localScale = full * Mathf.SmoothStep(0.01f, 1f, t / 0.6f);
-                yield return null;
-            }
-            bottle.transform.localScale = full;
-        }
-
-        private void Finish(BossResult result)
-        {
-            if (finished) return;
-            finished = true;
-            running = false;
-            Result = result;
-            boss.Stop();
-            StopAllRoutines();
-            ClearShapes();
-            ClearCrystal();
-            player.ControlEnabled = false;
-            Finished?.Invoke(result);
-        }
-
-        // ------------------------------------------------------------------ IBossArena
-
-        /// <inheritdoc />
-        public Coroutine StartRoutine(IEnumerator routine)
-        {
-            Coroutine c = StartCoroutine(routine);
-            routines.Add(c);
-            return c;
+            if (finished) return; // จบไปแล้ว ข้าม
+            finished = true; // จำว่าจบ
+            running = false; // หยุดนาฬิกา
+            Result = result; // บันทึกผล
+            boss.Stop(); // หยุดบอส
+            StopAllRoutines(); // หยุด coroutine ของท่า
+            ClearShapes(); // ลบรูปทั้งหมด
+            ClearCrystal(); // ลบคริสตัล
+            player.ControlEnabled = false; // ปิดการควบคุม
+            Finished?.Invoke(result); // แจ้งผล
         }
 
         /// <inheritdoc />
-        public GameObject SpawnDisc(Vector3 center, float radius, Color color)
+        public Coroutine StartRoutine(IEnumerator routine) // เริ่ม coroutine เสริมของท่า
         {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = "BossDisc";
-            go.GetComponent<MeshFilter>().sharedMesh = BossShapes.Disc; // round, not the cylinder's few-sided look
-            go.transform.SetParent(transform, false);
-            go.transform.position = center;
-            go.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
-            return Track(go, color);
+            Coroutine c = StartCoroutine(routine); // เริ่ม coroutine
+            routines.Add(c); // จำไว้เพื่อหยุดทีหลัง
+            return c; // คืนให้ผู้เรียก
         }
 
         /// <inheritdoc />
-        public GameObject SpawnBox(Vector3 center, Vector3 size, Quaternion rotation, Color color)
+        public GameObject SpawnDisc(Vector3 center, float radius, Color color) // สร้างแผ่นวงกลม
         {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = "BossBox";
-            go.transform.SetParent(transform, false);
-            go.transform.SetPositionAndRotation(center, rotation);
-            go.transform.localScale = size;
-            return Track(go, color);
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder); // เริ่มจาก cylinder
+            go.name = "BossDisc"; // ตั้งชื่อ
+            go.GetComponent<MeshFilter>().sharedMesh = BossShapes.Disc; // ใช้ mesh กลมเนียนแทน
+            go.transform.SetParent(transform, false); // ผูกกับตัวคุม
+            go.transform.position = center; // วางตำแหน่ง
+            go.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f); // แผ่นบางตามรัศมี
+            return Track(go, color); // ตั้งสีและจำไว้
         }
 
         /// <inheritdoc />
-        public void Release(GameObject shape)
+        public GameObject SpawnBox(Vector3 center, Vector3 size, Quaternion rotation, Color color) // สร้างกล่อง
         {
-            if (shape == null) return;
-            shapes.Remove(shape);
-            Destroy(shape);
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube); // เริ่มจาก cube
+            go.name = "BossBox"; // ตั้งชื่อ
+            go.transform.SetParent(transform, false); // ผูกกับตัวคุม
+            go.transform.SetPositionAndRotation(center, rotation); // วางตำแหน่งและหมุน
+            go.transform.localScale = size; // ตั้งขนาด
+            return Track(go, color); // ตั้งสีและจำไว้
         }
 
         /// <inheritdoc />
-        public void HitPlayer(Vector3 pushDirection, float pushSpeed)
+        public void Release(GameObject shape) // ลบรูปหนึ่งอัน
         {
-            if (!running || Time.time < immuneUntil) return;
-            immuneUntil = Time.time + config.hitImmuneSeconds;
-            PlayerHit?.Invoke();
-
-            pushDirection.y = 0f;
-            if (pushDirection.sqrMagnitude > 0.0001f && pushSpeed > 0f)
-            {
-                player.Launch(pushDirection.normalized * pushSpeed + Vector3.up * (pushSpeed * 0.3f));
-            }
+            if (shape == null) return; // ไม่มีรูป ข้าม
+            shapes.Remove(shape); // เอาออกจากรายการ
+            Destroy(shape); // ทำลายรูป
         }
 
         /// <inheritdoc />
-        public GameObject SpawnMesh(Mesh mesh, Vector3 position, Color color)
+        public void HitPlayer(Vector3 pushDirection, float pushSpeed) // ผลักผู้เล่นกระเด็น
         {
-            var go = new GameObject("BossMeshShape", typeof(MeshFilter), typeof(MeshRenderer), typeof(OwnedMesh));
-            go.transform.SetParent(transform, false);
-            go.transform.position = position;
-            go.GetComponent<MeshFilter>().sharedMesh = mesh;
-            go.GetComponent<OwnedMesh>().mesh = mesh;
-            var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = shapeMaterial;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            var block = new MaterialPropertyBlock();
-            block.SetColor("_Color", color);
-            r.SetPropertyBlock(block);
-            shapes.Add(go);
-            return go;
+            if (!running || Time.time < immuneUntil) return; // ไม่ได้สู้หรือยังอมตะ ข้าม
+            immuneUntil = Time.time + config.hitImmuneSeconds; // เริ่มช่วงอมตะ
+            PlayerHit?.Invoke(); // แจ้งผู้เล่นโดน
+
+            pushDirection.y = 0f; // ผลักแนวราบ
+            if (pushDirection.sqrMagnitude > 0.0001f && pushSpeed > 0f) // มีทิศและแรง
+                player.Launch(pushDirection.normalized * pushSpeed + Vector3.up * (pushSpeed * 0.3f)); // ดีดผู้เล่นออกและขึ้นเล็กน้อย
         }
 
         /// <inheritdoc />
-        public void Flash()
+        public GameObject SpawnMesh(Mesh mesh, Vector3 position, Color color) // สร้างรูปจาก mesh
         {
-            if (sky != null) sky.Flash();
-            Flashed?.Invoke();
+            var go = new GameObject("BossMeshShape", typeof(MeshFilter), typeof(MeshRenderer), typeof(OwnedMesh)); // object พร้อม component
+            go.transform.SetParent(transform, false); // ผูกกับตัวคุม
+            go.transform.position = position; // วางตำแหน่ง
+            go.GetComponent<MeshFilter>().sharedMesh = mesh; // ใส่ mesh
+            go.GetComponent<OwnedMesh>().mesh = mesh; // ให้ลบ mesh พร้อมรูป
+            return Track(go, color); // ตั้งสีและจำไว้
         }
 
-        private GameObject Track(GameObject go, Color color)
+        /// <inheritdoc />
+        public void Flash() // แฟลชฟ้าผ่า
         {
-            Collider col = go.GetComponent<Collider>();
-            if (col != null) DestroyImmediate(col); // a shape only warns or hurts through code; it must never block the player
-            var r = go.GetComponent<Renderer>();
-            r.sharedMaterial = shapeMaterial;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            var block = new MaterialPropertyBlock();
-            block.SetColor("_Color", color);
-            r.SetPropertyBlock(block);
-            shapes.Add(go);
-            return go;
+            if (sky != null) sky.Flash(); // แฟลชแสงฟ้า
+            Flashed?.Invoke(); // แจ้งแฟลช (HUD)
         }
 
-        private void StopAllRoutines()
+        private GameObject Track(GameObject go, Color color) // ตั้งค่าการแสดงผลของรูปและจำไว้
         {
-            foreach (Coroutine c in routines)
-            {
-                if (c != null) StopCoroutine(c);
-            }
-            routines.Clear();
+            Collider col = go.GetComponent<Collider>(); // หา collider
+            if (col != null) DestroyImmediate(col); // ลบทิ้ง รูปห้ามขวางผู้เล่น
+            var r = go.GetComponent<Renderer>(); // หยิบ renderer
+            r.sharedMaterial = shapeMaterial; // ใช้ material ร่วม
+            r.shadowCastingMode = ShadowCastingMode.Off; // ไม่ทำเงา
+            r.receiveShadows = false; // ไม่รับเงา
+            var block = new MaterialPropertyBlock(); // บล็อกค่า material
+            block.SetColor("_Color", color); // ใส่สี
+            r.SetPropertyBlock(block); // ส่งให้ renderer
+            shapes.Add(go); // จำไว้เพื่อลบตอนจบ
+            return go; // คืนรูป
         }
 
-        private void ClearShapes()
+        private void StopAllRoutines() // หยุด coroutine เสริมทั้งหมด
         {
-            foreach (GameObject go in shapes)
-            {
-                if (go != null) Destroy(go);
-            }
-            shapes.Clear();
+            foreach (Coroutine c in routines) // วนทุกตัว
+                if (c != null) StopCoroutine(c); // หยุดตัวที่ยังมี
+            routines.Clear(); // ล้างรายการ
+        }
+
+        private void ClearShapes() // ลบรูปทั้งหมด
+        {
+            foreach (GameObject go in shapes) // วนทุกรูป
+                if (go != null) Destroy(go); // ทำลายรูปที่ยังอยู่
+            shapes.Clear(); // ล้างรายการ
+        }
+    }
+
+    /// <summary>ทำลาย mesh ที่สร้างขึ้นพร้อมกับรูป.</summary>
+    public sealed class OwnedMesh : MonoBehaviour // ตัวช่วยลบ mesh
+    {
+        /// <summary>mesh ที่จะทำลาย.</summary>
+        public Mesh mesh; // mesh ของรูปนี้
+
+        private void OnDestroy() // เมื่อรูปถูกทำลาย
+        {
+            if (mesh != null) Destroy(mesh); // ทำลาย mesh ด้วย
         }
     }
 }
-
-    namespace WeatherForSale.Boss
-    {
-        /// <summary>Destroys the procedural mesh of a shape together with the shape.</summary>
-        public sealed class OwnedMesh : MonoBehaviour
-        {
-            /// <summary>The mesh to destroy.</summary>
-            public Mesh mesh;
-
-            private void OnDestroy()
-            {
-                if (mesh != null) Destroy(mesh);
-            }
-        }
-    }

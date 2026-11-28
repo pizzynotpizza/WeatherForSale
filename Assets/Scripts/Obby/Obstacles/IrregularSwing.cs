@@ -1,83 +1,76 @@
-using UnityEngine;
+using UnityEngine; // ใช้คลาสของ Unity
 
-namespace WeatherForSale.Obby
+namespace WeatherForSale.Obby // กลุ่มโค้ดของด่าน Obby
 {
     /// <summary>
-    /// A pendulum swing with an irregular rhythm, for hanging bridges the player must read rather than count:
-    /// angle = A(t) * sin(phase(t)), where the amplitude A(t) = base + variation * sin(2 pi t / amplitudePeriod)
-    /// drifts between (base - variation) and (base + variation), and phase(t) = 2 pi t / period
-    /// + wobble * sin(2 pi t / wobblePeriod) speeds up and slows down each swing. The phase always moves
-    /// forward (the wobble is capped), so every swing still reaches its current amplitude at both ends: a
-    /// boarding moment comes once per swing, at least at the smallest amplitude. Periods that do not divide
-    /// each other keep the pattern from repeating soon.
-    /// Same use as <see cref="PendulumSwing"/>: children hang from this transform, <c>keepUpright</c> keeps a
-    /// standable deck level. Driven by absolute time, so the motion is deterministic and frame-rate independent.
-    /// Implements: story-004, Valley 2 (long irregular suspension bridges).
+    /// ลูกตุ้มจังหวะไม่สม่ำเสมอสำหรับสะพานแขวนที่ต้องอ่านจังหวะ: มุม = A(t) * sin(phase(t)),
+    /// A(t) = base + variation * sin(2 pi t / amplitudePeriod), phase(t) = 2 pi t / period + wobble * sin(2 pi t / wobblePeriod).
+    /// phase เดินหน้าเสมอ (จำกัด wobble) จึงแกว่งถึงสุดทั้งสองข้างทุกครั้ง. ใช้แบบเดียวกับ <see cref="PendulumSwing"/>.
+    /// ใช้เวลาจริงจึงไม่ขึ้นกับ frame rate. Implements: story-004 Valley 2.
     /// </summary>
-    [DefaultExecutionOrder(-50)]
-    public sealed class IrregularSwing : MonoBehaviour
+    [DefaultExecutionOrder(-50)] // ทำงานก่อนสคริปต์ทั่วไป
+    public sealed class IrregularSwing : MonoBehaviour // ลูกตุ้มจังหวะไม่แน่นอน
     {
-        /// <summary>Largest allowed wobble as a fraction of the one that would stop the phase (keeps it moving forward).</summary>
-        private const float MaxWobbleFraction = 0.9f;
+        /// <summary>wobble สูงสุดเป็นสัดส่วนของค่าที่จะทำให้ phase หยุด (กันแกว่งถอยหลัง)</summary>
+        private const float MaxWobbleFraction = 0.9f; // จำกัด wobble ที่ 90%
 
-        [SerializeField, Tooltip("Local axis the swing rotates around. (1,0,0) swings front-to-back along local Z.")]
-        private Vector3 swingAxis = Vector3.right;
+        [SerializeField, Tooltip("Local axis the swing rotates around. (1,0,0) swings front-to-back along local Z.")] // แกนแกว่ง
+        private Vector3 swingAxis = Vector3.right; // แกนหมุน
 
-        [SerializeField, Range(0f, 80f), Tooltip("Middle amplitude, degrees.")]
-        private float baseAmplitudeDegrees = 14f;
+        [SerializeField, Range(0f, 80f), Tooltip("Middle amplitude, degrees.")] // มุมกลาง
+        private float baseAmplitudeDegrees = 14f; // มุมแกว่งเฉลี่ย
 
-        [SerializeField, Range(0f, 40f), Tooltip("How far the amplitude drifts above and below the middle, degrees.")]
-        private float amplitudeVariationDegrees = 4f;
+        [SerializeField, Range(0f, 40f), Tooltip("How far the amplitude drifts above and below the middle, degrees.")] // มุมที่แปรผัน
+        private float amplitudeVariationDegrees = 4f; // มุมที่เพิ่ม/ลดจากค่ากลาง
 
-        [SerializeField, Min(0.1f), Tooltip("Seconds for the amplitude to drift up, down and back.")]
-        private float amplitudePeriodSeconds = 9.7f;
+        [SerializeField, Min(0.1f), Tooltip("Seconds for the amplitude to drift up, down and back.")] // คาบของมุม
+        private float amplitudePeriodSeconds = 9.7f; // เวลาที่มุมขึ้นลงครบรอบ
 
-        [SerializeField, Min(0.1f), Tooltip("Average seconds for one full swing (there and back).")]
-        private float periodSeconds = 4f;
+        [SerializeField, Min(0.1f), Tooltip("Average seconds for one full swing (there and back).")] // คาบแกว่ง
+        private float periodSeconds = 4f; // วินาทีต่อการแกว่งไป-กลับ
 
-        [SerializeField, Min(0f), Tooltip("How much each swing speeds up / slows down, radians of phase. Capped so the swing never stops or reverses.")]
-        private float wobbleRadians = 0.5f;
+        [SerializeField, Min(0f), Tooltip("How much each swing speeds up / slows down, radians of phase. Capped so the swing never stops or reverses.")] // ความไม่สม่ำเสมอ
+        private float wobbleRadians = 0.5f; // เร่ง/ชะลอการแกว่ง
 
-        [SerializeField, Min(0.1f), Tooltip("Seconds for the speed-up / slow-down cycle.")]
-        private float wobblePeriodSeconds = 6.1f;
+        [SerializeField, Min(0.1f), Tooltip("Seconds for the speed-up / slow-down cycle.")] // คาบของ wobble
+        private float wobblePeriodSeconds = 6.1f; // เวลารอบเร่ง/ชะลอ
 
-        [SerializeField, Tooltip("Time offset, seconds.")]
-        private float phaseSeconds;
+        [SerializeField, Tooltip("Time offset, seconds.")] // เลื่อนเวลา
+        private float phaseSeconds; // เลื่อนเฟส
 
-        [SerializeField, Tooltip("Child kept at its starting world rotation while the rope swings (a standable deck). Optional.")]
-        private Transform keepUpright;
+        [SerializeField, Tooltip("Child kept at its starting world rotation while the rope swings (a standable deck). Optional.")] // พื้นที่ไม่ให้เอียง
+        private Transform keepUpright; // พื้นสะพานที่ตั้งตรงเสมอ
 
-        private Quaternion baseLocalRotation;
-        private Quaternion uprightWorldRotation = Quaternion.identity;
+        private Quaternion baseLocalRotation; // มุมเริ่มต้น
+        private Quaternion uprightWorldRotation = Quaternion.identity; // มุมโลกของพื้นตอนเริ่ม
 
-        /// <summary>Widest swing reached, degrees (base + variation).</summary>
-        public float MaxAmplitudeDegrees => baseAmplitudeDegrees + Mathf.Abs(amplitudeVariationDegrees);
+        /// <summary>มุมแกว่งกว้างสุด (base + variation)</summary>
+        public float MaxAmplitudeDegrees => baseAmplitudeDegrees + Mathf.Abs(amplitudeVariationDegrees); // มุมกว้างสุด
 
-        /// <summary>Smallest swing amplitude reached, degrees (base - variation, not below zero).</summary>
-        public float MinAmplitudeDegrees => Mathf.Max(0f, baseAmplitudeDegrees - Mathf.Abs(amplitudeVariationDegrees));
+        /// <summary>มุมแกว่งแคบสุด (base - variation, ไม่ต่ำกว่า 0)</summary>
+        public float MinAmplitudeDegrees => Mathf.Max(0f, baseAmplitudeDegrees - Mathf.Abs(amplitudeVariationDegrees)); // มุมแคบสุด
 
-        /// <summary>Swing angle in degrees at absolute time <paramref name="time"/> (seconds; the phase offset is added here).</summary>
-        public float AngleAt(float time)
+        /// <summary>มุมแกว่ง (องศา) ณ เวลา <paramref name="time"/> (บวกเฟสให้แล้ว)</summary>
+        public float AngleAt(float time) // คำนวณมุม ณ เวลาที่กำหนด
         {
-            float t = time + phaseSeconds;
-            float amplitude = baseAmplitudeDegrees + amplitudeVariationDegrees * Mathf.Sin(t * 2f * Mathf.PI / amplitudePeriodSeconds);
-            // d(phase)/dt = 2pi/P + wobble * 2pi/Pw * cos(...) stays positive while wobble < Pw / P.
-            float wobble = Mathf.Min(wobbleRadians, MaxWobbleFraction * wobblePeriodSeconds / periodSeconds);
-            float phase = t * 2f * Mathf.PI / periodSeconds + wobble * Mathf.Sin(t * 2f * Mathf.PI / wobblePeriodSeconds);
-            return amplitude * Mathf.Sin(phase);
+            float t = time + phaseSeconds; // เวลาหลังเลื่อนเฟส
+            float amplitude = baseAmplitudeDegrees + amplitudeVariationDegrees * Mathf.Sin(t * 2f * Mathf.PI / amplitudePeriodSeconds); // มุมสูงสุดตอนนี้
+            float wobble = Mathf.Min(wobbleRadians, MaxWobbleFraction * wobblePeriodSeconds / periodSeconds); // จำกัด wobble ให้ phase เดินหน้าเสมอ
+            float phase = t * 2f * Mathf.PI / periodSeconds + wobble * Mathf.Sin(t * 2f * Mathf.PI / wobblePeriodSeconds); // เฟสที่เร่ง/ชะลอ
+            return amplitude * Mathf.Sin(phase); // มุมแกว่งตอนนี้
         }
 
-        private void Awake()
+        private void Awake() // ตั้งค่าตอนเริ่ม
         {
-            ObstacleUtility.EnsureKinematicBody(gameObject);
-            baseLocalRotation = transform.localRotation;
-            if (keepUpright != null) uprightWorldRotation = keepUpright.rotation;
+            ObstacleUtility.EnsureKinematicBody(gameObject); // ใส่ Rigidbody kinematic
+            baseLocalRotation = transform.localRotation; // จำมุมเริ่ม
+            if (keepUpright != null) uprightWorldRotation = keepUpright.rotation; // จำมุมพื้น
         }
 
-        private void Update()
+        private void Update() // ทุกเฟรม
         {
-            transform.localRotation = baseLocalRotation * Quaternion.AngleAxis(AngleAt(Time.time), swingAxis.normalized);
-            if (keepUpright != null) keepUpright.rotation = uprightWorldRotation;
+            transform.localRotation = baseLocalRotation * Quaternion.AngleAxis(AngleAt(Time.time), swingAxis.normalized); // หมุนตามมุม
+            if (keepUpright != null) keepUpright.rotation = uprightWorldRotation; // คืนพื้นให้ตั้งตรง
         }
     }
 }

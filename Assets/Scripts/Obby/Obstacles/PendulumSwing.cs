@@ -1,49 +1,45 @@
-using UnityEngine;
+using UnityEngine; // ใช้คลาสของ Unity
 
-namespace WeatherForSale.Obby
+namespace WeatherForSale.Obby // กลุ่มโค้ดของด่าน Obby
 {
     /// <summary>
-    /// Swings this transform back and forth around a local axis like a pendulum (angle = amplitude *
-    /// sin(time)). Children hang from it: a hazard (trigger collider + <see cref="KillVolume"/>) for a
-    /// swinging Rainbell flower, or a foothold (collider + <see cref="RideableSurface"/>) for a vine the
-    /// player rides. <c>keepUpright</c> stops a foothold from tilting with the rope.
-    /// Driven by absolute time, so the motion is deterministic and frame-rate independent.
-    /// Implements: story-004, Rainforest 1 (swinging Rainbell flowers), Rainforest 2 (swinging vines);
-    /// reusable for Valley (hanging bridge) and Desert.
+    /// แกว่ง transform นี้ไปมารอบแกน local แบบลูกตุ้ม (มุม = amplitude * sin(เวลา)). ลูกที่ห้อยอยู่
+    /// เป็นอันตราย (<see cref="KillVolume"/>) หรือที่เหยียบ (<see cref="RideableSurface"/>) ก็ได้.
+    /// <c>keepUpright</c> กันที่เหยียบเอียงตามเชือก. ใช้เวลาจริงจึงไม่ขึ้นกับ frame rate. Implements: story-004.
     /// </summary>
-    [DefaultExecutionOrder(-50)]
-    public sealed class PendulumSwing : MonoBehaviour
+    [DefaultExecutionOrder(-50)] // ทำงานก่อนสคริปต์ทั่วไป
+    public sealed class PendulumSwing : MonoBehaviour // ลูกตุ้มแกว่ง
     {
-        [SerializeField, Tooltip("Local axis the pendulum rotates around. (1,0,0) swings front-to-back along local Z; (0,0,1) swings left-to-right along local X.")]
-        private Vector3 swingAxis = Vector3.right;
+        [SerializeField, Tooltip("Local axis the pendulum rotates around. (1,0,0) swings front-to-back along local Z; (0,0,1) swings left-to-right along local X.")] // แกนที่แกว่ง
+        private Vector3 swingAxis = Vector3.right; // แกนหมุนของลูกตุ้ม
 
-        [SerializeField, Range(0f, 80f), Tooltip("Peak angle from hanging straight down, degrees.")]
-        private float amplitudeDegrees = 35f;
+        [SerializeField, Range(0f, 80f), Tooltip("Peak angle from hanging straight down, degrees.")] // มุมสูงสุด
+        private float amplitudeDegrees = 35f; // มุมแกว่งสูงสุด (องศา)
 
-        [SerializeField, Min(0.1f), Tooltip("Seconds for one full swing (there and back).")]
-        private float periodSeconds = 3f;
+        [SerializeField, Min(0.1f), Tooltip("Seconds for one full swing (there and back).")] // คาบการแกว่ง
+        private float periodSeconds = 3f; // วินาทีต่อรอบไป-กลับ
 
-        [SerializeField, Tooltip("Time offset of the swing, seconds (half a period = the opposite phase).")]
-        private float phaseSeconds;
+        [SerializeField, Tooltip("Time offset of the swing, seconds (half a period = the opposite phase).")] // เลื่อนเฟส
+        private float phaseSeconds; // เลื่อนเวลาเริ่มแกว่ง
 
-        [SerializeField, Tooltip("Child kept at its starting world rotation while the rope swings (a standable foothold). Optional.")]
-        private Transform keepUpright;
+        [SerializeField, Tooltip("Child kept at its starting world rotation while the rope swings (a standable foothold). Optional.")] // ลูกที่ไม่ให้เอียง
+        private Transform keepUpright; // ที่เหยียบที่ต้องตั้งตรงเสมอ
 
-        private Quaternion baseLocalRotation;
-        private Quaternion uprightWorldRotation = Quaternion.identity;
+        private Quaternion baseLocalRotation; // มุมเริ่มต้น
+        private Quaternion uprightWorldRotation = Quaternion.identity; // มุมโลกของที่เหยียบตอนเริ่ม
 
-        private void Awake()
+        private void Awake() // ตั้งค่าตอนเริ่ม
         {
-            ObstacleUtility.EnsureKinematicBody(gameObject);
-            baseLocalRotation = transform.localRotation;
-            if (keepUpright != null) uprightWorldRotation = keepUpright.rotation;
+            ObstacleUtility.EnsureKinematicBody(gameObject); // ใส่ Rigidbody kinematic
+            baseLocalRotation = transform.localRotation; // จำมุมเริ่มต้น
+            if (keepUpright != null) uprightWorldRotation = keepUpright.rotation; // จำมุมที่เหยียบ
         }
 
-        private void Update()
+        private void Update() // ทุกเฟรม
         {
-            float angle = amplitudeDegrees * Mathf.Sin((Time.time + phaseSeconds) * (2f * Mathf.PI / periodSeconds));
-            transform.localRotation = baseLocalRotation * Quaternion.AngleAxis(angle, swingAxis.normalized);
-            if (keepUpright != null) keepUpright.rotation = uprightWorldRotation;
+            float angle = amplitudeDegrees * Mathf.Sin((Time.time + phaseSeconds) * (2f * Mathf.PI / periodSeconds)); // คำนวณมุมแกว่งตอนนี้
+            transform.localRotation = baseLocalRotation * Quaternion.AngleAxis(angle, swingAxis.normalized); // หมุนตามมุม
+            if (keepUpright != null) keepUpright.rotation = uprightWorldRotation; // คืนที่เหยียบให้ตั้งตรง
         }
     }
 }

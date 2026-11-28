@@ -1,63 +1,61 @@
-using System.Collections;
-using UnityEngine;
+using System.Collections; // ใช้ IEnumerator สำหรับ coroutine
+using UnityEngine; // API หลักของ Unity
 
-namespace WeatherForSale.Boss
+namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
 {
     /// <summary>
-    /// What an attack pattern may ask of the arena: where things are, a place to spawn warning
-    /// shapes, and a way to hurt the player. Implemented by <see cref="BossFightController"/>;
-    /// patterns never reach for scene objects themselves, so a new pattern needs no change to the boss.
+    /// สิ่งที่ท่าโจมตีขอจากสนามได้: ตำแหน่งต่างๆ, ที่สร้างรูปเตือน และวิธีทำร้ายผู้เล่น.
+    /// <see cref="BossFightController"/> เป็นตัว implement; ท่าโจมตีไม่แตะ object ในฉากเอง.
     /// </summary>
-    public interface IBossArena
+    public interface IBossArena // สัญญาระหว่างท่าโจมตีกับสนาม
     {
-        /// <summary>Middle of the arena floor (floor surface height).</summary>
-        Vector3 Center { get; }
+        /// <summary>กึ่งกลางพื้นสนาม (ระดับผิวพื้น).</summary>
+        Vector3 Center { get; } // จุดกลางสนาม
 
-        /// <summary>Walkable radius of the arena floor, metres.</summary>
-        float Radius { get; }
+        /// <summary>รัศมีพื้นที่เดินได้ (เมตร).</summary>
+        float Radius { get; } // รัศมีสนาม
 
-        /// <summary>Height above <see cref="Center"/> where warning shapes lie, clear of the floor inlays (metres).</summary>
-        float WarningHeight { get; }
+        /// <summary>ความสูงเหนือ <see cref="Center"/> ที่รูปเตือนวางอยู่ (เมตร).</summary>
+        float WarningHeight { get; } // ความสูงของรูปเตือนเหนือพื้น
 
-        /// <summary>The player's transform (feet position).</summary>
-        Transform Player { get; }
+        /// <summary>Transform ของผู้เล่น (ตำแหน่งเท้า).</summary>
+        Transform Player { get; } // ตัวผู้เล่น
 
-        /// <summary>The boss's transform (its body centre). Patterns may move it sideways; it comes back to the middle on its own.</summary>
-        Transform Boss { get; }
+        /// <summary>Transform ของบอส (กลางลำตัว). ท่าขยับบอสด้านข้างได้; มันจะกลับกลางเอง.</summary>
+        Transform Boss { get; } // ตัวบอส
 
-        /// <summary>The boss's resting height (body centre above the floor) from the start of the fight; every attack keeps it.</summary>
-        float BossRestHeight { get; }
+        /// <summary>ความสูงพักของบอสตั้งแต่เริ่มสู้; ทุกท่ารักษาค่านี้.</summary>
+        float BossRestHeight { get; } // ความสูงปกติของบอส
 
-        /// <summary>Sets the height of the boss body centre above the floor, metres (the boss glides there).</summary>
-        void SetBossHeight(float centreHeight);
+        /// <summary>ตั้งความสูงกลางตัวบอสเหนือพื้น (บอสค่อยๆ ลอยไป).</summary>
+        void SetBossHeight(float centreHeight); // สั่งบอสลอยไปความสูงนี้
 
-        /// <summary>Tells the boss that the running pattern moves it sideways itself (the charge), so it must not drift back to the middle meanwhile.</summary>
-        void SetBossMoving(bool moving);
+        /// <summary>บอกบอสว่าท่าปัจจุบันขยับมันเอง (ท่าพุ่ง) จึงห้ามลอยกลับกลาง.</summary>
+        void SetBossMoving(bool moving); // เปิด/ปิดการลอยกลับกลาง
 
-        /// <summary>Runs <paramref name="routine"/> alongside the calling pattern; it stops when the fight ends.</summary>
-        Coroutine StartRoutine(IEnumerator routine);
+        /// <summary>รัน <paramref name="routine"/> คู่กับท่าที่เรียก; หยุดเมื่อจบการสู้.</summary>
+        Coroutine StartRoutine(IEnumerator routine); // เริ่ม coroutine เสริม
 
-        /// <summary>A flat coloured disc lying on the floor (warning or hit shape). Removed with <see cref="Release"/> or when the fight ends.</summary>
-        GameObject SpawnDisc(Vector3 center, float radius, Color color);
+        /// <summary>แผ่นวงกลมสีบนพื้น (รูปเตือน/รูปโดน). ลบด้วย <see cref="Release"/> หรือเมื่อจบการสู้.</summary>
+        GameObject SpawnDisc(Vector3 center, float radius, Color color); // สร้างแผ่นวงกลม
 
-        /// <summary>A coloured box (a wind wall or a lightning bolt). Removed with <see cref="Release"/> or when the fight ends.</summary>
-        GameObject SpawnBox(Vector3 center, Vector3 size, Quaternion rotation, Color color);
+        /// <summary>กล่องสี (กำแพงลม/สายฟ้า). ลบด้วย <see cref="Release"/> หรือเมื่อจบการสู้.</summary>
+        GameObject SpawnBox(Vector3 center, Vector3 size, Quaternion rotation, Color color); // สร้างกล่อง
 
-        /// <summary>A shape with its own mesh (the hail ring). The mesh is destroyed with the shape.</summary>
-        GameObject SpawnMesh(Mesh mesh, Vector3 position, Color color);
+        /// <summary>รูปที่มี mesh ของตัวเอง (วงลูกเห็บ). mesh ถูกทำลายพร้อมรูป.</summary>
+        GameObject SpawnMesh(Mesh mesh, Vector3 position, Color color); // สร้างรูปจาก mesh
 
-        /// <summary>Removes a shape made by <see cref="SpawnDisc"/>, <see cref="SpawnBox"/> or <see cref="SpawnMesh"/>.</summary>
-        void Release(GameObject shape);
+        /// <summary>ลบรูปที่สร้างจาก <see cref="SpawnDisc"/>, <see cref="SpawnBox"/> หรือ <see cref="SpawnMesh"/>.</summary>
+        void Release(GameObject shape); // ลบรูปออก
 
         /// <summary>
-        /// Throws the player away from a hit. There is no health: being thrown off the edge of the arena is how the
-        /// fight is lost. Ignored for a short moment after a throw so overlapping hits do not chain.
+        /// ผลักผู้เล่นกระเด็นจากการโดน. ไม่มีเลือด: ตกขอบสนามคือแพ้. ไม่สนใจการโดนซ้ำในช่วงสั้นๆ หลังโดน.
         /// </summary>
-        /// <param name="pushDirection">Horizontal direction the player is thrown in (does not need to be normalised).</param>
-        /// <param name="pushSpeed">Speed of the throw, metres per second.</param>
-        void HitPlayer(Vector3 pushDirection, float pushSpeed);
+        /// <param name="pushDirection">ทิศแนวราบที่ผู้เล่นกระเด็น (ไม่ต้อง normalize).</param>
+        /// <param name="pushSpeed">ความเร็วกระเด็น (เมตร/วินาที).</param>
+        void HitPlayer(Vector3 pushDirection, float pushSpeed); // ทำให้ผู้เล่นกระเด็น
 
-        /// <summary>A quick white screen flash (lightning).</summary>
-        void Flash();
+        /// <summary>แฟลชจอขาวสั้นๆ (ฟ้าผ่า).</summary>
+        void Flash(); // แฟลชหน้าจอ
     }
 }

@@ -1,43 +1,35 @@
-using UnityEngine;
+using UnityEngine; // ใช้ ScriptableObject และ AudioListener
 
-namespace WeatherForSale.Shop
+namespace WeatherForSale.Shop // กลุ่มโค้ดของร้านค้า
 {
     /// <summary>
-    /// Player audio and comfort settings edited from the Pause menu. All drives
-    /// <see cref="AudioListener.volume"/>; Music and SFX are stored for the players later stories
-    /// add. Saving between sessions is story 005.
-    /// Implements: story-002 criterion 6 (Pause: sound All/Music/SFX).
-    /// Named ShopAudioSettings to avoid clashing with <see cref="UnityEngine.AudioSettings"/>.
+    /// ค่าเสียงและความสบายตาที่ปรับจากเมนู Pause (story-002 ข้อ 6) ค่า All คุม <see cref="AudioListener.volume"/>
+    /// ตั้งชื่อ ShopAudioSettings เพื่อไม่ชนกับ <see cref="UnityEngine.AudioSettings"/>
     /// </summary>
-    [CreateAssetMenu(fileName = "ShopAudioSettings", menuName = "Weather For Sale/Shop/Audio Settings")]
-    public sealed class ShopAudioSettings : ScriptableObject
+    [CreateAssetMenu(fileName = "ShopAudioSettings", menuName = "Weather For Sale/Shop/Audio Settings")] // ให้สร้าง asset นี้จากเมนูได้
+    public sealed class ShopAudioSettings : ScriptableObject // ไฟล์ตั้งค่าเสียง
     {
-        [Tooltip("Overall volume, 0-100. Applied to AudioListener.volume.")]
-        [Range(0f, 100f)] public float masterVolume = 100f;
+        [Tooltip("Overall volume, 0-100. Applied to AudioListener.volume.")] // คำอธิบายใน Inspector
+        [Range(0f, 100f)] public float masterVolume = 100f; // ความดังรวม 0-100
 
-        [Tooltip("Music volume, 0-100. Stored only until a music player exists.")]
-        [Range(0f, 100f)] public float musicVolume = 100f;
+        [Tooltip("Music volume, 0-100. Stored only until a music player exists.")] // คำอธิบายใน Inspector
+        [Range(0f, 100f)] public float musicVolume = 100f; // ความดังเพลง 0-100
 
-        [Tooltip("Sound-effects volume, 0-100. Stored only until SFX exist.")]
-        [Range(0f, 100f)] public float sfxVolume = 100f;
+        [Tooltip("Sound-effects volume, 0-100. Stored only until SFX exist.")] // คำอธิบายใน Inspector
+        [Range(0f, 100f)] public float sfxVolume = 100f; // ความดังเสียงเอฟเฟกต์ 0-100
 
-        [Tooltip("Turns off decorative motion (customer bob/hop/slide, loading bottle wobble). No UI toggle yet.")]
-        public bool reduceMotion;
+        [Tooltip("Turns off decorative motion (customer bob/hop/slide, loading bottle wobble). No UI toggle yet.")] // คำอธิบายใน Inspector
+        public bool reduceMotion; // ปิดการขยับตกแต่งสำหรับคนที่เวียนหัว
 
-        private void OnEnable()
+        private void OnEnable() // ตอน asset ถูกโหลด
         {
-            // Values are edited at runtime; without this a Single scene load (shop -> map) unloads
-            // the asset in a player build and it comes back with the defaults from disk.
-            hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            hideFlags |= HideFlags.DontUnloadUnusedAsset; // กันไม่ให้ค่าที่ปรับไว้หายตอนเปลี่ยน scene ใน build
         }
 
-        /// <summary>Master volume as 0..1 for <see cref="AudioListener.volume"/>.</summary>
-        public float MasterLinear => Mathf.Clamp01(masterVolume / 100f);
+        /// <summary>ความดังรวมแบบ 0..1 สำหรับ <see cref="AudioListener.volume"/></summary>
+        public float MasterLinear => Mathf.Clamp01(masterVolume / 100f); // แปลง 0-100 เป็น 0-1
 
-        /// <summary>Pushes the master volume to the audio listener.</summary>
-        public void ApplyMaster()
-        {
-            AudioListener.volume = MasterLinear;
-        }
+        /// <summary>ส่งความดังรวมไปที่ตัวฟังเสียง</summary>
+        public void ApplyMaster() => AudioListener.volume = MasterLinear; // ตั้งความดังทั้งเกม
     }
 }

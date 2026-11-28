@@ -1,208 +1,184 @@
-using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
+using UnityEngine; // ใช้คลาสของ Unity
+using UnityEngine.InputSystem; // ใช้อ่านเมาส์และจอย
+using UnityEngine.Rendering; // ใช้ ShadowCastingMode
 
-namespace WeatherForSale.Obby
+namespace WeatherForSale.Obby // กลุ่มโค้ดของด่าน Obby
 {
     /// <summary>
-    /// Orbiting third-person camera. Desktop: hold the right mouse button and move the mouse
-    /// (or use the gamepad right stick); the mouse wheel zooms. Touch: <see cref="AddTouchLook"/> and
-    /// <see cref="AddPinchZoom"/> are fed by the on-screen look area. Values come from
-    /// <see cref="ObbyLevelConfig"/>: the camera starts at <c>cameraDistance</c> and zooms between
-    /// <c>cameraMinDistance</c> and <c>cameraMaxDistance</c>. Zooming closer than
-    /// <c>firstPersonEnterDistance</c> snaps to first person: the camera sits at eye height and the
-    /// player model is hidden (its shadow stays).
-    /// Implements: story-001 criterion 1 (third person camera).
+    /// กล้องบุคคลที่สามแบบโคจร. PC: กดเมาส์ขวาค้างแล้วลาก (หรือจอยขวา), ล้อเมาส์ซูม. มือถือ: ป้อนผ่าน
+    /// <see cref="AddTouchLook"/> และ <see cref="AddPinchZoom"/>. ค่าทั้งหมดมาจาก <see cref="ObbyLevelConfig"/>.
+    /// ซูมใกล้กว่า <c>firstPersonEnterDistance</c> จะเป็นมุมมองบุคคลที่หนึ่ง (ซ่อนโมเดล เหลือเงา).
+    /// Implements: story-001 criterion 1.
     /// </summary>
-    public sealed class ThirdPersonCamera : MonoBehaviour
+    public sealed class ThirdPersonCamera : MonoBehaviour // กล้องบุคคลที่สาม
     {
-        [SerializeField, Tooltip("Tunable camera values.")]
-        private ObbyLevelConfig config;
+        [SerializeField, Tooltip("Tunable camera values.")] // ค่าตั้งกล้อง
+        private ObbyLevelConfig config; // ไฟล์ตั้งค่าด่าน
 
-        [SerializeField, Tooltip("The transform to follow (the player).")]
-        private Transform target;
+        [SerializeField, Tooltip("The transform to follow (the player).")] // เป้าหมายที่ตาม
+        private Transform target; // ผู้เล่นที่กล้องตาม
 
-        private float yaw;
-        private float pitch;
-        private Vector3 smoothedPivot;
-        private float targetDistance;
-        private float currentDistance;
-        private bool distanceSet;
-        private bool initialised;
-        private Renderer[] playerRenderers = System.Array.Empty<Renderer>();
-        private bool modelHidden;
+        private float yaw; // มุมหันซ้ายขวา
+        private float pitch; // มุมก้มเงย
+        private Vector3 smoothedPivot; // จุดหมุนที่ทำให้นุ่มแล้ว
+        private float targetDistance; // ระยะซูมเป้าหมาย
+        private float currentDistance; // ระยะซูมปัจจุบัน
+        private bool distanceSet; // ตั้งระยะเริ่มแล้วหรือยัง
+        private bool initialised; // ตั้งค่าเริ่มแล้วหรือยัง
+        private Renderer[] playerRenderers = System.Array.Empty<Renderer>(); // Renderer ของโมเดลผู้เล่น
+        private bool modelHidden; // ตอนนี้ซ่อนโมเดลอยู่ไหม
 
-        /// <summary>True while the camera is in first person (zoomed all the way in).</summary>
-        public bool IsFirstPerson => distanceSet && targetDistance <= 0f;
+        /// <summary>true ขณะอยู่ในมุมมองบุคคลที่หนึ่ง (ซูมเข้าสุด)</summary>
+        public bool IsFirstPerson => distanceSet && targetDistance <= 0f; // ซูมถึงศูนย์คือบุคคลที่หนึ่ง
 
-        /// <summary>Current camera-to-pivot distance in metres (eases toward the zoom target).</summary>
-        public float Distance => currentDistance;
+        /// <summary>ระยะกล้องถึงจุดหมุนตอนนี้ (เมตร)</summary>
+        public float Distance => currentDistance; // ระยะปัจจุบัน
 
-        /// <summary>Current horizontal camera angle in degrees.</summary>
-        public float Yaw => yaw;
+        /// <summary>มุมหันแนวนอนของกล้อง (องศา)</summary>
+        public float Yaw => yaw; // มุมหันปัจจุบัน
 
-        /// <summary>Instantly turns the camera to look along the given yaw (degrees), e.g. after a respawn.</summary>
-        public void SetYaw(float yawDegrees)
-        {
-            yaw = yawDegrees;
-        }
+        /// <summary>หันกล้องไปทาง yaw ที่กำหนดทันที เช่นหลังเกิดใหม่</summary>
+        public void SetYaw(float yawDegrees) => yaw = yawDegrees; // ตั้งมุมหัน
 
-        // Assisted follow (glide): the camera eases toward a fixed heading, pitch and distance.
-        private bool autoFollow;
-        private float autoFollowYaw;
-        private float autoFollowPitch;
-        private float autoFollowSharpness;
-        private float savedTargetDistance;
+        private bool autoFollow; // กำลังตามอัตโนมัติ (ตอนร่อน) ไหม
+        private float autoFollowYaw; // มุมหันเป้าหมายตอนตามอัตโนมัติ
+        private float autoFollowPitch; // มุมก้มเป้าหมายตอนตามอัตโนมัติ
+        private float autoFollowSharpness; // ความไวตอนตามอัตโนมัติ
+        private float savedTargetDistance; // ระยะซูมก่อนเริ่มตามอัตโนมัติ
 
-        /// <summary>True while an assisted follow (<see cref="BeginAutoFollow"/>) is active.</summary>
-        public bool IsAutoFollowing => autoFollow;
+        /// <summary>true ขณะ <see cref="BeginAutoFollow"/> ทำงานอยู่</summary>
+        public bool IsAutoFollowing => autoFollow; // กำลังตามอัตโนมัติไหม
 
         /// <summary>
-        /// Starts an assisted follow (used while gliding): the camera eases its yaw and pitch toward the given
-        /// angles (degrees) at <paramref name="sharpness"/> per second and moves out to <paramref name="distance"/>
-        /// metres. Mouse / stick look still works and eases back. <see cref="EndAutoFollow"/> restores the zoom.
+        /// เริ่มตามอัตโนมัติ (ใช้ตอนร่อน): ค่อย ๆ หมุนกล้องเข้าหามุมที่กำหนดด้วย <paramref name="sharpness"/> ต่อวินาที
+        /// และถอยไปที่ <paramref name="distance"/> เมตร. เมาส์/จอยยังใช้ได้. <see cref="EndAutoFollow"/> คืนการซูมเดิม.
         /// </summary>
-        public void BeginAutoFollow(float yawDegrees, float pitchDegrees, float distance, float sharpness)
+        public void BeginAutoFollow(float yawDegrees, float pitchDegrees, float distance, float sharpness) // เริ่มตามอัตโนมัติ
         {
-            if (config == null) return;
-            EnsureDistance();
-            if (!autoFollow) savedTargetDistance = targetDistance;
-            autoFollow = true;
-            autoFollowYaw = yawDegrees;
-            autoFollowPitch = pitchDegrees;
-            autoFollowSharpness = Mathf.Max(0.01f, sharpness);
-            targetDistance = Mathf.Max(0f, distance);
+            if (config == null) return; // ไม่มีค่าตั้งก็ข้าม
+            EnsureDistance(); // ตั้งระยะเริ่มถ้ายังไม่ตั้ง
+            if (!autoFollow) savedTargetDistance = targetDistance; // จำระยะเดิมครั้งแรก
+            autoFollow = true; // เปิดโหมดตามอัตโนมัติ
+            autoFollowYaw = yawDegrees; // มุมหันเป้าหมาย
+            autoFollowPitch = pitchDegrees; // มุมก้มเป้าหมาย
+            autoFollowSharpness = Mathf.Max(0.01f, sharpness); // ความไว (กันศูนย์)
+            targetDistance = Mathf.Max(0f, distance); // ระยะเป้าหมาย
         }
 
-        /// <summary>Ends the assisted follow and returns to the zoom used before it. Does nothing if none is active.</summary>
-        public void EndAutoFollow()
+        /// <summary>จบการตามอัตโนมัติและคืนระยะซูมเดิม ถ้าไม่ได้ทำงานก็ไม่ทำอะไร</summary>
+        public void EndAutoFollow() // จบการตามอัตโนมัติ
         {
-            if (!autoFollow) return;
-            autoFollow = false;
-            targetDistance = savedTargetDistance;
+            if (!autoFollow) return; // ไม่ได้ตามอยู่ก็ข้าม
+            autoFollow = false; // ปิดโหมด
+            targetDistance = savedTargetDistance; // คืนระยะเดิม
         }
 
-        /// <summary>Adds a touch drag, in screen pixels, to the camera angles.</summary>
-        public void AddTouchLook(Vector2 deltaPixels)
+        /// <summary>เพิ่มการลากนิ้ว (พิกเซล) เข้าไปในมุมกล้อง</summary>
+        public void AddTouchLook(Vector2 deltaPixels) // หมุนกล้องด้วยนิ้ว
         {
-            if (config == null) return;
-            ApplyLook(deltaPixels * config.touchLookSensitivity);
+            if (config == null) return; // ไม่มีค่าตั้งก็ข้าม
+            ApplyLook(deltaPixels * config.touchLookSensitivity); // แปลงพิกเซลเป็นองศา
         }
 
-        /// <summary>Zooms by the given metres: positive moves the camera out, negative moves it in.</summary>
-        public void AddZoom(float metres)
+        /// <summary>ซูมตามเมตรที่กำหนด: บวก = ถอยออก, ลบ = เข้าใกล้</summary>
+        public void AddZoom(float metres) // ซูมกล้อง
         {
-            if (config == null) return;
-            EnsureDistance();
-            float min = Mathf.Max(0f, Mathf.Min(config.cameraMinDistance, config.cameraMaxDistance));
-            float max = Mathf.Max(config.cameraMinDistance, config.cameraMaxDistance);
-            float next = Mathf.Clamp(targetDistance + metres, min, max);
-            // Below the first-person threshold there is no useful third-person view: snap in or out.
-            if (next < config.firstPersonEnterDistance) next = metres < 0f ? 0f : Mathf.Min(config.firstPersonEnterDistance, max);
-            targetDistance = next;
+            if (config == null) return; // ไม่มีค่าตั้งก็ข้าม
+            EnsureDistance(); // ตั้งระยะเริ่มถ้ายังไม่ตั้ง
+            float min = Mathf.Max(0f, Mathf.Min(config.cameraMinDistance, config.cameraMaxDistance)); // ระยะต่ำสุด
+            float max = Mathf.Max(config.cameraMinDistance, config.cameraMaxDistance); // ระยะสูงสุด
+            float next = Mathf.Clamp(targetDistance + metres, min, max); // ระยะใหม่ในขอบเขต
+            if (next < config.firstPersonEnterDistance) next = metres < 0f ? 0f : Mathf.Min(config.firstPersonEnterDistance, max); // ต่ำกว่าเกณฑ์ให้ดีดเข้าบุคคลที่หนึ่งหรือออก
+            targetDistance = next; // ตั้งระยะเป้าหมาย
         }
 
-        private void EnsureDistance()
+        private void EnsureDistance() // ตั้งระยะเริ่มต้นครั้งเดียว
         {
-            if (distanceSet) return;
-            distanceSet = true;
-            targetDistance = config.cameraDistance;
+            if (distanceSet) return; // ตั้งแล้วก็ข้าม
+            distanceSet = true; // บันทึกว่าตั้งแล้ว
+            targetDistance = config.cameraDistance; // ใช้ระยะเริ่มจากค่าตั้ง
         }
 
         /// <summary>
-        /// Adds a two-finger pinch: <paramref name="spreadPixels"/> is how much the gap between the
-        /// fingers grew this frame (negative when they close). Spreading zooms in, closing zooms out.
+        /// เพิ่มการบีบสองนิ้ว: <paramref name="spreadPixels"/> คือระยะห่างนิ้วที่เพิ่มในเฟรมนี้ (ลบเมื่อหุบ).
+        /// กางนิ้ว = ซูมเข้า, หุบนิ้ว = ซูมออก.
         /// </summary>
-        public void AddPinchZoom(float spreadPixels)
+        public void AddPinchZoom(float spreadPixels) // ซูมด้วยสองนิ้ว
         {
-            if (config == null || Screen.height <= 0) return;
-            AddZoom(-spreadPixels / Screen.height * config.pinchZoomPerScreen);
+            if (config == null || Screen.height <= 0) return; // ไม่มีค่าตั้งหรือจอผิดปกติก็ข้าม
+            AddZoom(-spreadPixels / Screen.height * config.pinchZoomPerScreen); // แปลงพิกเซลเป็นเมตร
         }
 
-        private void ApplyLook(Vector2 deltaDegrees)
+        private void ApplyLook(Vector2 deltaDegrees) // หมุนกล้องตามองศา
         {
-            yaw += deltaDegrees.x;
-            float minPitch = IsFirstPerson ? config.firstPersonMinPitch : config.cameraMinPitch;
-            pitch = Mathf.Clamp(pitch - deltaDegrees.y, minPitch, config.cameraMaxPitch);
+            yaw += deltaDegrees.x; // หันซ้ายขวา
+            float minPitch = IsFirstPerson ? config.firstPersonMinPitch : config.cameraMinPitch; // มุมเงยต่ำสุดตามโหมด
+            pitch = Mathf.Clamp(pitch - deltaDegrees.y, minPitch, config.cameraMaxPitch); // ก้มเงยในขอบเขต
         }
 
-        private void LateUpdate()
+        private void LateUpdate() // หลัง Update ทุกเฟรม
         {
-            if (config == null || target == null) return;
+            if (config == null || target == null) return; // ขาดของก็ข้าม
 
-            if (!initialised)
+            if (!initialised) // ตั้งค่าครั้งแรก
             {
-                initialised = true;
-                yaw = target.eulerAngles.y;
-                pitch = config.cameraStartPitch;
-                smoothedPivot = target.position + Vector3.up * config.cameraPivotHeight;
-                EnsureDistance();
-                currentDistance = targetDistance;
-                playerRenderers = target.GetComponentsInChildren<Renderer>(true);
+                initialised = true; // บันทึกว่าตั้งแล้ว
+                yaw = target.eulerAngles.y; // หันตามผู้เล่น
+                pitch = config.cameraStartPitch; // มุมก้มเริ่มต้น
+                smoothedPivot = target.position + Vector3.up * config.cameraPivotHeight; // จุดหมุนเริ่มต้น
+                EnsureDistance(); // ตั้งระยะเริ่ม
+                currentDistance = targetDistance; // เริ่มที่ระยะเป้าหมายเลย
+                playerRenderers = target.GetComponentsInChildren<Renderer>(true); // เก็บ Renderer ของผู้เล่น
             }
 
-            float dt = Time.deltaTime;
+            float dt = Time.deltaTime; // เวลาของเฟรมนี้
 
-            Mouse mouse = Mouse.current;
-            if (mouse != null && mouse.rightButton.isPressed)
+            Mouse mouse = Mouse.current; // เมาส์ปัจจุบัน
+            if (mouse != null && mouse.rightButton.isPressed) ApplyLook(mouse.delta.ReadValue() * config.mouseLookSensitivity); // กดขวาค้างแล้วหมุนกล้อง
+
+            if (mouse != null) // ล้อเมาส์ (นับตามเครื่องหมายเพราะแต่ละเบราว์เซอร์ให้ค่าต่างกัน)
             {
-                ApplyLook(mouse.delta.ReadValue() * config.mouseLookSensitivity);
+                float scroll = mouse.scroll.ReadValue().y; // ค่าล้อเมาส์
+                if (scroll != 0f) AddZoom(-Mathf.Sign(scroll) * config.scrollZoomStep); // ซูมทีละขั้น
             }
 
-            // Wheel values per notch differ by platform and browser, so count notches by sign only.
-            if (mouse != null)
+            Gamepad pad = Gamepad.current; // จอยปัจจุบัน
+            if (pad != null) ApplyLook(pad.rightStick.ReadValue() * (config.gamepadLookSpeed * dt)); // หมุนกล้องด้วยจอยขวา
+
+            if (autoFollow) // ตามอัตโนมัติตอนร่อน
             {
-                float scroll = mouse.scroll.ReadValue().y;
-                if (scroll != 0f) AddZoom(-Mathf.Sign(scroll) * config.scrollZoomStep);
+                float ease = 1f - Mathf.Exp(-autoFollowSharpness * dt); // สัดส่วนการเข้าหา
+                yaw = Mathf.LerpAngle(yaw, autoFollowYaw, ease); // หันเข้าหาเป้า
+                pitch = Mathf.Lerp(pitch, autoFollowPitch, ease); // ก้มเข้าหาเป้า
             }
 
-            Gamepad pad = Gamepad.current;
-            if (pad != null)
-            {
-                ApplyLook(pad.rightStick.ReadValue() * (config.gamepadLookSpeed * dt));
-            }
+            currentDistance = Mathf.Lerp(currentDistance, targetDistance, 1f - Mathf.Exp(-config.zoomSharpness * dt)); // ค่อย ๆ ซูมเข้าหาเป้า
+            if (Mathf.Abs(currentDistance - targetDistance) < 0.001f) currentDistance = targetDistance; // ใกล้มากแล้วก็ให้เท่ากันเลย
 
-            if (autoFollow)
-            {
-                float ease = 1f - Mathf.Exp(-autoFollowSharpness * dt);
-                yaw = Mathf.LerpAngle(yaw, autoFollowYaw, ease);
-                pitch = Mathf.Lerp(pitch, autoFollowPitch, ease);
-            }
+            float eyeBlend = config.firstPersonEnterDistance > 0f // จุดหมุนขยับจากไหล่ไประดับตาช่วงท้ายของการซูม
+                ? 1f - Mathf.Clamp01(currentDistance / config.firstPersonEnterDistance) // ยิ่งใกล้ยิ่งเข้าระดับตา
+                : (currentDistance <= 0f ? 1f : 0f); // ไม่มีเกณฑ์ก็ใช้ระดับตาเมื่อระยะศูนย์
+            float pivotHeight = Mathf.Lerp(config.cameraPivotHeight, config.firstPersonEyeHeight, eyeBlend); // ความสูงจุดหมุน
+            SetModelHidden(currentDistance < config.firstPersonHideDistance); // ซ่อนโมเดลเมื่อใกล้มาก
+            if (!IsFirstPerson && pitch < config.cameraMinPitch) pitch = config.cameraMinPitch; // ออกจากบุคคลที่หนึ่งให้มุมเงยกลับในขอบเขต
 
-            // Follow horizontally with no lag: a lagging pivot changes the camera-to-player distance
-            // while running (6 m/s × lag ≈ 0.4 m at a 4 m distance), which reads as constant zooming.
-            // Only the height is smoothed, so jumps and landings do not jolt the view.
-            currentDistance = Mathf.Lerp(currentDistance, targetDistance, 1f - Mathf.Exp(-config.zoomSharpness * dt));
-            if (Mathf.Abs(currentDistance - targetDistance) < 0.001f) currentDistance = targetDistance;
+            Vector3 desiredPivot = target.position + Vector3.up * pivotHeight; // จุดหมุนที่ต้องการ
+            float t = 1f - Mathf.Exp(-config.cameraFollowSharpness * dt); // สัดส่วนการตาม
+            smoothedPivot = new Vector3(desiredPivot.x, Mathf.Lerp(smoothedPivot.y, desiredPivot.y, t), desiredPivot.z); // ตามแนวราบทันที ทำให้นุ่มแค่ความสูง
 
-            // The pivot rises from shoulder to eye height over the last stretch of zoom.
-            float eyeBlend = config.firstPersonEnterDistance > 0f
-                ? 1f - Mathf.Clamp01(currentDistance / config.firstPersonEnterDistance)
-                : (currentDistance <= 0f ? 1f : 0f);
-            float pivotHeight = Mathf.Lerp(config.cameraPivotHeight, config.firstPersonEyeHeight, eyeBlend);
-            SetModelHidden(currentDistance < config.firstPersonHideDistance);
-            if (!IsFirstPerson && pitch < config.cameraMinPitch) pitch = config.cameraMinPitch;
-
-            Vector3 desiredPivot = target.position + Vector3.up * pivotHeight;
-            float t = 1f - Mathf.Exp(-config.cameraFollowSharpness * dt);
-            smoothedPivot = new Vector3(desiredPivot.x, Mathf.Lerp(smoothedPivot.y, desiredPivot.y, t), desiredPivot.z);
-
-            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-            transform.SetPositionAndRotation(smoothedPivot - rotation * Vector3.forward * currentDistance, rotation);
+            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f); // มุมกล้อง
+            transform.SetPositionAndRotation(smoothedPivot - rotation * Vector3.forward * currentDistance, rotation); // วางกล้องหลังจุดหมุน
         }
 
-        private void OnDisable()
-        {
-            SetModelHidden(false);
-        }
+        private void OnDisable() => SetModelHidden(false); // ปิดกล้องแล้วแสดงโมเดลคืน
 
-        private void SetModelHidden(bool hide)
+        private void SetModelHidden(bool hide) // ซ่อน/แสดงโมเดลผู้เล่น (เก็บเงาไว้)
         {
-            if (hide == modelHidden) return;
-            modelHidden = hide;
-            foreach (Renderer r in playerRenderers)
+            if (hide == modelHidden) return; // ค่าเดิมก็ข้าม
+            modelHidden = hide; // จำค่าใหม่
+            foreach (Renderer r in playerRenderers) // วนทุก Renderer
             {
-                if (r != null) r.shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+                if (r != null) r.shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On; // เหลือแค่เงาหรือแสดงปกติ
             }
         }
     }

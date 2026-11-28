@@ -1,23 +1,22 @@
-using System;
-using UnityEngine;
+using System; // ใช้ Action สำหรับ event
+using UnityEngine; // ใช้คลาสของ Unity
 
-namespace WeatherForSale.Obby
+namespace WeatherForSale.Obby // กลุ่มโค้ดของด่าน Obby
 {
     /// <summary>
-    /// Trigger volume that counts as a fall (lava, void). Raises <see cref="PlayerEntered"/> when
-    /// the player touches it; <see cref="ObbyLevelManager"/> then respawns the player.
-    /// Implements: story-001 criterion 2 (falling respawns at the last checkpoint).
+    /// trigger ที่นับว่าตก (ลาวา, เหว) เรียก <see cref="PlayerEntered"/> เมื่อผู้เล่นแตะ;
+    /// <see cref="ObbyLevelManager"/> จะให้เกิดใหม่. Implements: story-001 criterion 2.
     /// </summary>
-    [RequireComponent(typeof(Collider))]
-    public sealed class KillVolume : MonoBehaviour
+    [RequireComponent(typeof(Collider))] // บังคับให้มี Collider
+    public sealed class KillVolume : MonoBehaviour // คลาสพื้นที่ตาย
     {
-        /// <summary>Raised when the player enters the volume.</summary>
-        public event Action PlayerEntered;
+        /// <summary>เกิดขึ้นเมื่อผู้เล่นเข้าพื้นที่</summary>
+        public event Action PlayerEntered; // แจ้งว่าผู้เล่นตก/โดน
 
-        private void OnTriggerEnter(Collider other)
+        private void OnTriggerEnter(Collider other) // มีอะไรเข้ามาใน trigger
         {
-            if (other.GetComponentInParent<PlayerController>() == null) return;
-            PlayerEntered?.Invoke();
+            if (other.GetComponentInParent<PlayerController>() == null) return; // ไม่ใช่ผู้เล่นก็ข้าม
+            PlayerEntered?.Invoke(); // แจ้งให้ผู้เล่นเกิดใหม่
         }
     }
 }

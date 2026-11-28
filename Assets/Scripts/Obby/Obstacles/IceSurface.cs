@@ -1,22 +1,18 @@
-using UnityEngine;
+using UnityEngine; // ใช้คลาสของ Unity
 
-namespace WeatherForSale.Obby
+namespace WeatherForSale.Obby // กลุ่มโค้ดของด่าน Obby
 {
     /// <summary>
-    /// Slippery ground: while the player stands on it their ground acceleration is multiplied by
-    /// <c>traction</c>, so they are slow to speed up and slow to stop and keep their momentum (they slide).
-    /// Put it on the platform's collider object (it is a <see cref="RideableSurface"/>, so it can also sit
-    /// next to a <see cref="CollapsingPlatform"/> for a cracked ice slab).
-    /// On a tilted collider (the Glacier 2 snow ramp) the <see cref="PlayerController"/> also pulls the player
-    /// downhill by gravity on the slope times (1 - traction), so they must keep pushing uphill or slide back.
-    /// Implements: story-004, Glacier 1 and 2 (slippery ice sheets, icy slope).
+    /// พื้นลื่น: ขณะยืนอยู่ ความเร่งบนพื้นของผู้เล่นคูณด้วย <c>traction</c> ทำให้ไถลไปตามโมเมนตัม.
+    /// เป็น <see cref="RideableSurface"/> จึงวางคู่กับ <see cref="CollapsingPlatform"/> ได้. บนพื้นเอียง
+    /// <see cref="PlayerController"/> จะดึงผู้เล่นลงเนินตามแรงโน้มถ่วง x (1 - traction). Implements: story-004 Glacier 1, 2.
     /// </summary>
-    public sealed class IceSurface : RideableSurface
+    public sealed class IceSurface : RideableSurface // พื้นน้ำแข็ง
     {
-        [SerializeField, Range(0.02f, 1f), Tooltip("Multiplier on the player's ground acceleration (1 = normal ground). Smaller = more slippery.")]
-        private float traction = 0.12f;
+        [SerializeField, Range(0.02f, 1f), Tooltip("Multiplier on the player's ground acceleration (1 = normal ground). Smaller = more slippery.")] // ค่าการยึดเกาะ
+        private float traction = 0.12f; // น้อย = ลื่นมาก
 
         /// <inheritdoc />
-        public override float Traction => traction;
+        public override float Traction => traction; // ส่งค่าการยึดเกาะให้ผู้เล่น
     }
 }

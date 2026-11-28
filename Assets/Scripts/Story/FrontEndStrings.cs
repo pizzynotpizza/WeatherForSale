@@ -1,60 +1,60 @@
-using UnityEngine;
+using UnityEngine; // ใช้ ScriptableObject
 
-namespace WeatherForSale.Story
+namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเนื้อเรื่อง
 {
     /// <summary>
-    /// Player-facing text of the Title, Mode Select, Option, Level Select, Cutscene and Story Complete
-    /// screens (English; edit in the asset, not in code).
+    /// ข้อความที่ผู้เล่นเห็นในหน้า Title, เลือกโหมด, Option, เลือกด่าน, คัตซีน และ Story Complete
+    /// (ภาษาอังกฤษ แก้ใน asset ไม่ใช่ในโค้ด)
     /// </summary>
-    [CreateAssetMenu(menuName = "Weather For Sale/Front End Strings", fileName = "FrontEndStrings")]
-    public sealed class FrontEndStrings : ScriptableObject
+    [CreateAssetMenu(menuName = "Weather For Sale/Front End Strings", fileName = "FrontEndStrings")] // เมนูสร้าง asset
+    public sealed class FrontEndStrings : ScriptableObject // ชุดข้อความหน้าเมนู
     {
-        [Header("Mode Select")]
-        public string modeTitle = "Choose a mode";
-        public string storyModeLabel = "Story Mode";
-        public string stageModeLabel = "Stage";
-        public string stageLockedText = "Unlocks after you clear Story Mode";
+        [Header("Mode Select")] // หัวข้อ: หน้าเลือกโหมด
+        public string modeTitle = "Choose a mode"; // หัวข้อหน้าเลือกโหมด
+        public string storyModeLabel = "Story Mode"; // ปุ่มโหมดเนื้อเรื่อง
+        public string stageModeLabel = "Stage"; // ปุ่มโหมดเลือกด่าน
+        public string stageLockedText = "Unlocks after you clear Story Mode"; // ข้อความตอนโหมดด่านยังล็อก
 
-        [Header("Option")]
-        public string optionTitle = "Options";
-        public string volumeAllLabel = "All";
-        public string volumeMusicLabel = "Music";
-        public string volumeSfxLabel = "SFX";
-        public string backLabel = "Back";
-        public string quitLabel = "Quit";
+        [Header("Option")] // หัวข้อ: หน้าตั้งค่า
+        public string optionTitle = "Options"; // หัวข้อหน้าตั้งค่า
+        public string volumeAllLabel = "All"; // ป้ายเสียงรวม
+        public string volumeMusicLabel = "Music"; // ป้ายเสียงเพลง
+        public string volumeSfxLabel = "SFX"; // ป้ายเสียงเอฟเฟกต์
+        public string backLabel = "Back"; // ปุ่มย้อนกลับ
+        public string quitLabel = "Quit"; // ปุ่มออกเกม
 
-        [Header("Level Select")]
-        public string levelSelectTitle = "Choose a stage";
-        public string secretLockedLabel = "???";
-        public string secretUnlockedLabel = "Secret Boss";
-        public string secretLockedHint = "Get the Secret Ending to unlock";
-        public string startLabel = "Start";
-        public string shardLabel = "Shard";
-        [Tooltip("Star time line: {0} = stars, {1} = time limit m:ss.")]
-        public string starTimeFormat = "{0}  under {1}";
-        public string anyFinishText = "any finish";
+        [Header("Level Select")] // หัวข้อ: หน้าเลือกด่าน
+        public string levelSelectTitle = "Choose a stage"; // หัวข้อหน้าเลือกด่าน
+        public string secretLockedLabel = "???"; // ชื่อบอสลับตอนยังล็อก
+        public string secretUnlockedLabel = "Secret Boss"; // ชื่อบอสลับตอนปลดล็อก
+        public string secretLockedHint = "Get the Secret Ending to unlock"; // คำใบ้ปลดล็อกบอสลับ
+        public string startLabel = "Start"; // ปุ่มเริ่ม
+        public string shardLabel = "Shard"; // ป้าย Shard
+        [Tooltip("Star time line: {0} = stars, {1} = time limit m:ss.")] // คำอธิบายใน Inspector
+        public string starTimeFormat = "{0}  under {1}"; // รูปแบบบรรทัดดาวกับเวลา
+        public string anyFinishText = "any finish"; // ข้อความ "จบแบบไหนก็ได้"
 
-        [Header("Shop, end of the Story day")]
-        public string uncleName = "Uncle John";
-        [TextArea(2, 3)]
-        public string[] uncleReturnLines =
+        [Header("Shop, end of the Story day")] // หัวข้อ: ร้านตอนจบวัน
+        public string uncleName = "Uncle John"; // ชื่อลุง
+        [TextArea(2, 3)] // ช่องพิมพ์หลายบรรทัด
+        public string[] uncleReturnLines = // บทพูดของลุงตอนกลับมา
         {
-            "I'm back, Sam! The whole way home, people kept stopping me to talk about my amazing nephew.",
-            "Four customers, four perfect bottles of weather, all in one day? Sam... you're a natural!",
+            "I'm back, Sam! The whole way home, people kept stopping me to talk about my amazing nephew.", // บทพูดที่ 1
+            "Four customers, four perfect bottles of weather, all in one day? Sam... you're a natural!", // บทพูดที่ 2
         };
 
-        [Header("Cutscene")]
-        public string skipLabel = "Skip";
-        public string continueHint = "Tap to continue";
-        public string normalEndingCard = "Normal Ending";
-        public string secretEndingCard = "Secret Ending";
+        [Header("Cutscene")] // หัวข้อ: คัตซีน
+        public string skipLabel = "Skip"; // ปุ่มข้าม
+        public string continueHint = "Tap to continue"; // คำใบ้แตะเพื่อไปต่อ
+        public string normalEndingCard = "Normal Ending"; // ป้ายฉากจบปกติ
+        public string secretEndingCard = "Secret Ending"; // ป้ายฉากจบลับ
 
-        [Header("Story Complete")]
-        public string storyCompleteTitle = "Story Complete!";
-        public string starsLabel = "Stars";
-        public string timeLabel = "Time";
-        public string secretStarsLabel = "Secret Stars";
-        [Tooltip("Title of the Tempest details panel on Level Select.")] public string secretBossTitle = "Tempest";
-        public string menuLabel = "Menu";
+        [Header("Story Complete")] // หัวข้อ: หน้าจบเนื้อเรื่อง
+        public string storyCompleteTitle = "Story Complete!"; // หัวข้อหน้าจบเนื้อเรื่อง
+        public string starsLabel = "Stars"; // ป้ายดาว
+        public string timeLabel = "Time"; // ป้ายเวลา
+        public string secretStarsLabel = "Secret Stars"; // ป้ายดาวลับ
+        [Tooltip("Title of the Tempest details panel on Level Select.")] public string secretBossTitle = "Tempest"; // หัวข้อแผงบอส Tempest
+        public string menuLabel = "Menu"; // ปุ่มเมนู
     }
 }
