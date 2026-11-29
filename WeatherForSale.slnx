@@ -1,0 +1,6 @@
+﻿<Solution>
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="WeatherForSale.Progress.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="WeatherForSale.Tests.EditMode.csproj" />
+</Solution>
