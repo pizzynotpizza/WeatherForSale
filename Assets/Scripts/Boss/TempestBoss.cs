@@ -267,6 +267,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
                 yield return null; // รอเฟรมถัดไป
             }
             if (visual != null) visual.gameObject.SetActive(false); // ซ่อนโมเดล
+            WeatherForSale.Audio.GameAudio.PlaySuckDone(); // เสียง cork ครั้งเดียว เมื่อบอสถูกดูดลงขวดครบ ก่อนเริ่มฉาก Boss Sealed
             Defeated?.Invoke(); // แจ้งบอสหายไป
         }
 

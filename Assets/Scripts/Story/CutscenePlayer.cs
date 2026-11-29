@@ -57,7 +57,12 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
             data = Find(state != null ? state.PendingCutscene : CutsceneId.Opening); // หาคัตซีนที่ต้องเล่น
             if (completeRoot != null) completeRoot.SetActive(false); // ซ่อนหน้าจบไว้ก่อน
             if (flash != null) flash.color = new Color(1f, 1f, 1f, 0f); // แฟลชเริ่มแบบใส
-            if (skipButton != null) skipButton.onClick.AddListener(Finish); // ปุ่มข้าม (คัตซีนไม่มีเสียงกด)
+            if (skipButton != null)
+            {
+                bool ending = data != null && data.recordsEnding;
+                skipButton.gameObject.SetActive(!ending); // ฉากจบไม่ให้ข้าม โดยเฉพาะการ์ดข้อความบนจอดำ
+                if (!ending) skipButton.onClick.AddListener(Finish); // ฉากทั่วไปยังข้ามได้
+            }
             if (menuButton != null) menuButton.onClick.AddListener(GoToTitle); // ปุ่มเมนูกลับหน้าแรก
             if (strings != null) // มีชุดข้อความ
             {
@@ -124,6 +129,8 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
         {
             index = i; // จำสไลด์ปัจจุบัน
             CutsceneSlide slide = data.slides[i]; // ข้อมูลสไลด์
+            if (data.id == CutsceneId.NormalEnding && i == 2)
+                WeatherForSale.Audio.GameAudio.SwitchCutsceneMusic("GameOverTheme"); // เมฆครึ้มแล้วสลับเป็นเพลงลึกลับก่อนการ์ดจบสีดำ
             if (background != null) // มีพื้นหลัง
             {
                 background.sprite = slide.background; // ใส่รูปพื้นหลัง
@@ -138,7 +145,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
             if (speakerText != null) // มีช่องชื่อคนพูด
             {
                 speakerText.text = slide.speaker ?? ""; // ใส่ชื่อคนพูด
-                if (!string.IsNullOrEmpty(slide.speaker)) WeatherForSale.Audio.GameAudio.PlayVoice(slide.speaker); // เสียงพูดสั้นๆ ของตัวละคร
+                if (!string.IsNullOrEmpty(slide.speaker) && data.id != CutsceneId.Opening) WeatherForSale.Audio.GameAudio.PlayVoice(slide.speaker); // Opening ไม่มีเสียงแทรกตอนกดบทไปต่อ
                 speakerText.gameObject.SetActive(!string.IsNullOrEmpty(slide.speaker)); // ไม่มีชื่อก็ซ่อน
             }
             SetBody(slide, slide.text ?? ""); // แสดงข้อความเต็มทันที ไม่ล้างชื่อหรือเนื้อหา
@@ -194,8 +201,43 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
             int stars = state != null ? state.DayStars : 0; // ดาวรวมของวัน
             float seconds = state != null ? state.DaySeconds : 0f; // เวลารวมของวัน
             if (starsText != null) starsText.text = stars + " / 12"; // โชว์ดาวจาก 12
+            bool showSecretStars = data != null && data.id == CutsceneId.TrueEnding; // ดาวบอสมีเฉพาะฉากจบจริง
+            if (secretStarsText != null)
+            {
+                Transform card = secretStarsText.transform.parent;
+                if (card != null)
+                {
+                    Transform secretIcon = card.Find("Icon_Secret Stars");
+                    Transform secretLabel = card.Find("Label_Secret Stars");
+                    if (secretIcon != null) secretIcon.gameObject.SetActive(showSecretStars);
+                    if (secretLabel != null) secretLabel.gameObject.SetActive(showSecretStars);
+                    SetSummaryRowY(card, "Stars", showSecretStars ? 120f : 65f);
+                    SetSummaryRowY(card, "Secret Stars", 10f);
+                    SetSummaryRowY(card, "Time", showSecretStars ? -100f : -45f);
+                }
+                secretStarsText.gameObject.SetActive(showSecretStars); // ซ่อนเฉพาะแถวดาวบอสลับ ไม่ซ่อนการ์ดสรุป
+            }
             if (secretStarsText != null) secretStarsText.text = (state != null ? state.SecretStars : 0) + " / 3"; // โชว์ดาวลับจาก 3
             if (timeText != null) timeText.text = string.Format("{0:00}:{1:00}", Mathf.FloorToInt(seconds / 60f), Mathf.FloorToInt(seconds % 60f)); // โชว์เวลาแบบ นาที:วินาที
+            if (menuButton != null && menuButton.transform is RectTransform menuRect)
+            {
+                Vector2 position = menuRect.anchoredPosition;
+                position.y = showSecretStars ? -245f : -190f;
+                menuRect.anchoredPosition = position;
+            }
+        }
+
+        private static void SetSummaryRowY(Transform card, string name, float y)
+        {
+            foreach (string prefix in new[] { "Icon_", "Label_", "Value_" })
+            {
+                if (card.Find(prefix + name) is RectTransform rect)
+                {
+                    Vector2 position = rect.anchoredPosition;
+                    position.y = y;
+                    rect.anchoredPosition = position;
+                }
+            }
         }
 
         private void GoToTitle() => Load(state != null ? state.titleScene : "Title"); // กลับหน้าแรก

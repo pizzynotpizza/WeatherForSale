@@ -221,8 +221,14 @@ namespace WeatherForSale.Dev // กลุ่มโค้ดเครื่อง
                 yield return WaitShop(flow, s => s == WeatherForSale.Shop.ShopState.Delivering, 10f); // รอช่วงส่งขวด
                 Check(flow.State == WeatherForSale.Shop.ShopState.Delivering, "back in Shop with the bottle (customer " + (c + 1) + ")"); // เช็คว่ากลับมาพร้อมขวด
                 flow.HandOverBottle(); // ส่งขวด (เหมือนคลิกขวดบนเคาน์เตอร์)
-                float t = 0f; // ตัวจับเวลา
-                while (flow.State == WeatherForSale.Shop.ShopState.Delivering && t < 20f) { yield return PressKey(Key.Space); yield return new WaitForSecondsRealtime(0.4f); t += 0.45f; } // กด Space อ่านคำขอบคุณ
+                var thanksDialog = FindAnyObjectByType<WeatherForSale.Shop.DialogBox>(); // กล่องคำขอบคุณ
+                for (int advance = 0; flow.State == WeatherForSale.Shop.ShopState.Delivering && advance < 5; advance++)
+                {
+                    yield return Wait(0.25f); // ให้แอนิเมชันลูกค้าและข้อความเริ่มก่อน
+                    if (thanksDialog != null) thanksDialog.Advance(); // แสดงข้อความให้ครบ แล้วกดไปต่อ
+                    else yield return PressKey(Key.Space); // สำรองถ้าฉากไม่มี DialogBox
+                }
+                yield return WaitShop(flow, s => s != WeatherForSale.Shop.ShopState.Delivering, 10f); // รอให้ลูกค้ากระโดดและเดินออก
                 Check(flow.State != WeatherForSale.Shop.ShopState.Delivering, "customer " + (c + 1) + " thanks and leaves"); // เช็คว่าลูกค้าออก
             }
 
@@ -236,10 +242,15 @@ namespace WeatherForSale.Dev // กลุ่มโค้ดเครื่อง
                 Check(state.PendingCutscene == CutsceneId.NormalEnding, "missing Shards lead to the Normal Ending"); // เช็คทางจบ
                 yield return Wait(1f); // รอภาพแรก
                 yield return Shot("n5-normal-ending"); // ถ่ายภาพ
-                yield return TapThroughCutscene("Title", 90f); // ผ่านฉากจบจนกลับหน้าแรก
+                yield return TapThroughCutscene(null, 90f, () => Active("MenuButton")); // ผ่านฉากจบจนหน้าสรุปขึ้น
+                Check(Active("MenuButton"), "Normal Ending shows Story Complete screen"); // เช็คหน้าสรุป
+                Check(IsTextVisible("Value_Stars"), "Normal Ending keeps the Story stars summary"); // ดาว Story ยังแสดง
+                Check(!IsSecretStarsCardVisible(), "Story summary hides boss stars"); // ไม่มีดาวบอสในสรุป Story
+                yield return Shot("n6-story-complete"); // ถ่ายภาพหน้าสรุป
+                yield return ClickUntilScene("MenuButton", "Title", 15f); // กด Menu หลังจบฉาก
                 yield return WaitScene("Title", 15f); // รอหน้าแรก
                 var progress = Find<ProgressService>("Assets/Data/ProgressService.asset"); // เซฟ
-                Check(SceneManager.GetActiveScene().name == "Title", "Normal Ending returns to Title"); // เช็คกลับหน้าแรก
+                Check(SceneManager.GetActiveScene().name == "Title", "Menu from Normal Story Complete returns to Title"); // เช็คกลับหน้าแรกหลังหน้าสรุป
                 Check(progress.Data.normalEndingSeen, "Normal Ending saved (achievement)"); // เช็คว่าบันทึกฉากจบ
                 yield break; // จบเส้นทาง
             }
@@ -252,6 +263,8 @@ namespace WeatherForSale.Dev // กลุ่มโค้ดเครื่อง
             yield return Shot("s5-true-ending"); // ถ่ายภาพ
             yield return TapThroughCutscene(null, 90f, () => Active("MenuButton")); // ผ่านคัตซีนจนปุ่ม Menu ขึ้น
             if (!Active("MenuButton")) { Fail("Story Complete screen did not show"); yield break; } // หน้าจบไม่ขึ้น
+            Check(IsTextVisible("Value_Stars"), "True Ending keeps the Story stars summary"); // ดาว Story ยังแสดง
+            Check(IsSecretStarsCardVisible(), "True Ending summary shows boss stars"); // ฉากจบจริงแสดงดาวบอส
             yield return Shot("s5-story-complete"); // ถ่ายภาพ
             yield return ClickUntilScene("MenuButton", "Title", 15f); // กลับหน้าแรก
             Check(SceneManager.GetActiveScene().name == "Title", "Menu returns to Title"); // เช็คหน้าแรก
@@ -513,6 +526,21 @@ namespace WeatherForSale.Dev // กลุ่มโค้ดเครื่อง
         {
             foreach (Button b in FindObjectsByType<Button>(FindObjectsSortMode.None)) if (b.name == name && b.isActiveAndEnabled) return true; // เจอปุ่มที่แสดงอยู่
             return false; // ไม่เจอ
+        }
+
+        private static bool IsSecretStarsCardVisible()
+        {
+            foreach (Text text in FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (text.name == "Value_Secret Stars")
+                    return text.gameObject.activeInHierarchy;
+            return false;
+        }
+
+        private static bool IsTextVisible(string name)
+        {
+            foreach (Text text in FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (text.name == name) return text.gameObject.activeInHierarchy;
+            return false;
         }
 
         private IEnumerator ClickUntilScene(string button, string scene, float timeout, bool reload = false) // คลิกจนไปถึง scene

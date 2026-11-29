@@ -1,6 +1,7 @@
 using UnityEngine; // ใช้ MonoBehaviour
 using UnityEngine.InputSystem; // ใช้ Touchscreen
 using UnityEngine.UI; // ใช้ Text
+using UnityEngine.SceneManagement;
 using WeatherForSale.Obby; // ใช้ PlayerController และ GlideMode
 
 namespace WeatherForSale.UI // กลุ่มโค้ด UI
@@ -36,25 +37,24 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
 
         private void Awake() // ตอนสร้าง
         {
+            if (player != null) player.TryGetComponent(out glide);
             if (root != null) root.SetActive(false); // ซ่อนคำใบ้ไว้ก่อน
         }
 
         private void Update() // เรียกทุกเฟรม
         {
-            if (player == null || root == null) return; // ไม่มีผู้เล่นหรือคำใบ้ก็ข้าม
-            if (glide == null) player.TryGetComponent(out glide); // หา GlideMode (เพิ่มตอนร่อนครั้งแรก)
-            bool show = glide != null && glide.IsGliding; // กำลังร่อนอยู่ไหม
-            if (root.activeSelf != show) root.SetActive(show); // โชว์เมื่อร่อน ซ่อนเมื่อไม่ร่อน
-            if (!show) return; // ไม่ได้ร่อนก็จบ
-
-            int mode = DeviceKind.IsTouchDevice ? 1 : 0; // มือถือ/iPad ใช้คำแนะนำแบบแตะ PC ใช้ปุ่มคีย์บอร์ด
-            if (mode == shownMode) return; // โหมดเดิมไม่ต้องเปลี่ยน
-            shownMode = mode; // จำโหมดใหม่
-            bool touch = mode == 1; // เป็นโหมดสัมผัสไหม
-            Set(ascendKey, touch ? touchAscendKey : keyboardAscendKey); // ใส่ปุ่มบินขึ้น
-            Set(ascendLabel, touch ? touchAscendLabel : keyboardAscendLabel); // ใส่คำอธิบายบินขึ้น
-            Set(descendKey, touch ? touchDescendKey : keyboardDescendKey); // ใส่ปุ่มบินลง
-            Set(descendLabel, touch ? touchDescendLabel : keyboardDescendLabel); // ใส่คำอธิบายบินลง
+            if (glide == null && player != null) player.TryGetComponent(out glide); // GlideMode ถูกเพิ่มตอนเข้าโซนร่อน
+            int mode = DeviceKind.IsTouchDevice ? 1 : 0;
+            if (shownMode != mode)
+            {
+                Set(ascendKey, mode == 1 ? touchAscendKey : keyboardAscendKey);
+                Set(ascendLabel, mode == 1 ? touchAscendLabel : keyboardAscendLabel);
+                Set(descendKey, mode == 1 ? touchDescendKey : keyboardDescendKey);
+                Set(descendLabel, mode == 1 ? touchDescendLabel : keyboardDescendLabel);
+                shownMode = mode;
+            }
+            bool showHint = SceneManager.GetActiveScene().name == "Obby_Valley" && glide != null && glide.IsGliding;
+            if (root != null && root.activeSelf != showHint) root.SetActive(showHint); // แสดงวงกลมเฉพาะตอนร่อนในหุบเขา
         }
 
         private static void Set(Text text, string value) // ใส่ข้อความ

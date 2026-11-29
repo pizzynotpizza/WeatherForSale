@@ -37,6 +37,7 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
         /// <summary>Applies the WebGL settings and builds. Returns true on success.</summary>
         public static bool Build() // ตั้งค่าและบิลด์
         {
+            PlayerSettings.WebGL.template = "PROJECT:WeatherForSale"; // ใช้หน้าเว็บที่รักษาสัดส่วน 16:9
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli; // บีบอัดแบบ Brotli
             PlayerSettings.WebGL.decompressionFallback = true; // คลายบีบอัดเองถ้าเซิร์ฟเวอร์ไม่ส่ง header
             PlayerSettings.WebGL.dataCaching = true; // เก็บแคชข้อมูลในเบราว์เซอร์

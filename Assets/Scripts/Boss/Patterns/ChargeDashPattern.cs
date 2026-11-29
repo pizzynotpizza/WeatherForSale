@@ -110,6 +110,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
                     {
                         hit = true; // จำว่าโดนแล้ว
                         Vector3 side = across >= 0f ? right : -right; // เหวี่ยงไปฝั่งที่ผู้เล่นอยู่
+                        WeatherForSale.Audio.GameAudio.PlayBossAttack("BossDashImpact"); // เสียงกระแทกเมื่อพุ่งชนผู้เล่น
                         arena.HitPlayer(side + dir * 0.4f, knockback * 1.3f); // ผลักผู้เล่นแรงกว่าปกติ
                     }
                 }

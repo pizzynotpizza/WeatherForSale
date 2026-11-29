@@ -20,6 +20,7 @@ CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
 | Assets/Audio/SFX/sfx_tech_weather_collect_01.wav | Procedural synthesis by Codex | Original generated audio | Tools/Audio/build_audio.py |
 | Assets/Audio/SFX/sfx_tech_suck_press_01.wav | Procedural synthesis by Codex | Original generated audio | Tools/Audio/build_audio.py |
 | Assets/Audio/SFX/sfx_tech_suck_done_01.wav | Procedural synthesis by Codex | Original generated audio | Tools/Audio/build_audio.py |
+| Assets/Audio/SFX/sfx_cork_pop.wav | Blender Foundation (submitted by Lamoot; Yo Frankie! sound) | CC-BY 3.0 | https://opengameart.org/content/cork (FLAC converted to 44.1 kHz WAV) |
 | Assets/Audio/SFX/sfx_tech_shard_01.wav | Procedural synthesis by Codex | Original generated audio | Tools/Audio/build_audio.py |
 | Assets/Audio/SFX/sfx_tech_achievement_01.wav | Procedural synthesis by Codex | Original generated audio | Tools/Audio/build_audio.py |
 | Assets/Audio/SFX/sfx_tech_sale_01.wav | Procedural synthesis by Codex | Original generated audio | Tools/Audio/build_audio.py |
@@ -50,6 +51,7 @@ CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
 | Assets/Audio/Ambience/amb_rain_loop.ogg | Procedural synthesis by Codex | Original generated audio | Tools/Audio/build_audio.py |
 | Assets/Audio/Ambience/amb_glide_loop.ogg | Procedural synthesis by Codex | Original generated audio | Tools/Audio/build_audio.py |
 | Assets/Audio/Ambience/amb_suction_loop.ogg | Procedural synthesis by Codex | Original generated audio | Tools/Audio/build_audio.py |
+| Assets/Audio/Ambience/strong_wind_blowing.mp3 | Flixberry Entertainment | CC-BY 4.0 | https://opengameart.org/content/strong-wind-blowing |
 | Assets/Audio/BGM/bgm_adventure_loop.ogg | Brandon Morris (HaelDB) | CC0 | https://opengameart.org/content/orchestra-loop |
 | Assets/Audio/BGM/bgm_action_loop.ogg | migfus20; seamless loop edit by qubodup | CC-BY 4.0 | https://opengameart.org/content/hero-on-guard-orchestra-loop-edit |
 | Assets/Audio/SFX/sfx_nature_bird_01.wav | Procedural synthesis by Codex | Original generated audio | Tools/Audio/finalize_audio.py |
@@ -80,3 +82,5 @@ CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
 | sfx_boss_victory | classic-fanfare-lick | fvcalderan | CC0 |
 | amb_glide_air_loop | wind-whoosh-loop | sketchman3 | CC0 |
 | sfx_hawk_screech | bald-eagle-screams | qubodup (recording by pla1554alaska) | CC-BY 3.0 |
+
+- `sfx_obstacle_hit.ogg`: 1.ogg from Punch, slap, n' kick by CGEffex, adapted by congusbongus, CC BY 3.0: https://opengameart.org/content/punch-slap-n-kick (selected one clip).

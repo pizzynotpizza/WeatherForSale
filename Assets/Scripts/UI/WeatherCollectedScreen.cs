@@ -31,6 +31,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
         private float shakeTime; // เวลาส่ายสะสม
 
         private Coroutine unlockRoutine; // coroutine ปลดล็อกปุ่ม
+        private Coroutine bottlePopRoutine; // รอให้เอฟเฟกต์ขวดขึ้นก่อนเล่นเสียงจุก
 
         /// <summary>เรียกเมื่อผู้เล่นกด Continue</summary>
         public event Action ContinueRequested; // อีเวนต์กด Continue
@@ -63,9 +64,10 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
                 bottleImage.preserveAspect = true; // รักษาสัดส่วนรูป
             }
             if (mapNameText != null) mapNameText.text = map != null ? map.displayName : ""; // ใส่ชื่อแมพ
-            if (root != null && !root.activeSelf) WeatherForSale.Audio.GameAudio.PlaySuckDone();
             if (root != null) root.SetActive(true); // โชว์หน้า
             shakeTime = 0f; // เริ่มส่ายใหม่
+            if (bottlePopRoutine != null) StopCoroutine(bottlePopRoutine);
+            bottlePopRoutine = StartCoroutine(PlayBottlePopAfterReveal()); // รอเอฟเฟกต์ขวดก่อนเสียงจุก
 
             if (unlockRoutine != null) StopCoroutine(unlockRoutine); // หยุดการรอเก่า
             unlockRoutine = StartCoroutine(UnlockAfter(inputDelaySeconds)); // เริ่มรอปลดล็อกปุ่ม
@@ -107,6 +109,13 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             continueButton.interactable = true; // ปลดล็อกปุ่ม
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(continueButton.gameObject); // เลือกปุ่มให้คีย์บอร์ด/จอยกดได้
             unlockRoutine = null; // ลืม coroutine
+        }
+
+        private IEnumerator PlayBottlePopAfterReveal()
+        {
+            yield return new WaitForSecondsRealtime(0.22f);
+            WeatherForSale.Audio.GameAudio.PlaySuckDone();
+            bottlePopRoutine = null;
         }
 
         private void OnContinue() // เมื่อกด Continue

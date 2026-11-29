@@ -86,8 +86,8 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             foreach (KillVolume volume in killVolumes) // วนพื้นที่ตาย
             {
                 if (volume == null) continue; // ข้ามช่องว่าง
-                if (on) volume.PlayerEntered += OnPlayerFell; // ผูก
-                else volume.PlayerEntered -= OnPlayerFell; // ถอด
+                if (on) volume.PlayerEntered += OnKillVolumeEntered; // ผูก
+                else volume.PlayerEntered -= OnKillVolumeEntered; // ถอด
             }
             if (finish == null) return; // ไม่มีเส้นชัยก็จบ
             if (on) finish.Reached += OnFinishReached; // ผูกเส้นชัย
@@ -135,6 +135,15 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             Respawn(); // เกิดใหม่
         }
 
+        private void OnKillVolumeEntered(KillVolume volume)
+        {
+            if (State != ObbyLevelState.Playing || Time.time < lastRespawnTime + respawnGraceSeconds) return;
+            LastRespawnWasImpact = volume != null && !volume.IsFallSurface;
+            Respawn();
+        }
+
+        public bool LastRespawnWasImpact { get; private set; }
+
         private void Respawn() // ให้ผู้เล่นเกิดใหม่ (ไม่แตะตัวจับเวลา)
         {
             player.TeleportTo(respawnPosition + Vector3.up * config.respawnHeightOffset, respawnYaw); // ย้ายผู้เล่นไปจุดเกิด
@@ -143,6 +152,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             lastRespawnTime = Time.time; // จำเวลาเกิดใหม่
             DeathCount++; // นับการตาย
             DeathCountChanged?.Invoke(DeathCount); // แจ้งจำนวนครั้งที่ตาย
+            LastRespawnWasImpact = false;
         }
 
         private void OnFinishReached() // ถึงเส้นชัย

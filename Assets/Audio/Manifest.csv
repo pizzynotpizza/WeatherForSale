@@ -44,3 +44,5 @@ Suction,Assets/Audio/Ambience/amb_suction_loop.ogg,Procedural synthesis by Codex
 Adventure,Assets/Audio/BGM/bgm_adventure_loop.ogg,Brandon Morris (HaelDB),CC0,https://opengameart.org/content/orchestra-loop,-16,BGM,Loudness normalization
 Action,Assets/Audio/BGM/bgm_action_loop.ogg,migfus20; seamless loop edit by qubodup,CC-BY 4.0,https://opengameart.org/content/hero-on-guard-orchestra-loop-edit,-16,BGM,Loudness normalization
 Bird,Assets/Audio/SFX/sfx_nature_bird_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/finalize_audio.py,-14,SFX,Loudness normalization
+SuckDone,Assets/Audio/SFX/sfx_cork_pop.wav,Blender Foundation (submitted by Lamoot),CC-BY 3.0,https://opengameart.org/content/cork,,SFX,FLAC converted to 44.1 kHz WAV; played after bottle reveal
+Suction,Assets/Audio/Ambience/strong_wind_blowing.mp3,Flixberry Entertainment,CC-BY 4.0,https://opengameart.org/content/strong-wind-blowing,,Ambience,looped at 0.28 SFX volume

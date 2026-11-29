@@ -235,7 +235,13 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
 
         private void OnControllerColliderHit(ControllerColliderHit hit) // ชนอะไรระหว่างขยับ
         {
-            if (hit.normal.y < groundNormalMinY) return; // ไม่ใช่พื้นก็ข้าม
+            if (hit.normal.y < groundNormalMinY)
+            {
+                Vector3 horizontalMotion = Vector3.ProjectOnPlane(hit.moveDirection, Vector3.up);
+                if (horizontalMotion.sqrMagnitude > 0.01f)
+                    WeatherForSale.Audio.GameAudio.PlayObstacleHit(hit.point); // กระแทกด้านข้าง ไม่ใช้ความเร็วตกลงมาตัดสิน
+                return; // ไม่ใช่พื้น
+            }
 
             Collider ground = hit.collider; // collider ที่เหยียบ
             if (ground != lastGroundCollider) // เปลี่ยน collider ใหม่

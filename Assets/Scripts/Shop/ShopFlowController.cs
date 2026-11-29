@@ -142,7 +142,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
             if (endOfDayTitle != null) endOfDayTitle.text = strings.endOfDayTitle; // ใส่หัวข้อจบวัน
             if (endOfDayBody != null) endOfDayBody.text = strings.endOfDayBody; // ใส่ข้อความจบวัน
             if (achievementBook != null && progress != null) achievementBook.SetSource(progress); // ให้สมุดอ่านข้อมูลจากเซฟ
-            if (session != null) session.PrepareCustomerDay(roster, 3); // สุ่มลูกค้า 3 คนหนึ่งครั้งต่อวัน
+            if (session != null) session.PrepareCustomerDay(roster, 4); // สุ่มลูกค้า 4 คนแบบไม่ซ้ำให้มาครบทุกคนหนึ่งครั้งต่อวัน
             ResumeFromSession(); // สร้างร้านตามข้อมูลรอบ
         }
 

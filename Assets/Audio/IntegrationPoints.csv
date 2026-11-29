@@ -34,4 +34,5 @@ Assets\Scripts\UI\PauseMenu.cs,258,GameAudio.SetSfxVolume(value / 100f); // ป�
 Assets\Scripts\UI\StageCompletePanel.cs,81,if (root != null && !root.activeSelf) WeatherForSale.Audio.GameAudio.PlayVictory();
 Assets\Scripts\UI\TitleScreen.cs,102,"SetupSlider(musicSlider, v => { if (audioSettings != null) audioSettings.musicVolume = v; WeatherForSale.Audio.GameAudio.SetMusicVolume(v / 100f); }); // สไลเดอร์เสียงเพลง"
 Assets\Scripts\UI\TitleScreen.cs,103,"SetupSlider(sfxSlider, v => { if (audioSettings != null) audioSettings.sfxVolume = v; WeatherForSale.Audio.GameAudio.SetSfxVolume(v / 100f); }); // สไลเดอร์เสียงเอฟเฟกต์"
-Assets\Scripts\UI\WeatherCollectedScreen.cs,66,if (root != null && !root.activeSelf) WeatherForSale.Audio.GameAudio.PlaySuckDone();
+Assets\Scripts\UI\WeatherCollectedScreen.cs,117,WeatherForSale.Audio.GameAudio.PlaySuckDone(); // cork pop after bottle reveal
+Assets\Scripts\Boss\BossSuction.cs,172,WeatherForSale.Audio.GameAudio.PlaySuckDone(); // cork pop after boss suction reaches full

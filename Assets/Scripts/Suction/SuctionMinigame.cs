@@ -81,6 +81,9 @@ namespace WeatherForSale.Suction // กลุ่มโค้ดของมิ�
         /// <summary>ปุ่มที่แสดงบน PC (Key.None ตอนใช้ปุ่มแตะหรือก่อน Begin)</summary>
         public Key CurrentKey => currentKey; // อ่านปุ่มปัจจุบัน
 
+        /// <summary>ปุ่มแตะนี้เป็นอินพุตดูดโดยตรง จึงไม่ควรมีเสียงปุ่ม UI.</summary>
+        public bool OwnsTapButton(Button button) => tapButton != null && tapButton == button; // ใช้ให้ระบบเสียงเว้นปุ่มดูด
+
         private void Awake() // ตอนเริ่ม
         {
             gauge = new SuctionGauge(config.gaugeMax, config.stepSize, config.decayPerSecond); // สร้างเกจตามค่าตั้ง
@@ -179,7 +182,7 @@ namespace WeatherForSale.Suction // กลุ่มโค้ดของมิ�
             RefreshGauge(false); // วาดเกจ
         }
 
-        private void OnStepReached(int step) { WeatherForSale.Audio.GameAudio.PlayCollect(); ChangePrompt(); } // ถึงช่วงใหม่แล้วเปลี่ยนปุ่ม
+        private void OnStepReached(int step) { ChangePrompt(); } // ถึงช่วงใหม่เปลี่ยนปุ่มอย่างเดียว ให้ได้ยินเฉพาะเสียงดูด
 
         /// <summary>PC: ปุ่มใหม่และที่ใหม่ จอสัมผัส: ย้ายปุ่มแตะไปที่ใหม่</summary>
         private void ChangePrompt() // เปลี่ยนปุ่มที่ต้องกด

@@ -52,6 +52,9 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
         /// <summary>ปุ่มที่โชว์บน PC (Key.None ในโหมดสัมผัสหรือก่อน Begin ครั้งแรก).</summary>
         public Key CurrentKey => currentKey; // อ่านปุ่มปัจจุบัน
 
+        /// <summary>ตรวจว่าปุ่มนี้เป็นอินพุตแตะดูดของบอสหรือไม่.</summary>
+        public bool OwnsTapButton(Button button) => tapButton != null && tapButton.GetComponent<Button>() == button; // ตัดเสียงคลิกออกจากปุ่มดูด
+
         /// <summary>True เมื่อเกจเต็ม.</summary>
         public bool IsFull => gauge != null && gauge.IsFull; // เกจเต็มแล้วหรือยัง
 
@@ -107,7 +110,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
         public void End(bool keepPose = false) // จบการดูด
         {
             IsActive = false; // ปิดรับการกด
-            if (gauge != null) gauge.StepReached -= OnStepReached; // เลิกฟังเกจ
+            if (gauge != null) gauge.StepReached -= OnStepReached; // เลิกฟังขั้นเกจ
             if (root != null) root.SetActive(false); // ซ่อน HUD
             if (!keepPose) ReleasePose(); // คืนท่าปกติถ้าไม่ต้องค้าง
         }

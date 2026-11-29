@@ -469,7 +469,7 @@
 - ใส่หัวข้อจบวัน
 - ใส่ข้อความจบวัน
 - ให้สมุดอ่านข้อมูลจากเซฟ
-- สุ่มลูกค้า 3 คนหนึ่งครั้งต่อวัน
+- สุ่มลูกค้า 4 คนแบบไม่ซ้ำหนึ่งครั้งต่อวัน โดย roster ปัจจุบันมี 4 คนจึงได้มาครบทุกคนในลำดับสุ่ม
 - บล็อก Space ตอนมีหน้าต่างทับ
 - ไม่มีตัวรับคลิก
 - ปิดแผนที่
@@ -1720,7 +1720,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
             if (endOfDayTitle != null) endOfDayTitle.text = strings.endOfDayTitle; // ใส่หัวข้อจบวัน
             if (endOfDayBody != null) endOfDayBody.text = strings.endOfDayBody; // ใส่ข้อความจบวัน
             if (achievementBook != null && progress != null) achievementBook.SetSource(progress); // ให้สมุดอ่านข้อมูลจากเซฟ
-            if (session != null) session.PrepareCustomerDay(roster, 3); // สุ่มลูกค้า 3 คนหนึ่งครั้งต่อวัน
+            if (session != null) session.PrepareCustomerDay(roster, 4); // สุ่มลูกค้า 4 คนแบบไม่ซ้ำให้มาครบทุกคนหนึ่งครั้งต่อวัน
             ResumeFromSession(); // สร้างร้านตามข้อมูลรอบ
         }
 

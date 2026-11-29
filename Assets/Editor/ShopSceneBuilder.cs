@@ -1226,6 +1226,13 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
             // Sam วิ่งอยู่กับที่บนเวทีนอกจอ กล้องของเวทีวาดลง RenderTexture ที่แสดงตรงนี้
             RenderTexture samTexture = GetOrCreateLoadingTexture(); // เท็กซ์เจอร์ภาพ Sam
             GameObject samStage = BuildLoadingStage(samTexture, out Animator samAnimator); // สร้างเวที Sam
+            GameObject loadingLight = new GameObject("StageLight");
+            loadingLight.transform.SetParent(samStage.transform, false);
+            loadingLight.transform.localRotation = Quaternion.Euler(35f, -30f, 0f);
+            Light neutralLight = loadingLight.AddComponent<Light>();
+            neutralLight.type = LightType.Directional;
+            neutralLight.color = Color.white;
+            neutralLight.intensity = 1.2f; // แสงเดียวกับหน้า Loading จากเมนู
             RectTransform samRt = CreateRect("SamRunning", loadingRoot); // พื้นที่ภาพ Sam
             PlaceCentered(samRt, new Vector2(0f, 150f), new Vector2(580f, 580f)); // ตำแหน่งและขนาด
             RawImage samImage = samRt.gameObject.AddComponent<RawImage>(); // ภาพดิบ
