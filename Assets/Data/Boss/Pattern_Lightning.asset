@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeatherForSale.Boss.LightningStrikePattern
   displayName: Lightning
   telegraphSeconds: 1.2
-  knockback: 28
+  knockback: 22
   strikes: 4
   intervalSeconds: 0.6
   strikeRadius: 2.6

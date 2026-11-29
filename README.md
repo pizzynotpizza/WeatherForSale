@@ -24,8 +24,8 @@
 
 ## 2. Story
 
-1. **Opening cutscene**: Sam ตื่นนอน เดินไปร้าน เจอโน้ตของ Uncle John ฝากดูแลร้าน
-2. **ร้าน (เช้า → กลางวัน → บ่าย → เย็น)**: ลูกค้ามาทีละคน ผ่านด่านหนึ่งครั้ง เวลาของวันก็เดินไปหนึ่งช่วง
+1. **Loading** 5 วินาที (Sam วิ่ง แบบเดียวกับตอนวาปเข้าแมพ) แล้ว **Opening cutscene**: Sam ตื่นนอน เดินไปร้าน เจอโน้ตของ Uncle John ฝากดูแลร้าน → เข้าร้านทันที
+2. **ร้าน (เช้า → กลางวัน → บ่าย → เย็น)**: ลูกค้ามาทีละคน ผ่านด่านหนึ่งครั้ง เวลาของวันก็เดินไปหนึ่งช่วง · กด Next ที่ Stage Complete แล้วขึ้นหน้า **Loading "Returning to the shop..."** (Sam วิ่ง) 5 วินาที ก่อนกลับร้าน
 3. **จบวัน**: Uncle John กลับมา
    - Shard **ไม่ครบ 4** → **Normal Ending** (บอกใบ้ว่า "ยังมีบางอย่างที่พลาดไป")
    - Shard **ครบ 4** → **Secret (True) Intro** → สู้บอส **Tempest** → ผนึกพายุในขวดม่วง กลายเป็นสายรุ้ง → **True Ending**
@@ -36,8 +36,8 @@
 |---|---|
 | **Shop** (มุมมองบุคคลที่ 1) | ฟังลูกค้า → กดกระดานแผนที่บนเคาน์เตอร์ → เลือก 1 ใน 4 แมพ (ผิด = ได้คำใบ้เพิ่ม, ถูก = หน้า Loading) |
 | **Obby** (บุคคลที่ 3) | วิ่ง กระโดด ร่อน (Glide) ผ่านสิ่งกีดขวางของแต่ละแมพให้ทันเวลา ตกน้ำ/เหว = กลับ Checkpoint, หมดเวลา = Game Over |
-| **Suction QTE** | ปลายด่านกดปุ่มที่สุ่มขึ้นจอรัวๆ (มือถือ: แตะปุ่มที่ขึ้นตำแหน่งสุ่ม) จนเกจเต็ม 100 → Weather Collected → Stage Complete (ดาว เวลา Shard) |
-| **Boss Tempest** | ลานบอสจับเวลา หลบการโจมตี 4 แบบ (Charge Dash, Hail Ring, Lightning, Wind Sweep) พอบอสเหนื่อยใช้ขวดม่วงดูดจน HP หมด |
+| **Suction QTE** | ปลายด่านกดปุ่มที่สุ่มขึ้นจอรัวๆ (มือถือ: แตะปุ่มที่ขึ้นตำแหน่งสุ่ม) จนเกจเต็ม 100 → Weather Collected → Stage Complete (ดาว เวลา Shard) → Loading กลับร้าน 5 วินาที (Story) |
+| **Boss Tempest** | ลานบอสจับเวลา หลบการโจมตี 4 แบบ (Charge Dash, Hail Ring, Lightning, Wind Sweep) พอบอสเหนื่อยใช้ขวดม่วงดูดจน HP หมด · แพ้: ภาพเต็มจอ + ปุ่ม Try Again (สู้ใหม่) / Quit (ฉาก **Bad Ending** → หน้าปก) |
 
 **โหมดเกม**
 - **Story Mode**: เล่นครบลูปตามเนื้อเรื่อง ทุกครั้งที่กด Start จะเริ่มรอบใหม่ (Shard / ดาว / เวลาของรอบเริ่มจาก 0)
@@ -46,12 +46,14 @@
 **สิ่งที่จำถาวรบนเครื่อง** (localStorage ของ browser / PlayerPrefs ใน Editor)
 Achievement 4 รายการ (ตาย 10 ครั้ง, ดาวครบ 12 ดวง, Normal Ending, True Ending), ดาวสูงสุดต่อแมพ, การปลดล็อก Freeplay และบอสลับ
 
+**รองรับการเล่นบนมือถือ**: ปุ่มสัมผัส (จอยสติ๊ก + ปุ่มกระโดด) ซ่อนไว้บน PC และขึ้นเองอัตโนมัติเมื่อเปิดบนเครื่องที่มีจอสัมผัส
+
 **การควบคุม**
 
 | | PC | มือถือ |
 |---|---|---|
-| เดิน | WASD / ลูกศร | จอยสติ๊กซ้าย |
-| กระโดด / ร่อน | Space (กดค้างกลางอากาศเพื่อร่อน) | ปุ่มขวา |
+| เดิน | WASD / ลูกศร | จอยสติ๊กโปร่งใสมุมซ้ายล่าง (อยู่กับที่ ลากหัวจอยได้) |
+| กระโดด / ร่อน | Space (กดค้างกลางอากาศเพื่อร่อน) | ปุ่มกระโดดมุมขวาล่าง |
 | มุมกล้อง / ซูม | เมาส์ / ล้อเมาส์ | ปัดจอ / pinch |
 | ดูดอากาศ | กดปุ่มที่ขึ้นจอรัวๆ | แตะปุ่มรัวๆ |
 | Pause | ปุ่มเมนูมุมซ้ายบน (เกมหยุดจริง: `Time.timeScale = 0` + ปิดเสียง) | เหมือนกัน |
@@ -93,9 +95,9 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 ### Core
 | Script | หน้าที่ |
 |---|---|
-| `GameLoopController` | คุมลูปหนึ่งแมพ: ผ่าน obby → เปิด Suction → Weather Collected → Complete → กลับร้าน (Story) หรือหน้าเลือกด่าน (Freeplay) บันทึก Shard ดาว และเวลา |
+| `GameLoopController` | คุมลูปหนึ่งแมพ: ผ่าน obby → เปิด Suction → Weather Collected → Complete → หน้าโหลด "Returning to the shop..." (ขั้นต่ำ 5 วินาที) แล้วกลับร้าน (Story) หรือหน้าเลือกด่าน (Freeplay) บันทึก Shard ดาว และเวลา |
 | `GameLoopConfig` | ค่าของลูป เช่น ชื่อฉากร้าน |
-| `StoryTimeOfDay` | เปลี่ยนแสงแดด มุมแดด สีท้องฟ้า หมอก ตามลูกค้าคนที่กำลังเล่น (เช้า / กลางวัน / บ่าย / เย็น) |
+| `StoryTimeOfDay` | เปลี่ยนแสงแดด มุมแดด สีท้องฟ้า หมอก ตามลูกค้าคนที่กำลังเล่น (เช้า / กลางวัน / บ่าย / เย็น) · ป่าฝนล็อกฟ้าหม่นเทาแบบฝนตกทั้งวัน (`keepSkyColour`) |
 
 ### Shop
 | Script | หน้าที่ |
@@ -107,7 +109,7 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 | `HintSystem` | เลือกแมพผิด → ให้คำใบ้ที่ชัดขึ้นทีละขั้น |
 | `MapCatalog` / `MapSelectPanel` | รายการ 4 แมพ (ฉาก อากาศ ขวด) และหน้าเลือกแมพบนกระดาน |
 | `ShopPointerInput` / `ShopDebugInput` | คลิก/แตะวัตถุบนเคาน์เตอร์ (กระดานแผนที่ ขวด สมุด) |
-| `ShopSkyMood` | สีท้องฟ้าของร้านตามเวลาของวัน และฟ้าครึ้มตอน Uncle John กลับมา |
+| `ShopSkyMood` | สีท้องฟ้าของร้านตามเวลาของวัน (ลูกค้าคนแรก = ฟ้าอมขาว) และฟ้าตะวันตกดินไล่สีน้ำเงิน-ม่วง-ส้ม (แบบ CGI ฉากจบ) ตอน Uncle John กลับมา |
 | `AchievementBookPanel` | สมุด Achievement บนเคาน์เตอร์ |
 | `CounterBottleVariants` | เปลี่ยนโมเดลขวดบนเคาน์เตอร์ตามอากาศที่เพิ่งเก็บมา |
 | `ShopStrings` / `ShopUiConfig` / `ShopAudioSettings` | ข้อความ ขนาด UI และเสียงของร้าน |
@@ -151,9 +153,9 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 | `LocalStorageProgressStore` / `PlayerPrefsProgressStore` | ที่เก็บเซฟ: WebGL = localStorage, Editor/PC = PlayerPrefs |
 | `AchievementService` / `AchievementToast` | เงื่อนไข Achievement และป้ายแจ้งเตือน |
 | `PauseMenu` | หยุดเกมจริง ปรับเสียง กลับหน้า Title |
-| `TitleScreen` / `LoadingScreen` | หน้าแรก เลือกโหมด และหน้าโหลดก่อนเข้าแมพ |
-| `ObbyHud` / `BossHud` / `StageCompletePanel` / `WeatherCollectedScreen` | HUD และหน้าสรุปต่างๆ |
-| `TouchControls` / `GlideControlsHint` / `FpsOverlay` | ปุ่มสัมผัสบนมือถือ คำแนะนำการร่อน ตัวนับ FPS |
+| `TitleScreen` / `LoadingScreen` | หน้าแรก เลือกโหมด · `LoadingScreen` หน้าโหลด Sam วิ่ง ใช้ 3 จุด: ก่อนคัตซีนเปิดเรื่อง, ก่อนเข้าแมพ (มีชื่อแมพ), กลับร้านหลัง Stage Complete (ขั้นต่ำ 5 วินาที) |
+| `ObbyHud` / `BossHud` / `StageCompletePanel` / `WeatherCollectedScreen` | HUD และหน้าสรุปต่างๆ · BossHud คุมหน้าแพ้บอสและฉาก Bad Ending |
+| `TouchControls` / `GlideControlsHint` / `FpsOverlay` | ปุ่มสัมผัสบนมือถือ (จอยสติ๊กอยู่กับที่ซ้ายล่าง + ปุ่มกระโดด ขึ้นเฉพาะจอสัมผัส) คำแนะนำการร่อน ตัวนับ FPS |
 
 ### Editor (เครื่องมือสร้างเกม)
 ฉากทั้งหมดสร้างด้วยโค้ด (ทำซ้ำได้ แก้ตัวเลขแล้ว build ใหม่ได้ทันที) เมนูอยู่ที่ **Weather For Sale** บนแถบเมนู Unity
@@ -181,9 +183,9 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 | `ObbyLevelConfig_<Map>.asset` | ความเร็วเดิน (6), แรงกระโดด (9), แรงโน้มถ่วง (25), เวลาด่าน (`levelTimeSeconds`), เกณฑ์ดาว, ระยะกล้อง, ความไวเมาส์ |
 | `Suction/SuctionConfig.asset` | ความเร็วเกจขึ้น/ลง จำนวนปุ่ม QTE สีอากาศแต่ละแมพ |
 | `Boss/BossConfig.asset` | HP บอส (5), เวลาสู้ (180 วิ), จำนวนท่าต่อรอบ, เวลาดูด, รัศมีลาน |
-| `Boss/Pattern_*.asset` | ความเร็ว จำนวน ระยะเตือนของแต่ละท่าโจมตี |
+| `Boss/Pattern_*.asset` | ความเร็ว จำนวน ระยะเตือน และแรงผลัก (`knockback` = 22) ของแต่ละท่าโจมตี |
 | `Shop/Customer_*.asset` | บทพูด คำใบ้ (`hintsClear`) คำขอบคุณ ของลูกค้า |
-| `Shop/MapCatalog.asset` | แมพ ↔ ฉาก ↔ อากาศ ↔ ขวด |
+| `Shop/MapCatalog.asset` | แมพ ↔ ฉาก ↔ อากาศ ↔ ขวด, เวลาหน้า Loading (`minLoadingSeconds` = 5) |
 | `Story/Cutscene_*.asset`, `FrontEndStrings.asset` | ภาพและข้อความคัตซีน ข้อความหน้า Title/สรุป |
 | `ProgressService.asset` | key ที่ใช้เซฟ (`weatherforsale.progress`) |
 | คอมโพเนนต์ `StoryTimeOfDay` ในฉาก obby | สี/ความแรงของช่วงเช้า กลางวัน บ่าย เย็น |
@@ -204,6 +206,8 @@ Docs/               รายงาน ภาพประกอบ เอกส�
    อัปโหลดเป็น HTML project, ติ๊ก "This file will be played in the browser", ขนาด 1280×720, เปิด Fullscreen button และ Mobile friendly
 
 **ทดสอบ**: Window → General → Test Runner → EditMode (`AchievementServiceTests`)
+
+**ทดสอบเล่นครบลูปอัตโนมัติ**: เข้า Play mode ที่ฉาก Title แล้วเรียก `PlaytestBot.Launch(PlaytestBot.Route.StoryLoop, "production/qa/evidence/<ชื่อโฟลเดอร์>")` บอทจะกด Start → Story → ผ่าน Loading และคัตซีน → ลูกค้าครบ 4 คน (คนแรกลองเลือกแมพผิด) → เก็บ Shard + ผ่านด่าน + ดูดอากาศ → Loading กลับร้าน → ส่งขวด → ลุงจอห์น → True Intro → ชนะบอส → True Ending → กลับหน้า Title แล้วเขียน `bot-log.txt` และภาพหน้าจอ (ผลล่าสุด 29 พ.ย. 2026: **PASS**, True Ending) · `Route.StoryLoopNormal` เล่นแบบไม่เก็บ Shard → Normal Ending → Title (**PASS**) · ระหว่างรันบอทให้ตั้ง Input System `backgroundBehavior = IgnoreFocus` ชั่วคราว ไม่งั้นคีย์บอร์ดจำลองจะไม่เข้าเกมถ้า Game view ไม่โฟกัส
 
 ---
 

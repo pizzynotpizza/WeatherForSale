@@ -44,12 +44,31 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             if (map == null) return; // ไม่มีแมพก็ข้าม
             if (routine != null) StopCoroutine(routine); // หยุดการโหลดเก่า
             Show(map); // โชว์หน้าโหลด
-            routine = StartCoroutine(LoadRoutine(map, Mathf.Max(0f, minSeconds))); // เริ่มโหลด
+            routine = StartCoroutine(LoadRoutine(map, map.sceneName, Mathf.Max(0f, minSeconds))); // เริ่มโหลด
+        }
+
+        /// <summary>หน้าเดียวกัน (แซมวิ่ง) แต่ไม่มีชื่อแมพ มีแค่ <paramref name="label"/> แล้วโหลด <paramref name="sceneName"/> (เช่นก่อนคัตซีน หรือกลับร้าน)</summary>
+        public void BeginScene(string sceneName, string label, float minSeconds) // เริ่มโหลดฉากพร้อมข้อความ
+        {
+            if (routine != null) StopCoroutine(routine); // หยุดการโหลดเก่า
+            ShowLabel(label); // โชว์หน้าโหลด
+            routine = StartCoroutine(LoadRoutine(null, sceneName, Mathf.Max(0f, minSeconds))); // เริ่มโหลด
+        }
+
+        /// <summary>โชว์หน้าโดยไม่มีชื่อแมพ ข้อความเป็น <paramref name="label"/> สีขาว</summary>
+        public void ShowLabel(string label) // โชว์หน้าโหลดแบบมีแต่ข้อความ
+        {
+            if (mapNameText != null) mapNameText.gameObject.SetActive(false); // ซ่อนชื่อแมพ
+            if (loadingText != null) { loadingText.text = label; loadingText.color = Color.white; } // ข้อความสีขาว
+            if (root != null) root.SetActive(true); // โชว์หน้าจอ
+            if (samStage != null) samStage.SetActive(true); // เปิดเวทีแซม
+            StartRunning(); // ให้แซมวิ่ง
         }
 
         /// <summary>โชว์หน้าของ <paramref name="map"/> โดยไม่โหลดอะไร (พรีวิว/ถ่ายภาพ)</summary>
         public void Show(MapEntry map) // โชว์หน้าโหลด
         {
+            if (mapNameText != null) mapNameText.gameObject.SetActive(true); // แสดงชื่อแมพ
             if (mapNameText != null && map != null) mapNameText.text = map.displayName; // ใส่ชื่อแมพ
             if (loadingText != null && strings != null) loadingText.text = strings.loadingLabel; // ใส่ข้อความ Loading
             if (map != null) // มีแมพ: ใช้สีของสภาพอากาศที่จะไป
@@ -89,23 +108,23 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             LoadFailed?.Invoke(map); // แจ้งว่าโหลดไม่ได้
         }
 
-        private IEnumerator LoadRoutine(MapEntry map, float minSeconds) // ลำดับการโหลด
+        private IEnumerator LoadRoutine(MapEntry map, string sceneName, float minSeconds) // ลำดับการโหลด
         {
             float started = Time.unscaledTime; // เวลาที่เริ่ม
 
-            if (string.IsNullOrEmpty(map.sceneName) || !Application.CanStreamedLevelBeLoaded(map.sceneName)) // ฉากไม่อยู่ใน Build
+            if (string.IsNullOrEmpty(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName)) // ฉากไม่อยู่ใน Build
             {
-                Debug.LogWarning("[LoadingScreen] Scene '" + map.sceneName + "' for map '" + map.id // เตือนว่าไม่มีฉาก
+                Debug.LogWarning("[LoadingScreen] Scene '" + sceneName + "' for map '" + (map != null ? map.id : "-") // เตือนว่าไม่มีฉาก
                                  + "' is not in Build Settings (File > Build Profiles > Scene List). Staying in the shop."); // ข้อความเตือนต่อ
                 while (Time.unscaledTime - started < minSeconds) yield return null; // ค้างหน้าให้ครบเวลาขั้นต่ำ
                 Fail(map); // ซ่อนและแจ้งล้มเหลว
                 yield break; // จบ
             }
 
-            AsyncOperation op = SceneManager.LoadSceneAsync(map.sceneName, LoadSceneMode.Single); // เริ่มโหลดฉากเบื้องหลัง
+            AsyncOperation op = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single); // เริ่มโหลดฉากเบื้องหลัง
             if (op == null) // โหลดไม่ได้
             {
-                Debug.LogWarning("[LoadingScreen] LoadSceneAsync returned null for '" + map.sceneName + "'. Staying in the shop."); // เตือน
+                Debug.LogWarning("[LoadingScreen] LoadSceneAsync returned null for '" + sceneName + "'. Staying in the shop."); // เตือน
                 Fail(map); // ซ่อนและแจ้งล้มเหลว
                 yield break; // จบ
             }

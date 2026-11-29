@@ -23,7 +23,7 @@ namespace WeatherForSale.Dev // กลุ่มโค้ดเครื่อง
     /// </summary>
     public sealed class PlaytestBot : MonoBehaviour // บอทเล่นทดสอบอัตโนมัติ
     {
-        public enum Route { SecretEnding, FreeplayMap, SecretBossFromLevelSelect, All, BossProbe, Screens } // เส้นทางที่บอทเล่นได้
+        public enum Route { SecretEnding, FreeplayMap, SecretBossFromLevelSelect, All, BossProbe, Screens, StoryLoop, StoryLoopNormal } // เส้นทางที่บอทเล่นได้
 
         public Route route = Route.All; // เส้นทางที่จะเล่น
         public string outFolder = "production/qa/evidence/bot-run"; // โฟลเดอร์เก็บ log และภาพ
@@ -52,6 +52,8 @@ namespace WeatherForSale.Dev // กลุ่มโค้ดเครื่อง
             if (route == Route.SecretEnding || route == Route.All) yield return Run("Route 1: boss win -> Secret Ending (Story)", SecretEnding()); // เส้นทาง 1
             if (route == Route.SecretBossFromLevelSelect || route == Route.All) yield return Run("Route 3: secret boss from Level Select (Freeplay)", SecretBoss()); // เส้นทาง 3
             if (route == Route.FreeplayMap || route == Route.All) yield return Run("Route 2: Freeplay map to the end -> Level Select", FreeplayMap()); // เส้นทาง 2
+            if (route == Route.StoryLoop) yield return Run("Story loop: Title -> 4 customers -> True Ending -> Title", StoryLoop(true)); // เล่นเนื้อเรื่องครบลูป
+            if (route == Route.StoryLoopNormal) yield return Run("Story loop: Title -> 4 customers (no Shards) -> Normal Ending -> Title", StoryLoop(false)); // ไม่เก็บ Shard ได้ฉากจบปกติ
             if (route == Route.Screens) yield return Run("Screens", Screens()); // ถ่ายภาพหน้าจอต่างๆ
             if (route == Route.BossProbe) yield return Run("Boss probe (steer " + steer + ")", BossProbe()); // สำรวจการสู้บอส
             Time.timeScale = 1f; // คืนความเร็วปกติ
@@ -164,6 +166,146 @@ namespace WeatherForSale.Dev // กลุ่มโค้ดเครื่อง
             yield return Wait(1f); // รอสักครู่
             Check(progress.Data.BestStars("rainforest") >= Mathf.Max(1, before), "rainforest stars saved (" + progress.Data.BestStars("rainforest") + ")"); // เช็คว่าดาวถูกบันทึก
             yield return Shot("r2-back-at-level-select"); // ถ่ายภาพ
+        }
+
+        private IEnumerator StoryLoop(bool collectShards) // เส้นทาง: เล่น Story ครบลูปจากหน้าแรก ลูกค้า 4 คน เก็บ Shard ครบ ชนะบอส จบลับ กลับหน้าแรก
+        {
+            var state = Find<GameModeState>("Assets/Data/Story/GameModeState.asset"); // สถานะโหมดเกม
+            if (SceneManager.GetActiveScene().name != "Title") SceneManager.LoadScene("Title"); // เริ่มที่หน้าแรก
+            yield return WaitScene("Title", 10f); // รอหน้าแรก
+            yield return Wait(0.5f); // รอสักครู่
+            Click("StartButton"); // กด Start
+            yield return Wait(0.6f); // รอแผงเลือกโหมด
+            Click("StoryButton"); // กด Story
+            float loadStart = Time.unscaledTime; // เวลาที่เริ่มโหลด
+            yield return Wait(0.5f); // รอหน้าโหลดขึ้น
+            var loadingText = GameObject.Find("LoadingText"); // ข้อความ Loading ของหน้าแรก
+            Check(loadingText != null && loadingText.activeInHierarchy, "Loading page shows after Story"); // เช็คว่าหน้าโหลดขึ้น
+            yield return Shot("s0-title-loading"); // ถ่ายภาพ
+            yield return WaitScene("Cutscene", 20f); // รอคัตซีน
+            float loadTime = Time.unscaledTime - loadStart; // เวลาที่หน้าโหลดค้าง
+            Check(loadTime >= 4.9f, "Story loading page stays at least 5 s (" + loadTime.ToString("0.0") + " s)"); // เช็คเวลาขั้นต่ำ
+            yield return TapThroughCutscene("Shop", 90f); // ผ่านคัตซีนเปิดเรื่องแล้วเข้าร้านทันที
+            yield return WaitScene("Shop", 15f); // รอร้าน
+
+            for (int c = 0; c < 4; c++) // ลูกค้าทั้ง 4 คน
+            {
+                yield return Wait(1f); // รอร้านพร้อม
+                var flow = FindAnyObjectByType<WeatherForSale.Shop.ShopFlowController>(); // ตัวคุมร้าน
+                if (flow == null) { Fail("no ShopFlowController in Shop"); yield break; } // ไม่เจอก็ล้มเหลว
+                yield return WaitShop(flow, s => s == WeatherForSale.Shop.ShopState.Idle || s == WeatherForSale.Shop.ShopState.Talking, 20f); // รอลูกค้ามาถึง
+                var customer = flow.CurrentCustomer; // ลูกค้าปัจจุบัน
+                if (customer == null) { Fail("customer " + (c + 1) + " missing"); yield break; } // ไม่มีลูกค้า
+                Log("customer " + (c + 1) + ": " + customer.displayName + " wants " + customer.correctMapId); // บันทึก
+                if (c == 0) // คนแรกลองเลือกผิดก่อน เพื่อเช็คคำใบ้
+                {
+                    yield return Shot("s1-customer-1"); // ถ่ายภาพ
+                    string wrong = customer.correctMapId == "desert" ? "glacier" : "desert"; // แมพผิด
+                    int before = flow.HintLevel; // ระดับคำใบ้เดิม
+                    flow.ChooseMap(wrong); // เลือกผิด
+                    yield return Wait(0.5f); // รอสักครู่
+                    Check(flow.State != WeatherForSale.Shop.ShopState.Loading && flow.HintLevel > before, "wrong map gives the next hint (level " + flow.HintLevel + ")"); // เช็คคำใบ้
+                    yield return Shot("s1-wrong-map-hint"); // ถ่ายภาพ
+                }
+                flow.ChooseMap(customer.correctMapId); // เลือกแมพถูก
+                float mapLoadStart = Time.unscaledTime; // เวลาเริ่มโหลดแมพ
+                yield return Wait(0.5f); // รอหน้าโหลด
+                Check(flow.State == WeatherForSale.Shop.ShopState.Loading, "correct map opens the Loading screen"); // เช็คหน้าโหลด
+                string scene = "Obby_" + char.ToUpper(customer.correctMapId[0]) + customer.correctMapId.Substring(1); // ชื่อฉากด่าน
+                yield return WaitScene(scene, 30f); // รอด่าน
+                Check(Time.unscaledTime - mapLoadStart >= 4.9f, "map Loading screen stays at least 5 s (" + (Time.unscaledTime - mapLoadStart).ToString("0.0") + " s)"); // เช็คเวลาโหลด
+                yield return PlayObbyToShop(c + 1, collectShards); // เก็บ Shard ผ่านด่าน ดูด แล้วกลับร้าน
+                if (failed) yield break; // มีปัญหาก็หยุด
+
+                flow = FindAnyObjectByType<WeatherForSale.Shop.ShopFlowController>(); // ตัวคุมร้านใหม่
+                yield return WaitShop(flow, s => s == WeatherForSale.Shop.ShopState.Delivering, 10f); // รอช่วงส่งขวด
+                Check(flow.State == WeatherForSale.Shop.ShopState.Delivering, "back in Shop with the bottle (customer " + (c + 1) + ")"); // เช็คว่ากลับมาพร้อมขวด
+                flow.HandOverBottle(); // ส่งขวด (เหมือนคลิกขวดบนเคาน์เตอร์)
+                float t = 0f; // ตัวจับเวลา
+                while (flow.State == WeatherForSale.Shop.ShopState.Delivering && t < 20f) { yield return PressKey(Key.Space); yield return new WaitForSecondsRealtime(0.4f); t += 0.45f; } // กด Space อ่านคำขอบคุณ
+                Check(flow.State != WeatherForSale.Shop.ShopState.Delivering, "customer " + (c + 1) + " thanks and leaves"); // เช็คว่าลูกค้าออก
+            }
+
+            Check(state.RunShardCount == (collectShards ? 4 : 0), state.RunShardCount + " Shards collected this run"); // เช็คจำนวน Shard
+            yield return Wait(2f); // รอลุงจอห์น
+            yield return Shot("s3-uncle-john"); // ถ่ายภาพ
+            yield return TapThroughCutscene("Cutscene", 60f); // กด Space ผ่านบทพูดของลุงจนไปคัตซีน
+            yield return WaitScene("Cutscene", 10f); // รอคัตซีน
+            if (!collectShards) // ไม่ครบ Shard: ฉากจบปกติแล้วกลับหน้าแรก
+            {
+                Check(state.PendingCutscene == CutsceneId.NormalEnding, "missing Shards lead to the Normal Ending"); // เช็คทางจบ
+                yield return Wait(1f); // รอภาพแรก
+                yield return Shot("n5-normal-ending"); // ถ่ายภาพ
+                yield return TapThroughCutscene("Title", 90f); // ผ่านฉากจบจนกลับหน้าแรก
+                yield return WaitScene("Title", 15f); // รอหน้าแรก
+                var progress = Find<ProgressService>("Assets/Data/ProgressService.asset"); // เซฟ
+                Check(SceneManager.GetActiveScene().name == "Title", "Normal Ending returns to Title"); // เช็คกลับหน้าแรก
+                Check(progress.Data.normalEndingSeen, "Normal Ending saved (achievement)"); // เช็คว่าบันทึกฉากจบ
+                yield break; // จบเส้นทาง
+            }
+            Check(state.PendingCutscene == CutsceneId.TrueIntro, "4 Shards lead to the True Ending intro"); // เช็คทางจบ
+            yield return TapThroughCutscene("Boss_Tempest", 90f); // ผ่านคัตซีนจนถึงบอส
+            yield return WaitScene("Boss_Tempest", 15f); // รอด่านบอส
+            yield return BeatBoss("s4"); // สู้บอส
+            yield return ClickUntilScene("ResultButton", "Cutscene", 20f); // ไปคัตซีนจบ
+            yield return Wait(1.5f); // รอสักครู่
+            yield return Shot("s5-true-ending"); // ถ่ายภาพ
+            yield return TapThroughCutscene(null, 90f, () => Active("MenuButton")); // ผ่านคัตซีนจนปุ่ม Menu ขึ้น
+            if (!Active("MenuButton")) { Fail("Story Complete screen did not show"); yield break; } // หน้าจบไม่ขึ้น
+            yield return Shot("s5-story-complete"); // ถ่ายภาพ
+            yield return ClickUntilScene("MenuButton", "Title", 15f); // กลับหน้าแรก
+            Check(SceneManager.GetActiveScene().name == "Title", "Menu returns to Title"); // เช็คหน้าแรก
+        }
+
+        private IEnumerator PlayObbyToShop(int n, bool collectShard = true) // ในด่าน: วางแซมที่ Shard แล้วที่เส้นชัย ดูดจนเต็ม แล้วกด Continue/Next กลับร้าน
+        {
+            yield return Wait(2f); // รอให้ด่านพร้อม
+            var player = FindAnyObjectByType<PlayerController>(); // ตัวแซม
+            var finish = FindAnyObjectByType<FinishTrigger>(); // เส้นชัย
+            var shard = FindAnyObjectByType<ShardPickup>(); // Shard ของแมพ
+            if (player == null || finish == null || shard == null) { Fail("player, finish or Shard missing in " + SceneManager.GetActiveScene().name); yield break; } // ส่วนประกอบไม่ครบ
+            if (collectShard) // เส้นทางที่เก็บ Shard
+            {
+                Teleport(player, shard.transform.position); // ทางลัด: วางแซมที่ Shard
+                yield return Wait(0.5f); // รอ trigger
+                Check(shard.IsCollected, "Shard collected in " + SceneManager.GetActiveScene().name); // เช็คว่าเก็บได้
+            }
+            Teleport(player, finish.transform.position); // ทางลัด: วางแซมที่เส้นชัย
+            var suction = FindAnyObjectByType<SuctionMinigame>(); // มินิเกมดูด
+            float t = 0f; // ตัวจับเวลา
+            while (suction != null && suction.Phase != SuctionPhase.Collecting && t < 10f) { t += Time.unscaledDeltaTime; yield return null; } // รอให้เริ่มดูด
+            if (suction == null || suction.Phase != SuctionPhase.Collecting) { Fail("suction did not start"); yield break; } // ไม่เริ่มก็ล้มเหลว
+            if (n == 1) yield return Shot("s2-suction"); // ถ่ายภาพแค่ครั้งแรก
+            int presses = 0; // นับการกด
+            t = 0f; // รีเซ็ตเวลา
+            while (suction.Phase == SuctionPhase.Collecting && t < 60f) { yield return PressKey(suction.CurrentKey); presses++; yield return new WaitForSecondsRealtime(0.07f); t += 0.1f; } // กดจนเต็ม
+            Log("suction filled after " + presses + " key presses"); // บันทึก
+            yield return ClickUntil("ContinueButton", () => suction.Phase != SuctionPhase.Collected, 15f); // กด Continue
+            yield return Wait(1f); // รอหน้าสรุป
+            if (n == 1) yield return Shot("s2-stage-complete"); // ถ่ายภาพ
+            Click("NextButton"); // กด Next
+            float backStart = Time.unscaledTime; // เวลาที่เริ่มกลับร้าน
+            yield return Wait(0.5f); // รอหน้าโหลดขึ้น
+            var back = GameObject.Find("LoadingRoot"); // หน้าโหลดกลับร้าน (แซมวิ่ง)
+            Check(back != null && back.activeInHierarchy, "'Returning to the shop' Loading shows after Stage Complete (customer " + n + ")"); // เช็คว่าหน้าโหลดขึ้น
+            if (n == 1) yield return Shot("s2-returning-to-shop"); // ถ่ายภาพ
+            yield return ClickUntilScene("NextButton", "Shop", 20f); // รอจนกลับร้าน
+            Check(Time.unscaledTime - backStart >= 4.9f, "return Loading stays at least 5 s (" + (Time.unscaledTime - backStart).ToString("0.0") + " s)"); // เช็คเวลาขั้นต่ำ
+        }
+
+        private static void Teleport(PlayerController player, Vector3 pos) // ย้ายแซมทันที
+        {
+            var cc = player.GetComponent<CharacterController>(); // ตัวควบคุมการชน
+            if (cc != null) cc.enabled = false; // ปิดชั่วคราว
+            player.transform.position = pos; // ย้าย
+            if (cc != null) cc.enabled = true; // เปิดกลับ
+            Physics.SyncTransforms(); // อัปเดตฟิสิกส์
+        }
+
+        private IEnumerator WaitShop(WeatherForSale.Shop.ShopFlowController flow, System.Func<WeatherForSale.Shop.ShopState, bool> ok, float timeout) // รอสถานะร้าน
+        {
+            float t = 0f; // ตัวจับเวลา
+            while (flow != null && !ok(flow.State) && t < timeout) { t += Time.unscaledDeltaTime; yield return null; } // รอทีละเฟรม
         }
 
         private IEnumerator FromTitleToLevelSelect() // จากหน้าแรกไปหน้าเลือกด่าน

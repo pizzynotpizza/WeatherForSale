@@ -568,7 +568,7 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
                         sceneName = MapSceneName(Maps[i].DisplayName), // ชื่อฉากด่าน
                     };
                 }
-                catalog.minLoadingSeconds = 1.5f; // เวลาโหลดขั้นต่ำ
+                catalog.minLoadingSeconds = 5f; // เวลาโหลดขั้นต่ำ
                 AssetDatabase.CreateAsset(catalog, path); // บันทึกเป็นไฟล์
             }
 
@@ -1451,6 +1451,49 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
         }
 
         // ------------------------------------------------------------------ loading screen: Sam on a stage
+
+        /// <summary>
+        /// หน้าโหลดแบบเดียวกับตอนวาปเข้าแมพ (พื้นดำ แซมวิ่งบน RenderTexture) แต่ไม่มีชื่อแมพ ข้อความเป็น <paramref name="label"/>
+        /// ใช้ในหน้าแรก (ก่อนคัตซีน) และฉากแมพ (กลับร้าน) เวทีของแซมมีไฟของตัวเอง เปิดเฉพาะตอนหน้าโหลดโชว์
+        /// </summary>
+        internal static LoadingScreen BuildSamLoading(Transform parent, Font font, string label) // สร้างหน้าโหลดแซมวิ่ง
+        {
+            RectTransform host = CreateRect("SamLoading", parent); // ที่อยู่ของหน้าโหลด
+            Stretch(host); // ยืดเต็มจอ
+            LoadingScreen loading = host.gameObject.AddComponent<LoadingScreen>(); // ตัวควบคุมหน้าโหลด
+            RectTransform root = CreateRect("LoadingRoot", host); // แผงหน้าโหลด
+            Stretch(root); // ยืดเต็มจอ
+            AddImage(root, null, Color.black, false, true); // พื้นดำ กันคลิกทะลุ
+            RenderTexture samTexture = GetOrCreateLoadingTexture(); // เท็กซ์เจอร์ภาพ Sam
+            GameObject stage = BuildLoadingStage(samTexture, out Animator samAnimator); // สร้างเวที Sam
+            GameObject lightGo = new GameObject("StageLight"); // ไฟของเวที (ฉากนี้อาจไม่มีดวงอาทิตย์)
+            lightGo.transform.SetParent(stage.transform, false); // ใส่ในเวที
+            lightGo.transform.localRotation = Quaternion.Euler(35f, -30f, 0f); // ส่องเฉียงจากหน้า
+            Light light = lightGo.AddComponent<Light>(); // เพิ่มไฟ
+            light.type = LightType.Directional; // ไฟทิศทาง
+            light.intensity = 1.2f; // ความสว่าง
+            RectTransform samRt = CreateRect("SamRunning", root); // พื้นที่ภาพ Sam
+            PlaceCentered(samRt, new Vector2(0f, 150f), new Vector2(580f, 580f)); // ตำแหน่งเดียวกับหน้าโหลดแมพ
+            RawImage samImage = samRt.gameObject.AddComponent<RawImage>(); // ภาพดิบ
+            samImage.texture = samTexture; // ใส่เท็กซ์เจอร์
+            samImage.raycastTarget = false; // ไม่รับคลิก
+            Text mapName = CreateText("MapName", root, font, "", 84, TextAnchor.MiddleCenter, new Color(1f, 0.8f, 0.3f)); // ชื่อแมพ (ซ่อนในโหมดข้อความ)
+            PlaceCentered(mapName.rectTransform, new Vector2(0f, -205f), new Vector2(1200f, 120f)); // ตำแหน่งชื่อแมพ
+            mapName.gameObject.SetActive(false); // ไม่ใช้ชื่อแมพ
+            Text loadingText = CreateText("LoadingText", root, font, label, 96, TextAnchor.MiddleCenter, Color.white); // ข้อความใต้แซม (ตัวใหญ่)
+            PlaceCentered(loadingText.rectTransform, new Vector2(0f, -250f), new Vector2(1600f, 140f)); // ใต้แซม
+            loadingText.fontStyle = FontStyle.Bold; // ตัวหนา
+            Outline loadingOutline = loadingText.gameObject.AddComponent<Outline>(); // ขอบตัวอักษร
+            loadingOutline.effectColor = new Color(0f, 0f, 0f, 0.8f); // ขอบดำ
+            loadingOutline.effectDistance = new Vector2(3f, -3f); // ความหนาขอบ
+            SetRefs(loading, // ผูกค่าหน้าโหลด
+                ("config", AssetDatabase.LoadAssetAtPath<ShopUiConfig>(DataFolder + "/ShopUiConfig.asset")), // ความเร็ววิ่ง
+                ("settings", AssetDatabase.LoadAssetAtPath<ShopAudioSettings>(DataFolder + "/ShopAudioSettings.asset")), // ลดการเคลื่อนไหว
+                ("root", root.gameObject), ("samStage", stage), ("samAnimator", samAnimator), ("mapNameText", mapName), ("loadingText", loadingText)); // แผง เวที และข้อความ
+            root.gameObject.SetActive(false); // ซ่อนไว้ก่อน
+            host.SetAsLastSibling(); // อยู่บนสุด
+            return loading; // คืนหน้าโหลด
+        }
 
         private const string LoadingTexturePath = "Assets/Art/UI/LoadingSam.renderTexture"; // ที่เก็บ RenderTexture
         private const string SamRigPath = CharactersFolder + "Sam/Sam_Rigged.fbx"; // โมเดล Sam ที่มีกระดูก

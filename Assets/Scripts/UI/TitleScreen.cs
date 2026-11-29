@@ -42,6 +42,11 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
         [SerializeField] private Text stageLockedText; // ข้อความตอนล็อก
         [SerializeField] private Button modeCloseButton; // ปุ่มปิดแผงเลือกโหมด
 
+        [Header("Loading before the opening cutscene")] // หัวข้อ: หน้าโหลดก่อนคัตซีนเปิดเรื่อง
+        [SerializeField, Tooltip("Same Loading screen as the map warp (Sam running), shown between Start (Story) and the opening cutscene.")] private LoadingScreen loadingScreen; // หน้าโหลด
+        [SerializeField, Tooltip("Text under Sam.")] private string storyLoadingLabel = "Loading..."; // ข้อความหน้าโหลด
+        [SerializeField, Min(0f), Tooltip("Seconds the loading page stays at least.")] private float storyLoadingSeconds = 5f; // เวลาโหลดขั้นต่ำ
+
         [Header("Options")] // หัวข้อ: ตั้งค่า
         [SerializeField] private GameObject optionRoot; // แผงตั้งค่า
         [SerializeField] private Text optionTitle; // หัวข้อแผงตั้งค่า
@@ -151,7 +156,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             if (state == null) return; // ไม่มีสถานะก็ข้าม
             state.BeginStory(); // ตั้งเป็นโหมด Story
             if (session != null) session.ResetSession(); // ล้างรอบร้าน
-            Load(state.cutsceneScene); // ไปฉากคัตซีน
+            LoadWithScreen(state.cutsceneScene); // หน้าโหลด 5 วินาที แล้วไปฉากคัตซีน
         }
 
         private void StartStage() // เริ่มโหมด Stage
@@ -160,6 +165,16 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             state.BeginFreeplay(); // ตั้งเป็นโหมดอิสระ
             if (session != null) session.ResetSession(); // ล้างรอบร้าน
             Load(state.levelSelectScene); // ไปหน้าเลือกด่าน
+        }
+
+        private void LoadWithScreen(string scene) // โชว์หน้าโหลดแบบตอนเข้าแมพ (แซมวิ่ง + Loading) แล้วเปิดฉากเมื่อครบเวลา
+        {
+            if (loading) return; // กำลังโหลดอยู่ไม่ซ้ำ
+            if (loadingScreen == null) { Load(scene); return; } // ไม่มีหน้าโหลดก็โหลดตรงๆ
+            if (!Application.CanStreamedLevelBeLoaded(scene)) { Debug.LogWarning("[TitleScreen] Scene '" + scene + "' is not in Build Settings."); return; } // ฉากไม่อยู่ใน Build
+            loading = true; // จดว่ากำลังโหลด
+            if (modeRoot != null) modeRoot.SetActive(false); // ปิดแผงเลือกโหมด
+            loadingScreen.BeginScene(scene, storyLoadingLabel, storyLoadingSeconds); // หน้าโหลดพร้อมแซมวิ่ง
         }
 
         private void Load(string scene) // โหลดฉาก

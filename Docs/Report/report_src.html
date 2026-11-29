@@ -76,8 +76,8 @@
 </table>
 <h3>รายละเอียดเนื้อเรื่องและตอนจบ</h3>
 <ul>
-<li><b>Opening</b> — Sam ตื่น เดินไปร้าน พบโน้ตฝากดูแลร้าน</li>
-<li><b>ในร้าน</b> — เวลาของวันเดินไปตามจำนวนด่านที่ผ่าน: เช้า → กลางวัน → บ่าย → เย็น (อิงสีจาก CGI)</li>
+<li><b>Loading</b> 5 วินาที (Sam วิ่ง) → <b>Opening</b> — Sam ตื่น เดินไปร้าน พบโน้ตฝากดูแลร้าน → เข้าร้านทันที</li>
+<li><b>ในร้าน</b> — เวลาของวันเดินไปตามจำนวนด่านที่ผ่าน: เช้า → กลางวัน → บ่าย → เย็น (อิงสีจาก CGI) · จบแต่ละแมพ กด Next แล้วขึ้น Loading “Returning to the shop...” 5 วินาทีก่อนกลับร้าน</li>
 <li><b>จบวัน</b> — Uncle John กลับมา: Shard ไม่ครบ 4 → <b>Normal Ending</b> · ครบ 4 → <b>Secret Intro</b> → สู้บอส Tempest → <b>True Ending</b> (พายุถูกผนึกในขวดม่วงกลายเป็นสายรุ้ง)</li>
 </ul>
 <div class="grid2">
@@ -132,7 +132,7 @@
  <rect class="b" x="472" y="350" width="150" height="40"/><text class="t" x="547" y="375">Suction QTE (เกจ 100)</text>
  <path class="l" d="M547,390 V410"/>
  <rect class="b" x="452" y="412" width="190" height="40"/><text class="t" x="547" y="437">Weather Collected → Complete</text>
- <path class="l" d="M452,432 H170 V398"/><text class="s" x="320" y="426">Story: กลับร้าน ส่งขวด (n+1)</text>
+ <path class="l" d="M452,432 H170 V398"/><text class="s" x="320" y="426">Story: Loading กลับร้าน ส่งขวด (n+1)</text>
  <path class="l" d="M642,432 H700 V160 H692"/><text class="s" x="725" y="300">Stage</text>
  <polygon class="d" points="170,340 255,368 170,396 85,368"/><text class="t" x="170" y="372">ครบ 4 คน?</text>
  <path class="l" d="M85,368 H55 V230 H78"/><text class="s" x="35" y="330">ยัง</text>
@@ -252,7 +252,7 @@
 <li><b>Suction QTE</b>: เกจ 0–100 เพิ่มทุกครั้งที่กดปุ่มที่ถูก ลดลงเองตามเวลา (decay) สุ่มปุ่มใหม่ทุกช่วง (PC) หรือย้ายตำแหน่งปุ่ม (มือถือ)</li>
 <li><b>บอส</b>: state machine Intro → Attack round → Tired → Suction → (HP−1) วนจน HP = 0 หรือหมดเวลา</li>
 <li><b>Pause จริง</b>: <code>Time.timeScale = 0</code> และ <code>AudioListener.pause = true</code> คืนค่าเมื่อปิด/ออกเมนู/ปิดคอมโพเนนต์</li>
-<li><b>เวลาของวัน</b>: <code>StoryTimeOfDay</code> ผสมสีท้องฟ้า หมอก แสงรอบตัว และย้อมสี/มุมแดด ตามลูกค้าคนที่กำลังเล่น</li>
+<li><b>เวลาของวัน</b>: <code>StoryTimeOfDay</code> ผสมสีท้องฟ้า หมอก แสงรอบตัว และย้อมสี/มุมแดด ตามลูกค้าคนที่กำลังเล่น (ป่าฝนล็อกฟ้าหม่นเทาแบบฝนตก) · <code>ShopSkyMood</code> ฟ้าร้านตอนเช้าอมขาว และตอนลุงจอห์นกลับมาเป็นฟ้าตะวันตกดินไล่สีน้ำเงิน-ส้ม (Canvas ไล่สีหลังเมือง ไม่โดนหมอก)</li>
 </ul>
 <pre>// ตัวอย่าง: เลือกฉากจบจาก Shard ของรอบนี้ (StoryModeController.cs)
 int shards = state.RunShardCount; // จำนวน Shard ที่เก็บได้ในรอบนี้ (ไม่ใช้ของรอบก่อน)
@@ -274,7 +274,12 @@ private static void SetPaused(bool paused) { Time.timeScale = paused ? 0f : 1f; 
 <figure><img src="images/panel_WeatherCollected.jpg"><figcaption>ภาพที่ 15 Weather Collected</figcaption></figure>
 <figure><img src="images/panel_StageComplete.jpg"><figcaption>ภาพที่ 16 Stage Complete (ดาว เวลา Shard)</figcaption></figure>
 <figure><img src="images/panel_BossVictory.jpg"><figcaption>ภาพที่ 17 ชนะบอส: ดาวลับ 3 ดวง</figcaption></figure>
-<figure><img src="images/panel_BossGameOver.jpg"><figcaption>ภาพที่ 18 แพ้บอส: ไม่แสดงดาว มีปุ่ม Try Again และ Quit (กลับหน้าปก)</figcaption></figure>
+<figure><img src="images/panel_BossGameOver.jpg"><figcaption>ภาพที่ 18 แพ้บอส: ภาพเต็มจอ ปุ่ม Try Again (สู้ใหม่) และ Quit</figcaption></figure>
+<figure><img src="images/boss_badending_1.jpg"><figcaption>ภาพที่ 18.1 กด Quit: ฉาก Bad Ending</figcaption></figure>
+<figure><img src="images/boss_badending_2.jpg"><figcaption>ภาพที่ 18.2 จอดำ “Bad Ending” แล้วกลับหน้าปก</figcaption></figure>
+<figure><img src="images/title_loading.jpg"><figcaption>ภาพที่ 18.3 หน้า Loading 5 วินาทีก่อนคัตซีนเปิดเรื่อง (Sam วิ่ง แบบเดียวกับตอนวาปเข้าแมพ)</figcaption></figure>
+<figure><img src="images/returning_to_shop.jpg"><figcaption>ภาพที่ 18.4 กด Next ที่ Stage Complete แล้วขึ้น Loading “Returning to the shop...” 5 วินาที</figcaption></figure>
+<figure><img src="images/shop_uncle_sunset.jpg"><figcaption>ภาพที่ 18.5 ลุงจอห์นกลับมา: ฟ้าตะวันตกดินไล่สีน้ำเงิน-ม่วง-ส้ม แบบ CGI ฉากจบ</figcaption></figure>
 <figure><img src="images/panel_ObbyGameOver.jpg"><figcaption>ภาพที่ 19 Game Over ในด่านปกติ: กรอบเดียวกัน ปุ่ม Try Again</figcaption></figure>
 <figure><img src="images/panel_StoryComplete.jpg"><figcaption>ภาพที่ 20 Story Complete</figcaption></figure>
 </div>
@@ -293,16 +298,18 @@ private static void SetPaused(bool paused) { Time.timeScale = paused ? 0f : 1f; 
 <h3>11.2 การควบคุม</h3>
 <table>
 <tr><th>การกระทำ</th><th>PC</th><th>มือถือ</th></tr>
-<tr><td>เดิน</td><td>W A S D / ลูกศร</td><td>จอยสติ๊กซ้ายล่าง</td></tr>
+<tr><td>เดิน</td><td>W A S D / ลูกศร</td><td>จอยสติ๊กโปร่งใสมุมซ้ายล่าง (อยู่กับที่)</td></tr>
 <tr><td>กระโดด / ร่อน</td><td>Space (กดค้างกลางอากาศในโซนร่อน)</td><td>ปุ่มลูกศรขวาล่าง</td></tr>
 <tr><td>หมุนกล้อง / ซูม</td><td>ลากเมาส์ / ล้อเมาส์ (ซูมสุดเป็นมุมบุคคลที่ 1)</td><td>ปัดจอ / ถ่างนิ้ว</td></tr>
 <tr><td>เลือกในร้าน</td><td>คลิก</td><td>แตะ</td></tr>
 <tr><td>ดูดอากาศ</td><td>กดปุ่มตัวอักษรที่สุ่มขึ้นรัวๆ</td><td>แตะปุ่มที่ย้ายตำแหน่งรัวๆ</td></tr>
 <tr><td>Pause</td><td>ปุ่มเมนูมุมซ้ายบน</td><td>ปุ่มเมนูมุมซ้ายบน</td></tr>
 </table>
+<figure><img src="images/mobile_controls.jpg" style="width:80%"><figcaption>ภาพที่ 21 ปุ่มบนมือถือ: จอยสติ๊กซ้ายล่าง ปุ่มกระโดดขวาล่าง (ซ่อนบน PC ขึ้นเองบนจอสัมผัส)</figcaption></figure>
 <h3>11.3 กติกา</h3>
 <ul>
-<li>ตกเหว/น้ำ หรือโดนสิ่งกีดขวาง = กลับ Checkpoint ล่าสุด (เวลาไม่หยุด) · เวลาหมด = Game Over กด Try Again เริ่มด่านใหม่ (ที่บอสมีปุ่ม Quit กลับหน้าปกด้วย)</li>
+<li>ตกเหว/น้ำ หรือโดนสิ่งกีดขวาง = กลับ Checkpoint ล่าสุด (เวลาไม่หยุด) · เวลาหมด = Game Over กด Try Again เริ่มด่านใหม่</li>
+<li>แพ้บอส: Try Again สู้ใหม่ · Quit ยอมแพ้ → ฉาก Bad Ending → หน้าปก</li>
 <li>ดาว 1–3 ดวงตามเวลาที่ใช้ · Shard ต้องเก็บครบ 4 แมพ <b>ในรอบเดียว</b> จึงได้ Secret Ending</li>
 <li>ออกเกม/เริ่ม Story ใหม่ = เงื่อนไขของรอบ (ลูกค้า Shard ดาว เวลา) เริ่มจากศูนย์ · Achievement และการปลดล็อกจำไว้ตลอดบนเครื่องนั้น</li>
 </ul>
@@ -355,7 +362,7 @@ private static void SetPaused(bool paused) { Time.timeScale = paused ? 0f : 1f; 
 <ul>
 <li><b>Unit test</b> (EditMode): <code>AchievementServiceTests</code> ตรวจเงื่อนไข 4 Achievement และการโหลดเซฟที่เสีย</li>
 <li><b>ตรวจด้วยภาพ</b>: ทุกครั้งที่แก้ฉากจะ render กล้องลงไฟล์ภาพแล้วเปิดดู (ภาพในรายงานนี้มาจากขั้นตอนนี้)</li>
-<li><b>PlaytestBot</b>: บอทใน Editor ที่เดินตามเส้นทาง กดปุ่มดูด และเล่นครบลูป Story เพื่อจับบั๊กการเปลี่ยนฉาก</li>
+<li><b>PlaytestBot</b>: บอทใน Editor ที่เดินตามเส้นทาง กดปุ่มดูด และเล่นครบลูป Story เพื่อจับบั๊กการเปลี่ยนฉาก · เส้นทาง <code>StoryLoop</code> เล่นตั้งแต่หน้า Title จนกลับ Title (ผลในหัวข้อ 13.3)</li>
 <li><b>Compile/Console check</b>: สร้างฉากใหม่ทั้งหมดหลังแก้โค้ด ต้องไม่มี error/warning</li>
 <li><b>Playtest โดยคน</b>: ทดสอบความยากของแต่ละแมพ ปรับเวลา/ระยะ ตามความรู้สึก</li>
 </ul>
@@ -366,6 +373,11 @@ private static void SetPaused(bool paused) { Time.timeScale = paused ? 0f : 1f; 
 <tr><td>ได้ Secret Ending ทั้งที่รอบนี้เก็บ Shard ไม่ครบ</td><td>นับ Shard จากเซฟถาวรรวมทุกรอบ</td><td>เพิ่ม <code>GameModeState.RunShardCount</code> นับเฉพาะรอบ รีเซ็ตเมื่อกด Start</td></tr>
 <tr><td>กรอบกล่องข้อความมีเส้นแปลกโผล่ด้านบน</td><td>sprite ตัดจาก sheet ติดพิกเซลของชิ้นข้างๆ เมื่อยืดแบบ 9-slice จึงขยายเป็นเส้นยาว</td><td>ลบพิกเซลเกินที่ขอบบนของ <code>DialogFrame.png</code></td></tr>
 <tr><td>หน้า Game Over ของด่านปกติเป็น UI ต้นแบบ / บอสกลับเมนูไม่ได้</td><td>ยังไม่ได้แต่งตามธีม · มีปุ่มเดียว</td><td>ใช้กรอบไม้แบบเดียวกับหน้าบอสทุกหน้า · บอสมีปุ่ม Try Again + Quit กลับหน้าปก</td></tr>
+<tr><td>จอยสติ๊กลอยกลางจอ ทับฉาก</td><td>ฐานจอยย้ายตามนิ้ว และเปิดค้างไว้ในฉาก</td><td>ยึดจอยไว้มุมซ้ายล่าง ลากหัวจอยได้ โปร่งใส ซ่อนบน PC แสดงเฉพาะจอสัมผัส</td></tr>
+<tr><td>ปุ่ม Continue / Next ชนขอบล่างของกรอบไม้</td><td>วางปุ่มต่ำเกินขอบในของการ์ด</td><td>ยกปุ่มขึ้น (Continue -330→-285, Next -320→-290) และขยับขวด/ชื่อแมพขึ้นตาม</td></tr>
+<tr><td>ท่าโจมตีบอสผลักแรงเกิน เล่นยาก</td><td><code>knockback</code> = 28 ทุกท่า (Charge Dash ×1.3)</td><td>ปรับเป็น 22 ใน <code>Pattern_*.asset</code> (ลองที่ 16 แล้วง่ายไป)</td></tr>
+<tr><td>ดาวหน้า Boss Sealed ชิดหัวข้อ</td><td>แถวดาวอยู่กลางการ์ดพอดี</td><td>เลื่อนแถวดาวลง 35 หน่วย</td></tr>
+<tr><td>บอทเทสกดปุ่มแล้วเกมไม่รับ</td><td>Input System รับคีย์บอร์ดเฉพาะตอน Game view โฟกัส</td><td>ตอนรันบอทตั้ง <code>backgroundBehavior = IgnoreFocus</code> ชั่วคราวแล้วคืนค่า</td></tr>
 <tr><td>ดาวในหน้า Stage Complete ชนกรอบ</td><td>ตำแหน่งตั้งไว้สูงเกิน</td><td>ย้ายดาวให้อยู่กึ่งกลางระหว่างกรอบกับข้อความ และขยับแถวข้อความลง</td></tr>
 <tr><td>ท้องฟ้าลานบอสเป็นสีพื้นฐาน พื้นเรียบ</td><td>mesh วงกลมไม่มี UV</td><td>สร้าง UV ใน <code>BossShapes.BuildDisc</code> แล้วใช้ texture พื้นหินเปียก</td></tr>
 <tr><td>Shop ที่จัดด้วยมือหายเมื่อสร้างฉากใหม่</td><td>builder สร้างทับทั้งฉาก</td><td>ใส่ <code>SceneLocked()</code> ไม่สร้างทับถ้ามีไฟล์อยู่แล้ว</td></tr>
@@ -373,6 +385,15 @@ private static void SetPaused(bool paused) { Time.timeScale = paused ? 0f : 1f; 
 <tr><td>ด่านหุบเขาง่ายไป / น้ำแข็งไม่ลื่น</td><td>ใบพัดหมุนช้า (38–58°/s) / traction สูง</td><td>ใบพัดเร็วขึ้น ~1.4 เท่า (52–78°/s) · ความเกาะพื้นน้ำแข็ง ×0.45 → ×0.3</td></tr>
 <tr><td>โมเดลจาก Meshy หันผิดแกน / มีฐานหญ้าติดมา</td><td>FBX เป็น Z-up และ prompt ไม่ชัด</td><td><code>MeshyPropBaker</code> หมุน (-90,0,0) อัตโนมัติ · สั่ง prompt “isolated, no ground”</td></tr>
 <tr><td>ไฟล์ใหญ่เกินสำหรับ GitHub</td><td>fbx/png ขนาดหลายสิบ MB</td><td>ใช้ Git LFS และลบ asset ที่ไม่ได้ใช้ (กว่า 190 ไฟล์)</td></tr>
+</table>
+
+<h3>13.3 ผลทดสอบเล่นครบลูปอัตโนมัติ (29 พ.ย. 2026)</h3>
+<p>รัน <code>PlaytestBot</code> ใน Play mode ของ Unity Editor เริ่มจากหน้า Title กดปุ่ม UI จริง กด Space ผ่านคัตซีน และกดปุ่มดูดตามที่จอแสดง
+ทางลัดมีแค่ย้ายแซมไปที่ Shard / เส้นชัยของแต่ละแมพ และวางแซมกลับลานเมื่อถูกเหวี่ยงตกขอบในฉากบอส (บอทอ่านสัญญาณเตือนท่าโจมตีไม่ได้)</p>
+<table>
+<tr><th>เส้นทาง</th><th>สิ่งที่ตรวจ</th><th>ผล</th></tr>
+<tr><td><code>StoryLoop</code> (True Ending)</td><td>Loading 5 วิ ก่อนคัตซีน → ลูกค้า 4 คน (คนแรกเลือกแมพผิดได้คำใบ้) → Loading เข้าแมพ 5 วิ → เก็บ Shard → ดูดอากาศ → Stage Complete → Loading กลับร้าน 5 วิ → ส่งขวด → Shard 4/4 → True Intro → ชนะบอส (เหลือเวลา 110 วิ) → True Ending → Story Complete → Title · ตรวจผ่านทุกข้อ</td><td><b>PASS</b></td></tr>
+<tr><td><code>StoryLoopNormal</code> (Normal Ending)</td><td>ลูปเดียวกัน (คัตซีนแรกตัดเข้าร้านทันที) แต่ไม่เก็บ Shard → Shard 0/4 → Normal Ending → กลับ Title และบันทึก Achievement “Normal Ending”</td><td><b>PASS</b></td></tr>
 </table>
 
 <!-- ============================================================ 14 -->

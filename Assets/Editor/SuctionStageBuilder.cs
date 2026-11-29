@@ -280,10 +280,10 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
             RectTransform collectedRoot = CreateOverlay("Root", collectedHost, 0.55f); // ชั้นมืดด้านหลัง
             RectTransform collectedCard = CreateCard("Card", collectedRoot, sprites.WoodPanel, new Vector2(0f, -20f), new Vector2(900f, 860f)); // การ์ดไม้
             Text cTitle = CreateHeader(collectedCard, sprites.Header, font, strings.weatherCollectedTitle); // ป้ายหัวข้อ
-            Image cBottleImage = CreateFittedImage("Bottle", collectedCard, null, new Vector2(0f, 30f), new Vector2(340f, 400f)); // ภาพขวด (ใส่ตอนเล่น)
-            Text cMapName = CreateBoldText("MapName", collectedCard, font, "", 56, TextAnchor.MiddleCenter, DarkBrownText, new Vector2(0f, -215f), new Vector2(800f, 80f)); // ชื่อแมพ
+            Image cBottleImage = CreateFittedImage("Bottle", collectedCard, null, new Vector2(0f, 55f), new Vector2(340f, 380f)); // ภาพขวด (ใส่ตอนเล่น)
+            Text cMapName = CreateBoldText("MapName", collectedCard, font, "", 56, TextAnchor.MiddleCenter, DarkBrownText, new Vector2(0f, -180f), new Vector2(800f, 80f)); // ชื่อแมพ
             Button continueButton = CreateTextButton("ContinueButton", collectedCard, sprites.ButtonBlue, font, strings.continueLabel, // ปุ่มไปต่อ
-                new Vector2(0f, -330f), new Vector2(400f, 120f), Color.white, out Text continueLabel); // ตำแหน่ง ขนาด และข้อความ
+                new Vector2(0f, -285f), new Vector2(400f, 120f), Color.white, out Text continueLabel); // สูงขึ้น ไม่ชนขอบล่างของกรอบ
             SetRefs(collected, ("root", collectedRoot.gameObject), ("titleText", cTitle), ("bottleImage", cBottleImage), // ผูกค่าหน้าจอ
                 ("mapNameText", cMapName), ("continueButton", continueButton), ("continueLabel", continueLabel)); // ผูกชื่อแมพและปุ่ม
             collectedRoot.gameObject.SetActive(false); // ซ่อนไว้ก่อน
@@ -308,7 +308,7 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
             Image gemIcon = CreateStatRow(card, font, "KeyItem", sprites.Gem, strings.keyItemLabel, "0/1", -170f, out Text keyLabel, out Text keyValue); // แถวของสำคัญที่เก็บได้
 
             Button nextButton = CreateTextButton("NextButton", card, sprites.ButtonBlue, font, strings.nextLabel, // ปุ่มถัดไป
-                new Vector2(0f, -320f), new Vector2(400f, 120f), Color.white, out Text nextLabel); // ตำแหน่ง ขนาด และข้อความ
+                new Vector2(0f, -290f), new Vector2(400f, 120f), Color.white, out Text nextLabel); // สูงขึ้น ไม่ชนขอบล่างของกรอบ
             SetRefs(complete, ("root", completeRoot.gameObject), ("titleText", sTitle), // ผูกค่าหน้าจอผ่านด่าน
                 ("timeLabelText", timeLabel), ("timeValueText", timeValue), // ผูกแถวเวลา
                 ("keyItemLabelText", keyLabel), ("keyItemValueText", keyValue), ("keyItemIcon", gemIcon), // ผูกแถวของสำคัญ

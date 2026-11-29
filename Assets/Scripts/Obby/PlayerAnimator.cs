@@ -39,7 +39,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         {
             if (player == null || animator == null) return; // ขาดของก็ข้าม
 
-            if (glide == null) glide = player.GetComponent<GlideMode>(); // หา GlideMode (ถูกเพิ่มตอนร่อนครั้งแรก)
+            if (glide == null) player.TryGetComponent(out glide); // หา GlideMode (ถูกเพิ่มตอนร่อนครั้งแรก)
             if (glide != null && glide.IsGliding) // กำลังร่อน: ค้างท่ายืน ให้ GlideHandsIK ยกแขน
             {
                 smoothedSpeed = 0f; // รีเซ็ตความเร็ว

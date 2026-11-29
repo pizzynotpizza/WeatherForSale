@@ -13,7 +13,7 @@ namespace WeatherForSale.Core // กลุ่มโค้ดหลักขอ�
     public sealed class StoryTimeOfDay : MonoBehaviour // ตัวคุมเวลาของวันในด่าน
     {
         /// <summary>ค่าของหนึ่งช่วงเวลา</summary>
-        [System.Serializable]
+        [System.Serializable] // ให้ Inspector แก้ค่าแต่ละช่วงได้
         public struct Phase // ค่าของช่วงเวลาหนึ่ง
         {
             /// <summary>ชื่อช่วงเวลา (ไว้ดูใน Inspector)</summary>
@@ -34,6 +34,8 @@ namespace WeatherForSale.Core // กลุ่มโค้ดหลักขอ�
         [SerializeField] private GameModeState modeState; // รู้ว่าเป็น Story หรือ Freeplay
         [SerializeField] private Light sun; // แสงแดดของฉาก
         [SerializeField] private Camera viewCamera; // กล้องที่ใช้สีพื้นหลังเป็นท้องฟ้า
+        [SerializeField, Tooltip("Keep this sky and fog colour all day (e.g. the rainforest's grey rainy sky); only the sun and ambient light change.")] private bool keepSkyColour; // ล็อกสีท้องฟ้าไว้ทั้งวันไหม
+        [SerializeField] private Color fixedSkyColour = new Color(0.60f, 0.65f, 0.70f); // สีท้องฟ้าที่ล็อกไว้ (ฟ้าหม่นเทา ฝนตก)
 
         [SerializeField, Tooltip("One phase per customer: morning, noon, afternoon, evening.")] // คำอธิบายใน Inspector
         private Phase[] phases = // ช่วงเวลาทั้งสี่
@@ -59,8 +61,9 @@ namespace WeatherForSale.Core // กลุ่มโค้ดหลักขอ�
         {
             PhaseIndex = Mathf.Clamp(index, 0, phases.Length - 1); // ไม่ให้เกินช่วงที่มี
             Phase p = phases[PhaseIndex]; // ค่าของช่วงนี้
-            if (viewCamera != null) viewCamera.backgroundColor = Color.Lerp(viewCamera.backgroundColor, p.tint, p.tintAmount); // ผสมสีท้องฟ้า
-            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, p.tint, p.tintAmount); // ผสมสีหมอก
+            Color sky = keepSkyColour ? fixedSkyColour : Color.Lerp(RenderSettings.fogColor, p.tint, p.tintAmount); // สีท้องฟ้าของช่วงนี้ (ล็อกไว้ก็ใช้สีเดิมตลอด)
+            if (viewCamera != null) viewCamera.backgroundColor = keepSkyColour ? fixedSkyColour : Color.Lerp(viewCamera.backgroundColor, p.tint, p.tintAmount); // สีท้องฟ้า
+            RenderSettings.fogColor = sky; // สีหมอกให้กลืนกับท้องฟ้า
             RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, p.tint, p.tintAmount * 0.6f); // ผสมแสงรอบตัวเบาๆ
             if (sun == null) return; // ไม่มีแดด จบตรงนี้
             sun.color *= p.sunColour; // ย้อมสีแดด

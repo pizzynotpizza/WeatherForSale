@@ -38,6 +38,12 @@ namespace WeatherForSale.Core // กลุ่มโค้ดหลักขอ�
         [SerializeField, Tooltip("In-place suction started when the map's last level is completed (level 2 scenes only).")] // คำอธิบายใน Inspector
         private SuctionStage suctionStage; // ฉากดูดอากาศท้ายด่าน
 
+        [Header("Loading back to the shop (Story)")] // หัวข้อ: หน้าโหลดตอนกลับร้าน
+        [SerializeField, Tooltip("Loading screen like the map warp (Sam running), shown after Stage Complete > Next while the Shop loads (Story only).")] // คำอธิบายใน Inspector
+        private WeatherForSale.UI.LoadingScreen returnLoading; // หน้าโหลดกลับร้าน
+        [SerializeField, Tooltip("Text under Sam.")] // คำอธิบายใน Inspector
+        private string returnLoadingLabel = "Returning to the shop..."; // ข้อความใต้แซม
+
         private ShardPickup[] shards; // เศษคริสตัลทั้งหมดใน scene
         private bool levelResultRecorded; // บันทึกผลด่านแล้วหรือยัง
         private bool suctionRunning; // กำลังเล่นมินิเกมดูดอยู่ไหม
@@ -152,7 +158,12 @@ namespace WeatherForSale.Core // กลุ่มโค้ดหลักขอ�
                 return; // จบ
             }
             session.ReturnWithBottle(); // บันทึกว่ามีขวดกลับมา
-            LoadScene(config.shopSceneName); // โหลดร้าน
+            if (returnLoading != null && !loading && Application.CanStreamedLevelBeLoaded(config.shopSceneName)) // มีหน้าโหลด
+            {
+                loading = true; // กันโหลดซ้ำ
+                returnLoading.BeginScene(config.shopSceneName, returnLoadingLabel, catalog != null ? catalog.minLoadingSeconds : 5f); // แซมวิ่ง "Returning to the shop..." แล้วเปิดร้าน
+            }
+            else LoadScene(config.shopSceneName); // ไม่มีหน้าโหลด: โหลดร้านตรงๆ
         }
 
         /// <summary>มินิเกมดูดเรียกเมื่อขวดเต็ม: บวกเวลาที่ใช้ดูดเข้ารอบ (เวลาด่านบวกไปแล้วตอนผ่านด่าน)</summary>

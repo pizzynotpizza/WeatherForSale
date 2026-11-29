@@ -36,7 +36,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         public MapEntry[] maps = Array.Empty<MapEntry>(); // แผนที่เรียงตามปุ่ม
 
         [Tooltip("The Loading screen stays up at least this long, seconds, even if the scene loads faster.")] // คำอธิบายใน Inspector
-        [Min(0f)] public float minLoadingSeconds = 1.5f; // หน้าโหลดค้างอย่างน้อยกี่วินาที
+        [Min(0f)] public float minLoadingSeconds = 5f; // หน้าโหลดค้างอย่างน้อยกี่วินาที
 
         /// <summary>จำนวนแผนที่</summary>
         public int Count => maps?.Length ?? 0; // นับแผนที่ ถ้าไม่มีเป็น 0

@@ -806,7 +806,7 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
             Sprite secretStarSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SecretStarPath); // รูปดาวลับเต็ม
             Sprite secretStarEmptySprite = AssetDatabase.LoadAssetAtPath<Sprite>(SecretStarEmptyPath); // รูปดาวลับว่าง
             RectTransform specialStar = ObbyTestSceneBuilder.CreateRect("SpecialStars", card); // กลุ่มดาว
-            Anchor(specialStar, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(480f, 150f)); // กลางการ์ด
+            Anchor(specialStar, new Vector2(0.5f, 0.5f), new Vector2(0f, -35f), new Vector2(480f, 150f)); // กลางการ์ด เลื่อนลงห่างจากหัวข้อ
             var starImages = new Object[3]; // รูปดาวสามดวง
             for (int i = 0; i < 3; i++) // สร้างดาวแต่ละดวง
             {
@@ -882,21 +882,22 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
 
             RectTransform visuals = ObbyTestSceneBuilder.CreateRect("Visuals", pad); // กลุ่มภาพของปุ่ม
             ObbyTestSceneBuilder.Stretch(visuals); // ยืดเต็มจอ
+            visuals.gameObject.SetActive(false); // ซ่อนไว้ ขึ้นเองเฉพาะเครื่องจอสัมผัส
 
             RectTransform stickBase = ObbyTestSceneBuilder.CreateRect("StickBase", visuals); // ฐานจอยสติ๊ก
-            ObbyTestSceneBuilder.SetCentered(stickBase, new Vector2(260f, 260f)); // ขนาด 260
-            ControlImage(stickBase, "JoystickBase", 0.85f); // รูปฐานจอย
+            Anchor(stickBase, Vector2.zero, new Vector2(240f, 260f), new Vector2(260f, 260f), new Vector2(0.5f, 0.5f)); // มุมซ้ายล่าง ตรงข้ามปุ่มกระโดด
+            ControlImage(stickBase, "JoystickBase", 0.5f); // รูปฐานจอย
 
             RectTransform knob = ObbyTestSceneBuilder.CreateRect("StickKnob", stickBase); // ปุ่มจอยที่ขยับได้
             ObbyTestSceneBuilder.SetCentered(knob, new Vector2(130f, 130f)); // ขนาด 130
-            ControlImage(knob, "JoystickFull", 0.95f); // รูปปุ่มจอย
+            ControlImage(knob, "JoystickFull", 0.7f); // รูปปุ่มจอย
 
             RectTransform jump = ObbyTestSceneBuilder.CreateRect("JumpButton", visuals); // ปุ่มกระโดด
             jump.anchorMin = jump.anchorMax = new Vector2(1f, 0f); // ยึดมุมขวาล่าง
             jump.pivot = new Vector2(0.5f, 0.5f); // จุดหมุนกลาง
             jump.anchoredPosition = new Vector2(-240f, 260f); // ห่างจากมุม
             jump.sizeDelta = new Vector2(240f, 224f); // ขนาดปุ่ม
-            Image jumpImg = ControlImage(jump, "JumpBtn", 0.9f); // รูปปุ่มกระโดด
+            Image jumpImg = ControlImage(jump, "JumpBtn", 0.7f); // รูปปุ่มกระโดด
 
             ObbyTestSceneBuilder.SetRefs(touch, // ผูกค่าปุ่มสัมผัส
                 ("player", player), ("playerCamera", cam), ("visualsRoot", visuals.gameObject), // ผู้เล่น กล้อง กลุ่มภาพ

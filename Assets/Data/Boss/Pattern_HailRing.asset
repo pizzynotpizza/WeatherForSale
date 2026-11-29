@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeatherForSale.Boss.HailRingPattern
   displayName: Hail rings
   telegraphSeconds: 1.2
-  knockback: 28
+  knockback: 22
   rings: 3
   ringSpacing: 6.5
   firstRingRadius: 6

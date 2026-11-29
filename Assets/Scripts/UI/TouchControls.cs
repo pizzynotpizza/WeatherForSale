@@ -34,8 +34,8 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
         private Image jumpImage; // รูปปุ่มกระโดด
         [SerializeField, Tooltip("Jump button sprite while it is held (optional).")] // คำอธิบายใน Inspector
         private Sprite jumpPressedSprite; // รูปปุ่มกระโดดตอนกดค้าง
-        [SerializeField, Tooltip("Where the stick base rests when not touched, in this rect's local space.")] // คำอธิบายใน Inspector
-        private Vector2 stickRestPosition = new Vector2(-650f, -300f); // ตำแหน่งพักของจอยสติ๊ก
+        [SerializeField, Tooltip("Fixed spot of the stick, from the bottom-left corner (mirrors the jump button on the right).")] // คำอธิบายใน Inspector
+        private Vector2 stickRestPosition = new Vector2(240f, 260f); // จอยอยู่กับที่มุมซ้ายล่าง
 
         [Header("Layout (canvas units)")] // หัวข้อ: ขนาด
         [SerializeField, Min(1f), Tooltip("Thumb travel that gives full stick deflection.")] // คำอธิบายใน Inspector
@@ -113,8 +113,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             if (local.x < 0f && stickPointer == NoPointer) // ครึ่งซ้ายและจอยว่าง
             {
                 stickPointer = id; // จำนิ้วจอย
-                stickOrigin = local; // จุดเริ่มของจอย
-                if (stickBase != null) stickBase.anchoredPosition = local; // ย้ายฐานจอยไปที่นิ้ว
+                stickOrigin = stickBase != null ? (Vector2)rect.InverseTransformPoint(stickBase.position) : local; // จุดกลางจอย (ฐานอยู่กับที่)
                 if (stickKnob != null) stickKnob.anchoredPosition = Vector2.zero; // หัวจอยอยู่กลาง
             }
             else if (local.x >= 0f && lookPointer == NoPointer) // ครึ่งขวาและยังไม่มีนิ้วหมุนกล้อง

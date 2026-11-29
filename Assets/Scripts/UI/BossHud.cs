@@ -104,12 +104,18 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             ShowBanner(fight.Config.introBanner, fight.Config.introSeconds); // โชว์แบนเนอร์เปิดฉาก
         }
 
+        private int shownSeconds = -1; // วินาทีที่โชว์บนนาฬิกาอยู่ (-1 = ยังไม่โชว์)
+
         private void Update() // เรียกทุกเฟรม
         {
             if (timerText == null) return; // ไม่มีนาฬิกาก็ข้าม
             int seconds = Mathf.CeilToInt(fight.TimeRemaining); // เวลาที่เหลือปัดขึ้น
-            timerText.text = (seconds / 60) + ":" + (seconds % 60).ToString("00"); // โชว์ m:ss
-            timerText.color = fight.TimeRemaining <= 30f ? new Color(1f, 0.45f, 0.35f) : Color.white; // เหลือน้อยกว่า 30 วิเป็นสีแดง
+            if (seconds != shownSeconds) // วินาทีเปลี่ยน ค่อยสร้างข้อความใหม่ (ไม่สร้างทุกเฟรม)
+            {
+                shownSeconds = seconds; // จำวินาทีที่โชว์
+                timerText.text = (seconds / 60) + ":" + (seconds % 60).ToString("00"); // โชว์ m:ss
+                timerText.color = seconds <= 30 ? new Color(1f, 0.45f, 0.35f) : Color.white; // เหลือไม่เกิน 30 วิเป็นสีแดง
+            }
 
             if (bossTrail != null && bossFill != null && Time.time >= trailFollowAt && bossTrail.fillAmount > bossFill.fillAmount) // ถึงเวลาแถบจางไล่ตาม
                 bossTrail.fillAmount = Mathf.MoveTowards(bossTrail.fillAmount, bossFill.fillAmount, trailSpeed * Time.deltaTime); // เลื่อนแถบจางลงหาหลอดจริง

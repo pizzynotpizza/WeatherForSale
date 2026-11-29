@@ -126,7 +126,7 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
         {
             new ObbyTheme("Rainforest", "Assets/Scenes/Obby_Rainforest.unity", "Assets/Data/ObbyLevelConfig_Rainforest.asset", "River", // ป่าฝน (แม่น้ำ)
                 new Color(0.46f, 0.66f, 0.30f), new Color(0.44f, 0.48f, 0.50f), new Color(0.24f, 0.66f, 0.70f), // สีแท่น จุดเริ่ม แม่น้ำ
-                new Color(0.68f, 0.77f, 0.84f), new Color(0.58f, 0.64f, 0.66f), new Color(0.90f, 0.95f, 1.00f)), // สีฟ้า แสงรอบ แดด
+                new Color(0.60f, 0.65f, 0.70f), new Color(0.58f, 0.64f, 0.66f), new Color(0.90f, 0.95f, 1.00f)), // ฟ้าหม่นเทา (ฝนตก) แสงรอบ แดด
             new ObbyTheme("Valley", "Assets/Scenes/Obby_Valley.unity", "Assets/Data/ObbyLevelConfig_Valley.asset", "Chasm", // หุบเขา (เหว)
                 new Color(0.88f, 0.52f, 0.30f), new Color(0.94f, 0.76f, 0.46f), new Color(0.80f, 0.78f, 0.88f), // สีแท่น จุดเริ่ม เหว
                 new Color(0.45f, 0.72f, 0.98f), new Color(0.72f, 0.66f, 0.64f), new Color(1.00f, 0.95f, 0.86f), -60f), // สีฟ้า แสงรอบ แดด เหวลึก
@@ -176,6 +176,44 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
         }
 
         /// <summary>Menu entry: builds one obby scene per map and adds them to the Build Settings.</summary>
+        /// <summary>
+        /// หน้าโหลดหลังกด Next ที่ Stage Complete (โหมด Story): แบบเดียวกับตอนวาปเข้าแมพ (แซมวิ่ง) ข้อความ "Returning to the shop..."
+        /// ลบของเดิมก่อนสร้างใหม่ แล้วผูกเข้า <see cref="GameLoopController"/>
+        /// </summary>
+        internal static void AddReturnLoading(Canvas canvas, GameLoopController loop) // สร้างหน้าโหลดกลับร้าน
+        {
+            if (canvas == null || loop == null) return; // ไม่มี Canvas หรือลูปเกม
+            foreach (string old in new[] { "ReturnLoading", "SamLoading" }) // ของเดิม
+            {
+                Transform t = canvas.transform.Find(old); // หาของเดิม
+                if (t != null) Object.DestroyImmediate(t.gameObject); // ลบ
+            }
+            GameObject oldStage = GameObject.Find("LoadingStage"); // เวทีเดิม (ถ้าเปิดอยู่)
+            if (oldStage != null) Object.DestroyImmediate(oldStage); // ลบ
+            foreach (GameObject go in canvas.gameObject.scene.GetRootGameObjects()) if (go.name == "LoadingStage") Object.DestroyImmediate(go); // ลบเวทีเดิมที่ปิดอยู่
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); // ฟอนต์พื้นฐาน
+            LoadingScreen screen = ShopSceneBuilder.BuildSamLoading(canvas.transform, font, "Returning to the shop..."); // หน้าโหลดแซมวิ่ง
+            SetRefs(loop, ("returnLoading", screen)); // ผูกเข้าลูปเกม
+            SetString(loop, "returnLoadingLabel", "Returning to the shop..."); // ข้อความใต้แซม
+        }
+
+        /// <summary>ใส่หน้าโหลดกลับร้านให้ฉากแมพที่มีอยู่แล้ว โดยไม่ต้องสร้างฉากใหม่ทั้งหมด</summary>
+        [MenuItem("Weather For Sale/Add Return-to-Shop Loading to Map Scenes")] // เมนูใส่หน้าโหลดกลับร้าน
+        public static void AddReturnLoadingToMapScenes() // ใส่หน้าโหลดให้ทุกฉากแมพ
+        {
+            foreach (string name in new[] { "Obby_Rainforest", "Obby_Valley", "Obby_Desert", "Obby_Glacier" }) // ทุกแมพ
+            {
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/" + name + ".unity"); // เปิดฉาก
+                GameLoopController loop = Object.FindAnyObjectByType<GameLoopController>(); // ลูปเกม
+                GameObject canvasGo = GameObject.Find("ObbyCanvas"); // Canvas ของด่าน
+                if (loop == null || canvasGo == null) { Debug.LogWarning("[ObbyTestSceneBuilder] " + name + ": no GameLoop or ObbyCanvas."); continue; } // ไม่ครบก็ข้าม
+                AddReturnLoading(canvasGo.GetComponent<Canvas>(), loop); // ใส่หน้าโหลด
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene); // จดว่าแก้แล้ว
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene); // บันทึกฉาก
+                Debug.Log("[ObbyTestSceneBuilder] Return-to-shop loading added to " + name + "."); // บันทึก
+            }
+        }
+
         [MenuItem("Weather For Sale/Build Map Obby Scenes")] // เมนูสร้างฉากของทุกแมพ
         public static void BuildMapsFromMenu() // สร้างทุกแมพจากเมนู
         {
@@ -382,6 +420,7 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
             ThirdPersonCamera thirdPersonCamera = camGo.AddComponent<ThirdPersonCamera>(); // กล้องตามหลังผู้เล่น
             StoryTimeOfDay timeOfDay = new GameObject("TimeOfDay").AddComponent<StoryTimeOfDay>(); // เวลาของวันตามลูกค้า (เช้า กลางวัน บ่าย เย็น)
             SetRefs(timeOfDay, ("session", GetOrCreateAsset<ShopSession>(ShopSessionPath)), ("modeState", FrontEndSceneBuilder.GetOrCreateModeState()), ("sun", light), ("viewCamera", cam)); // ผูกข้อมูลรอบเล่น แดด และกล้อง
+            if (theme.Id == "Rainforest") SetProperty(timeOfDay, "keepSkyColour", p => p.boolValue = true); // ป่าฝนฟ้าหม่นเทาทั้งวัน
 
             // Player
             GameObject playerGo = new GameObject("Player"); // ผู้เล่น
@@ -450,6 +489,7 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
                     ("nextButtonLabel", completeButton != null ? completeButton.GetComponentInChildren<Text>(true) : null)); // ข้อความบนปุ่มไปต่อ
                 SetInt(loop, "levelIndex", theme.Level); // เลขด่าน
                 SetString(loop, "sceneMapId", theme.MapId); // รหัสแมพ
+                AddReturnLoading(ui.Canvas.GetComponent<Canvas>(), loop); // หน้าโหลด "กำลังกลับร้าน" หลัง Stage Complete
 
                 if (hasSuction) // มีการดูดท้ายด่าน
                 {
@@ -587,21 +627,22 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
 
             RectTransform visuals = CreateRect("Visuals", pad); // ภาพของปุ่มสัมผัส
             Stretch(visuals); // เต็มจอ
+            visuals.gameObject.SetActive(false); // ซ่อนไว้ ขึ้นเองเฉพาะเครื่องจอสัมผัส
 
             RectTransform stickBase = CreateRect("StickBase", visuals); // ฐานจอยสติ๊ก
-            SetCentered(stickBase, new Vector2(260f, 260f)); // ขนาดฐาน
+            Place(stickBase, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(240f, 260f), new Vector2(260f, 260f)); // มุมซ้ายล่าง ตรงข้ามปุ่มกระโดด
             // UI v2 controls from the sheet; the built-in knob when missing.
             Sprite baseSprite = LoadSheetSprite("JoystickBase"), stickSprite = LoadSheetSprite("JoystickFull"); // ภาพฐานและหัวจอย
             Sprite jumpSprite = LoadSheetSprite("JumpBtn"), jumpPressed = LoadSheetSprite("JumpBtnPressed"); // ภาพปุ่มกระโดดปกติและตอนกด
-            AddControlImage(stickBase, baseSprite, knobSprite, 0.85f, 0.25f); // ภาพฐานจอย
+            AddControlImage(stickBase, baseSprite, knobSprite, 0.5f, 0.25f); // ภาพฐานจอย
 
             RectTransform stickKnob = CreateRect("StickKnob", stickBase); // หัวจอยสติ๊ก
             SetCentered(stickKnob, new Vector2(130f, 130f)); // ขนาดหัวจอย
-            AddControlImage(stickKnob, stickSprite, knobSprite, 0.95f, 0.6f); // ภาพหัวจอย
+            AddControlImage(stickKnob, stickSprite, knobSprite, 0.7f, 0.6f); // ภาพหัวจอย
 
             RectTransform jump = CreateRect("JumpButton", visuals); // ปุ่มกระโดด
             Place(jump, new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-240f, 260f), new Vector2(240f, 240f)); // มุมขวาล่าง
-            Image jumpImg = AddControlImage(jump, jumpSprite, knobSprite, 0.9f, 0.4f); // ภาพปุ่มกระโดด
+            Image jumpImg = AddControlImage(jump, jumpSprite, knobSprite, 0.7f, 0.4f); // ภาพปุ่มกระโดด
             if (jumpSprite == null) // ไม่มีภาพปุ่ม
             {
                 Text jumpLabel = CreateText("Label", jump, font, "JUMP", 48, TextAnchor.MiddleCenter, Color.white); // เขียนคำว่า JUMP แทน

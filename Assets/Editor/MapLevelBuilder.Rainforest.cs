@@ -124,7 +124,7 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
         private const float PillarBottomY = -4f; // ความลึกก้นเสาหิน
 
         private const float MistDensity = 0.016f; // ความหนาหมอก
-        private static readonly Color MistColor = new Color(0.68f, 0.77f, 0.84f); // สีหมอก
+        private static readonly Color MistColor = new Color(0.60f, 0.65f, 0.70f); // สีหมอกเทาฝนตก กลืนกับท้องฟ้า
 
         /// <summary>ความสูงโดมของหมวกเห็ดยักษ์.</summary>
         private const float MushroomCapHeight = 0.8f; // ความสูงหมวกเห็ด

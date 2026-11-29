@@ -42,7 +42,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
         private void Update() // เรียกทุกเฟรม
         {
             if (player == null || root == null) return; // ไม่มีผู้เล่นหรือคำใบ้ก็ข้าม
-            if (glide == null) glide = player.GetComponent<GlideMode>(); // หา GlideMode (เพิ่มตอนร่อนครั้งแรก)
+            if (glide == null) player.TryGetComponent(out glide); // หา GlideMode (เพิ่มตอนร่อนครั้งแรก)
             bool show = glide != null && glide.IsGliding; // กำลังร่อนอยู่ไหม
             if (root.activeSelf != show) root.SetActive(show); // โชว์เมื่อร่อน ซ่อนเมื่อไม่ร่อน
             if (!show) return; // ไม่ได้ร่อนก็จบ

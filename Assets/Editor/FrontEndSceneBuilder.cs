@@ -39,6 +39,22 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
         private static readonly Color Outline = new Color(0.2f, 0.12f, 0.06f, 0.9f); // สีขอบตัวอักษร
 
         /// <summary>เมนู: สร้างฉาก Title, Cutscene และ Level Select.</summary>
+        /// <summary>เปลี่ยนหน้าโหลดของหน้าแรกเป็นแบบแซมวิ่ง โดยไม่สร้างฉาก Title ใหม่ทั้งหมด</summary>
+        [MenuItem("Weather For Sale/Update Title Loading (Sam running)")] // เมนูอัปเดตหน้าโหลดหน้าแรก
+        public static void UpdateTitleLoading() // อัปเดตหน้าโหลดของหน้าแรก
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/Title.unity"); // เปิดฉาก
+            TitleScreen title = Object.FindAnyObjectByType<TitleScreen>(); // สคริปต์หน้าแรก
+            Canvas canvas = Object.FindAnyObjectByType<Canvas>(); // Canvas ของหน้าแรก
+            if (title == null || canvas == null) { Debug.LogWarning("[FrontEndSceneBuilder] Title has no TitleScreen or Canvas."); return; } // ไม่ครบ
+            foreach (string old in new[] { "Loading", "SamLoading" }) { Transform t = canvas.transform.Find(old); if (t != null) Object.DestroyImmediate(t.gameObject); } // ลบหน้าโหลดเดิม
+            foreach (GameObject go in scene.GetRootGameObjects()) if (go.name == "LoadingStage") Object.DestroyImmediate(go); // ลบเวทีเดิม
+            LoadingScreen screen = ShopSceneBuilder.BuildSamLoading(canvas.transform, LegacyFont(), "Loading..."); // หน้าโหลดแซมวิ่ง
+            SetRefs(title, ("loadingScreen", screen)); // ผูกเข้าหน้าแรก
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene); // จดว่าแก้แล้ว
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene); // บันทึก
+        }
+
         [MenuItem("Weather For Sale/Build Front End Scenes (Title, Cutscene, Level Select)")] // เพิ่มเมนูใน Editor
         public static void BuildFromMenu() // เรียกจากเมนู
         {
@@ -167,10 +183,14 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
 
             AchievementBookPanel book = BuildBook(c, font, shopStrings); // สมุดความสำเร็จ
 
+            // หน้าโหลดก่อนคัตซีนเปิดเรื่อง: แบบเดียวกับตอนวาปเข้าแมพ (แซมวิ่ง) มีแค่คำว่า Loading
+            LoadingScreen storyLoading = ShopSceneBuilder.BuildSamLoading(c, font, "Loading..."); // หน้าโหลด (อยู่บนสุด)
+
             var title = new GameObject("TitleScreen").AddComponent<TitleScreen>(); // สคริปต์หน้าแรก
             SetRefs(title, // ผูกค่าทั้งหมดของหน้าแรก
                 ("state", GetOrCreateModeState()), // สถานะโหมดเกม
                 ("session", Session()), // รอบการเล่น
+                ("loadingScreen", storyLoading), // หน้าโหลดก่อนคัตซีน
                 ("progress", Progress()), // ความคืบหน้า
                 ("audioSettings", AssetDatabase.LoadAssetAtPath<ShopAudioSettings>("Assets/Data/Shop/ShopAudioSettings.asset")), // ค่าเสียง
                 ("strings", strings), // ข้อความ

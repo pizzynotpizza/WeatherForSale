@@ -17,7 +17,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
         public float telegraphSeconds = 1.2f; // เวลาแสดงรูปเตือนก่อนโดนตี
 
         [Min(0f), Tooltip("Speed the player is thrown away at when hit, metres per second. Near the arena edge it throws Sam off.")] // คำอธิบายใน Inspector
-        public float knockback = 28f; // ความแรงที่ผู้เล่นกระเด็นเมื่อโดน
+        public float knockback = 22f; // ความแรงที่ผู้เล่นกระเด็นเมื่อโดน
 
         /// <summary>ทิศแนวราบจาก <paramref name="origin"/> ไปหาผู้เล่น; สุ่มทิศถ้าอยู่ตำแหน่งเดียวกัน.</summary>
         protected static Vector3 Away(IBossArena arena, Vector3 origin) // หาทิศผลักผู้เล่นออกจากจุดกำเนิด

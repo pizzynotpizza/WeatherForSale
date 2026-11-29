@@ -37,4 +37,4 @@ MonoBehaviour:
     bottleSprite: {fileID: 21300000, guid: 91687f7f85515a6488b6db370c531f4a, type: 3}
     thumbnail: {fileID: 21300000, guid: ce310190cad3f5546a001c444bc51a0e, type: 3}
     themeColour: {r: 0.78, g: 0.95, b: 1, a: 1}
-  minLoadingSeconds: 1.5
+  minLoadingSeconds: 5
