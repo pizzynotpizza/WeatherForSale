@@ -20,7 +20,9 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         private void OnTriggerEnter(Collider other) // มีอะไรเข้ามา
         {
             PlayerController player = other.GetComponentInParent<PlayerController>(); // หาผู้เล่น
-            if (player != null) playerInside = player; // จำผู้เล่นไว้
+            if (player == null) return;
+            if (playerInside == null) WeatherForSale.Audio.GameAudio.PlayKey("Updraft"); // เสียงลมพุ่งตอนเริ่มถูกยก
+            playerInside = player; // จำผู้เล่นไว้
         }
 
         private void OnTriggerExit(Collider other) // มีอะไรออกไป
@@ -30,7 +32,9 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
 
         private void Update() // ทุกเฟรม
         {
-            if (playerInside != null) playerInside.AddLift(liftAcceleration, maxUpSpeed); // ยกผู้เล่นขึ้น
+            if (playerInside == null) return;
+            playerInside.AddLift(liftAcceleration, maxUpSpeed); // ยกผู้เล่นขึ้น
+            WeatherForSale.Audio.GameAudio.NotifyLift(); // เสียงลมเป่าขณะถูกยก
         }
     }
 }

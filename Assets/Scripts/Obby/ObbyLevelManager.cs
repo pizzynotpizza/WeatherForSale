@@ -46,7 +46,8 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         public event Action<int> DeathCountChanged; // แจ้งจำนวนครั้งที่ตาย
 
         /// <summary>เกิดเมื่อเช็คพอยต์กลายเป็นจุดเกิดใหม่</summary>
-        public event Action<Checkpoint> CheckpointReached; // แจ้งว่าถึงเช็คพอยต์
+        public event Action<Checkpoint> CheckpointReached; // แจ้งทุกครั้งที่ผ่าน checkpoint
+        public event Action<Checkpoint> CheckpointActivatedFirstTime; // แจ้งเฉพาะการเปิดใช้ครั้งแรก
 
         /// <summary>สถานะปัจจุบันของด่าน</summary>
         public ObbyLevelState State { get; private set; } = ObbyLevelState.Playing; // เริ่มที่กำลังเล่น
@@ -116,6 +117,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         {
             if (State != ObbyLevelState.Playing) return; // ไม่ได้เล่นอยู่ก็ข้าม
 
+            bool firstVisit = !checkpoint.IsActivated;
             respawnPosition = checkpoint.RespawnPosition; // ตั้งจุดเกิดใหม่
             respawnYaw = checkpoint.RespawnYaw; // ตั้งทิศหัน
 
@@ -123,7 +125,8 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             {
                 if (other != null) other.SetCurrent(other == checkpoint); // อันที่แตะเป็นอันปัจจุบัน
             }
-            CheckpointReached?.Invoke(checkpoint); // แจ้งว่าถึงเช็คพอยต์
+            CheckpointReached?.Invoke(checkpoint); // แจ้งทุกครั้งเพื่อให้ Glide หยุดที่จุด
+            if (firstVisit) CheckpointActivatedFirstTime?.Invoke(checkpoint); // popup เฉพาะการเปิดใช้ครั้งแรก
         }
 
         public void OnPlayerFell() // ผู้เล่นโดนพื้นที่ตาย

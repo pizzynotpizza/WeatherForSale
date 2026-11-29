@@ -7,8 +7,8 @@ using WeatherForSale.Progress; // ใช้ ProgressService และ EndingKind
 namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเนื้อเรื่อง
 {
     /// <summary>
-    /// เล่นคัตซีนที่ <see cref="GameModeState.PendingCutscene"/> ระบุ: ทีละภาพ พิมพ์ข้อความทีละตัว
-    /// คลิก แตะ Space หรือ Enter เพื่อพิมพ์ให้จบหรือไปต่อ ปุ่ม Skip ข้ามไปท้าย ตอนจบจะเซฟฉากจบ
+    /// เล่นคัตซีนที่ <see cref="GameModeState.PendingCutscene"/> ระบุ: ทีละภาพ แสดงชื่อและข้อความเต็มทันที
+    /// คลิก แตะ Space หรือ Enter เพื่อไปสไลด์ถัดไป ปุ่ม Skip ข้ามไปท้าย ตอนจบจะเซฟฉากจบ
     /// (และธงบอสลับหลังฉากจบจริง) แล้วโหลดฉากถัดไปหรือโชว์หน้า Story Complete (story-006 ข้อ 3, 6-10)
     /// </summary>
     public sealed class CutscenePlayer : MonoBehaviour // ตัวเล่นคัตซีน
@@ -43,13 +43,11 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
         [SerializeField] private Text menuLabel; // ข้อความปุ่มเมนู
 
         [Header("Feel")] // หัวข้อ: ความรู้สึกตอนเล่น
-        [SerializeField, Min(1f), Tooltip("Letters typed per second.")] private float lettersPerSecond = 45f; // พิมพ์กี่ตัวต่อวินาที
         [SerializeField, Min(0.05f), Tooltip("Seconds the lightning flash takes to fade.")] private float flashSeconds = 0.5f; // แฟลชจางกี่วินาที
         [SerializeField, Min(0f), Tooltip("Picture shake strength on stormy slides, canvas units.")] private float shakeAmount = 10f; // แรงสั่นของภาพ
 
         private CutsceneData data; // คัตซีนที่กำลังเล่น
         private int index = -1; // สไลด์ปัจจุบัน
-        private float typed; // จำนวนตัวอักษรที่พิมพ์แล้ว
         private float flashLeft; // เวลาแฟลชที่เหลือ
         private bool finished; // จบคัตซีนแล้วหรือยัง
         private bool loading; // กำลังโหลดฉากอยู่ไหม
@@ -59,7 +57,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
             data = Find(state != null ? state.PendingCutscene : CutsceneId.Opening); // หาคัตซีนที่ต้องเล่น
             if (completeRoot != null) completeRoot.SetActive(false); // ซ่อนหน้าจบไว้ก่อน
             if (flash != null) flash.color = new Color(1f, 1f, 1f, 0f); // แฟลชเริ่มแบบใส
-            if (skipButton != null) skipButton.onClick.AddListener(() => { WeatherForSale.Audio.GameAudio.PlaySkip(); Finish(); }); // ปุ่มข้าม: เสียงข้ามแล้วจบ
+            if (skipButton != null) skipButton.onClick.AddListener(Finish); // ปุ่มข้าม (คัตซีนไม่มีเสียงกด)
             if (menuButton != null) menuButton.onClick.AddListener(GoToTitle); // ปุ่มเมนูกลับหน้าแรก
             if (strings != null) // มีชุดข้อความ
             {
@@ -90,12 +88,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
             CutsceneSlide slide = data.slides[index]; // สไลด์ปัจจุบัน
             string full = slide.text ?? ""; // ข้อความเต็มของสไลด์
 
-            if (typed < full.Length) // ยังพิมพ์ไม่ครบ
-            {
-                typed = Mathf.Min(full.Length, typed + lettersPerSecond * Time.deltaTime); // พิมพ์เพิ่มตามเวลา
-                SetBody(slide, full.Substring(0, Mathf.FloorToInt(typed))); // โชว์ส่วนที่พิมพ์แล้ว
-            }
-            if (continueHint != null) continueHint.enabled = typed >= full.Length; // โชว์คำใบ้เมื่อพิมพ์ครบ
+            if (continueHint != null) continueHint.enabled = true; // ข้อความแสดงครบแล้ว จึงไปต่อได้ทันที
 
             if (flash != null && flashLeft > 0f) // แฟลชยังไม่จางหมด
             {
@@ -111,13 +104,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
 
             if (AdvancePressed()) // ผู้เล่นกดไปต่อ
             {
-                WeatherForSale.Audio.GameAudio.PlayDialog(); // เสียงกดไปต่อ
-                if (typed < full.Length) // ยังพิมพ์ไม่ครบ
-                {
-                    typed = full.Length; // ข้ามไปพิมพ์ครบ
-                    SetBody(slide, full); // โชว์ข้อความเต็ม
-                }
-                else if (index + 1 < data.slides.Length) Show(index + 1); // ไปสไลด์ถัดไป
+                if (index + 1 < data.slides.Length) Show(index + 1); // ไปสไลด์ถัดไป
                 else Finish(); // สไลด์สุดท้ายแล้วก็จบ
             }
         }
@@ -135,9 +122,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
 
         private void Show(int i) // แสดงสไลด์ที่ i
         {
-            if (i > 0) WeatherForSale.Audio.GameAudio.PlayPage(); // เสียงพลิกหน้าเมื่อเปลี่ยนภาพคัตซีน
             index = i; // จำสไลด์ปัจจุบัน
-            typed = 0f; // เริ่มพิมพ์ใหม่
             CutsceneSlide slide = data.slides[i]; // ข้อมูลสไลด์
             if (background != null) // มีพื้นหลัง
             {
@@ -156,7 +141,8 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
                 if (!string.IsNullOrEmpty(slide.speaker)) WeatherForSale.Audio.GameAudio.PlayVoice(slide.speaker); // เสียงพูดสั้นๆ ของตัวละคร
                 speakerText.gameObject.SetActive(!string.IsNullOrEmpty(slide.speaker)); // ไม่มีชื่อก็ซ่อน
             }
-            SetBody(slide, ""); // ล้างข้อความ
+            SetBody(slide, slide.text ?? ""); // แสดงข้อความเต็มทันที ไม่ล้างชื่อหรือเนื้อหา
+            if (continueHint != null) continueHint.enabled = true; // แสดงตัวช่วยไปต่อพร้อมข้อความ
             if (slide.flash && flash != null) flashLeft = flashSeconds; // เริ่มแฟลชถ้าสไลด์สั่ง
         }
 

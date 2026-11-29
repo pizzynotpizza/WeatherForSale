@@ -46,7 +46,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             if (oldRetry != null) Destroy(oldRetry.gameObject); // ลบออก (Retry อยู่ในหน้า Paused แล้ว)
             level.StateChanged += OnStateChanged; // ฟังสถานะด่าน
             level.DeathCountChanged += OnDeathCountChanged; // ฟังจำนวนตก
-            level.CheckpointReached += OnCheckpointReached; // ฟังการถึงเช็กพอยต์
+            level.CheckpointActivatedFirstTime += OnCheckpointReached; // ฟังการเปิดใช้ checkpoint ครั้งแรก
             if (checkpointPopupText != null) checkpointPopupText.gameObject.SetActive(false); // ซ่อนป้ายไว้ก่อน
 
             if (gameOverRestartButton != null) gameOverRestartButton.onClick.AddListener(level.RestartLevel); // ปุ่มเริ่มใหม่ตอนแพ้
@@ -62,7 +62,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             if (level == null) return; // ไม่มีด่านก็ข้าม
             level.StateChanged -= OnStateChanged; // เลิกฟังสถานะ
             level.DeathCountChanged -= OnDeathCountChanged; // เลิกฟังจำนวนตก
-            level.CheckpointReached -= OnCheckpointReached; // เลิกฟังเช็กพอยต์
+            level.CheckpointActivatedFirstTime -= OnCheckpointReached; // เลิกฟัง checkpoint ครั้งแรก
             if (gameOverRestartButton != null) gameOverRestartButton.onClick.RemoveListener(level.RestartLevel); // ถอดปุ่มแพ้
             if (completeRestartButton != null) completeRestartButton.onClick.RemoveListener(level.RestartLevel); // ถอดปุ่มผ่าน
         }

@@ -1,0 +1,92 @@
+WEATHER FOR SALE — AUDIO DELIVERY
+
+Scope
+567 existing audio files inventoried in Assets and Sound; 9 scenes checked.
+45 mastered files: 37 SFX, 6 ambience/continuous machine loops, 2 music loops.
+52 catalog keys preserve the existing GameAudio API and scene routing.
+Originals moved from Assets/Resources/Audio to Sound/LegacyAudio, with metadata
+and original SOURCES.md preserved. No scene or prefab referenced their GUIDs.
+Old Mixkit/Pixabay files are no longer included through Resources.
+
+Direction and references
+Heroic orchestral music supports collecting weather and fighting Tempest.
+Short tonal UI cues, machine pressure, and transaction tones provide the sci-fi layer.
+Marvel's Avengers audio-team interview describes mastering and dynamic ducking:
+https://www.asoundeffect.com/marvels-avengers-game-audio/
+Eidos Montreal describes its orchestral approach and gameplay/music relationship:
+https://www.eidosmontreal.com/news/scoring-marvels-guardians-of-the-galaxy-original-rock-an-epic-orchestra-and-80s-classics/
+Developer video reference: https://www.youtube.com/watch?v=bhGTQvrs3VY
+These informed the hierarchy and timing. No Marvel recordings or melodies were copied.
+The references were researched through published text; direct listening to the
+YouTube videos and a subjective listening pass were not available in this session.
+
+Music
+Title, LevelSelect, Shop, Cutscene: Orchestra Loop by Brandon Morris / HaelDB (CC0).
+All four Obby maps and Boss_Tempest: Hero on Guard by migfus20, seamless loop
+edit by qubodup (CC-BY 4.0). The gameplay maps share one action arrangement.
+See CREDITS.md for sources and per-file attribution.
+Downloaded source files are retained under Sound/AudioSources.
+
+Replacement decisions
+Previous chiptune map/boss tracks and light fantasy menu music were replaced
+to match the requested orchestral direction. Existing Mixkit/Pixabay effects
+were replaced because the requested delivery permits CC0/CC-BY/generated audio.
+This is a licensing/style decision, not a claim that every original sounded bad.
+Kenney CC0 supplies impacts, steps, thrusters and sci-fi attacks.
+Procedural original synthesis supplies UI, pressure, sale, upgrade, alerts,
+birds, ambience, jump, dialogue ticks, victory and defeat stingers.
+Victory/ending use a synthesized brass-like harmonic fanfare, not a recorded orchestra.
+Natural weather beds are synthesized rather than field recordings.
+
+Mastering and mix
+SFX: 44.1 kHz, 16-bit WAV; silence trimmed; -14 LUFS target where measurable.
+Sub-400 ms effects cannot reliably return integrated LUFS; true peak is checked.
+BGM: stereo Vorbis; two-pass -16 LUFS target; measured -16.01 menu / -15.85 action.
+Music peak ceiling uses -2.5 dBTP before lossy encoding for codec headroom.
+Ambience: Vorbis, approximately -20 LUFS. Startup fade is performed at runtime
+over 1.5 seconds so a baked fade does not repeat every time the loop wraps.
+BossWind received a further -0.4 dB after true-peak verification.
+See MasteringQA.csv for measured output values and decoded boundary checks.
+All SFX have less than 19 ms of detected head/tail silence at -50 dBFS.
+
+At a 100% user setting: SFX bus 0.90, usual event gain 0.85; music 0.50;
+ambience 0.28; suction 0.65; voice 0.25; typing event 0.18; footsteps 0.35.
+Music ducks to 52% of its current setting on effects, then recovers smoothly.
+Music and SFX sliders work independently. SFX also controls suction, voice,
+gliding and weather. UI remains audible during pause. Master retains AudioListener.
+The implementation uses a central gain layer, not a newly authored AudioMixer.
+
+Event integration
+- Shop: one bell per scene entry; transaction on bottle handover; map open/close.
+- Dialogue and cutscenes: throttled character ticks; whitespace skipped.
+- Player: jump, steps, bounce; nearby bird calls; speed-dependent glide wind.
+- Obby: checkpoint, respawn, timeout; warning once per second in final 10 seconds.
+- Collection: suction loop and pitch follow gauge; pressure cue at gauge steps.
+- Weather Collected popup: tank-full cue; Stage Complete popup: victory cue.
+  Passing the finish trigger no longer plays victory immediately.
+- Boss: suction works during BossSuction; attacks, hits, crystals, win/loss;
+  boost pickup triggers tech upgrade. No separate equipment-upgrade shop exists.
+- Achievement unlock: dedicated cue; subscription removed when audio is destroyed.
+- Buttons: automatic click binding, including dynamically created buttons.
+IntegrationPoints.csv lists direct script hooks; GameAudio.cs also binds scene events.
+
+Verification
+All 45 output files decoded successfully. All 52 catalog entries resolve to clips.
+Compilation passed. Live music played in all 9 scenes; one GameAudio instance
+persisted across changes. Music and SFX mute covered all six source channels.
+Paused UI playback passed. Original volume settings were restored.
+Editor was returned to edit mode. No standalone player build was produced.
+One initial scene probe ran before the scene-loading coroutine completed;
+the subsequent Shop probe confirmed the correct track and advancing playback.
+Unity initially reported Vorbis length warnings during import. Completed files
+were remastered, reimported and validated; final console check had no errors.
+Full manual listening and end-to-end completion of every gameplay action remain
+outside the automated checks. Do a listening pass on the target output device.
+
+Rebuild
+From project root: python Tools/Audio/build_audio.py
+Then: python Tools/Audio/finalize_audio.py
+Then: python Tools/Audio/verify_audio.py
+In Unity: Weather For Sale > Audio > Rebuild Catalog.
+Rebuild scripts use Sound/AudioSources and CC0 Kenney files in Sound/Sound Effect.
+_audio_staging is temporary; delete it after a successful rebuild.

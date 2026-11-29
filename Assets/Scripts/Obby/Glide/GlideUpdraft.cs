@@ -38,6 +38,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             if (!glide.IsGliding) return; // ไม่ได้ร่อนก็ข้าม
             if (!column.bounds.Contains(player.transform.position + Vector3.up * probeHeight)) return; // อยู่นอกเสาลมก็ข้าม
             glide.AddUpdraft(liftSpeed, liftAcceleration); // ยกผู้เล่นขึ้น
+            WeatherForSale.Audio.GameAudio.NotifyLift(); // เสียงลมเป่าขณะเสาลมยกตัว
         }
     }
 }

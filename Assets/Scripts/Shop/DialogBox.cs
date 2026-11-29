@@ -115,6 +115,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
             charTimer += Time.deltaTime; // นับเวลาเพิ่ม
             int target = Mathf.Min(line.Length, Mathf.FloorToInt(charTimer / config.typewriterSecondsPerChar)); // จำนวนตัวอักษรที่ควรแสดงตอนนี้
             if (target == shownChars) return; // ยังไม่ถึงตัวถัดไป
+            if (target > 0 && !char.IsWhiteSpace(line[target - 1])) WeatherForSale.Audio.GameAudio.PlayTyping();
             shownChars = target; // อัปเดตจำนวนที่แสดง
             Refresh(); // วาดข้อความ
             if (shownChars >= line.Length) CompleteLine(); // ครบแล้วก็จบการพิมพ์

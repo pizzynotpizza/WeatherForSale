@@ -1,0 +1,568 @@
+path,seconds,sample_rate,channels,status
+Assets\Resources\Audio\Achievement.ogg,1.664375,32000,1,decoded metadata
+Assets\Resources\Audio\Adventure.ogg,102.528281,32000,1,decoded metadata
+Assets\Resources\Audio\Blizzard.ogg,13.281625,32000,1,decoded metadata
+Assets\Resources\Audio\BossCharge.ogg,2.504000,32000,1,decoded metadata
+Assets\Resources\Audio\BossHail.ogg,3.191531,32000,1,decoded metadata
+Assets\Resources\Audio\BossHurt.ogg,1.432688,32000,1,decoded metadata
+Assets\Resources\Audio\BossRoar.ogg,1.882500,32000,1,decoded metadata
+Assets\Resources\Audio\BossWind.ogg,1.456000,32000,1,decoded metadata
+Assets\Resources\Audio\Bounce.ogg,2.032563,32000,1,decoded metadata
+Assets\Resources\Audio\Checkpoint.ogg,2.086875,32000,1,decoded metadata
+Assets\Resources\Audio\Confirm.ogg,4.504000,32000,1,decoded metadata
+Assets\Resources\Audio\CustomerArrive.ogg,2.492656,32000,1,decoded metadata
+Assets\Resources\Audio\CutsceneTheme.ogg,39.524375,32000,1,decoded metadata
+Assets\Resources\Audio\DesertTheme.ogg,56.107906,32000,1,decoded metadata
+Assets\Resources\Audio\DesertWind.ogg,20.004000,32000,1,decoded metadata
+Assets\Resources\Audio\Dialog.ogg,0.805531,32000,1,decoded metadata
+Assets\Resources\Audio\Ending.ogg,2.441531,32000,1,decoded metadata
+Assets\Resources\Audio\Error.ogg,3.037344,32000,1,decoded metadata
+Assets\Resources\Audio\ForestTheme.ogg,41.146906,32000,1,decoded metadata
+Assets\Resources\Audio\GameOver.ogg,1.944563,32000,1,decoded metadata
+Assets\Resources\Audio\GlacierTheme.ogg,49.504000,32000,1,decoded metadata
+Assets\Resources\Audio\Glide.ogg,1.604000,32000,1,decoded metadata
+Assets\Resources\Audio\Hit.ogg,0.376344,32000,1,decoded metadata
+Assets\Resources\Audio\Jump.ogg,1.733750,32000,1,decoded metadata
+Assets\Resources\Audio\PageTurn.ogg,0.813625,32000,1,decoded metadata
+Assets\Resources\Audio\PauseOpen.ogg,2.004000,32000,1,decoded metadata
+Assets\Resources\Audio\Rain.ogg,20.004000,32000,1,decoded metadata
+Assets\Resources\Audio\Shard.ogg,1.122031,32000,1,decoded metadata
+Assets\Resources\Audio\ShopTheme.ogg,97.458031,32000,1,decoded metadata
+Assets\Resources\Audio\Skip.ogg,2.058063,32000,1,decoded metadata
+Assets\Resources\Audio\Step0.ogg,0.586000,32000,1,decoded metadata
+Assets\Resources\Audio\Step1.ogg,0.636625,32000,1,decoded metadata
+Assets\Resources\Audio\Step2.ogg,0.542906,32000,1,decoded metadata
+Assets\Resources\Audio\Step3.ogg,0.604000,32000,1,decoded metadata
+Assets\Resources\Audio\SuckDone.ogg,4.356250,32000,1,decoded metadata
+Assets\Resources\Audio\SuckPress.ogg,1.275875,32000,1,decoded metadata
+Assets\Resources\Audio\Suction.ogg,4.004000,32000,1,decoded metadata
+Assets\Resources\Audio\Tempest.ogg,71.728156,32000,1,decoded metadata
+Assets\Resources\Audio\Thunder.ogg,2.504000,32000,1,decoded metadata
+Assets\Resources\Audio\UiClick.ogg,0.501375,32000,1,decoded metadata
+Assets\Resources\Audio\ValleyTheme.ogg,21.337375,32000,1,decoded metadata
+Assets\Resources\Audio\Victory.ogg,3.505250,32000,1,decoded metadata
+Assets\Resources\Audio\Voice.ogg,0.254000,32000,1,decoded metadata
+Assets\Resources\Audio\WeatherCollect.ogg,0.520969,32000,1,decoded metadata
+Assets\Resources\Audio\Wind.ogg,20.004000,32000,1,decoded metadata
+Sound\Sound Effect\dragon-studio-cash-register-kaching-376867.mp3,1.097125,44100,2,decoded metadata
+Sound\Sound Effect\freesound_community-shop-door-bell-6405.mp3,7.810594,44100,1,decoded metadata
+Sound\Sound Effect\mixkit-blizzard-cold-winds-1153.wav,130.548118,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-cinematic-thunder-1283.wav,4.982993,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-dark-storm-wind-2413.wav,3.386984,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-evil-storm-atmosphere-2404.wav,99.725510,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-forest-rain-loop-1225.wav,24.747392,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-game-level-completed-2059.wav,3.542245,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-jump-into-the-water-1180.wav,2.281202,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-light-rain-loop-2393.wav,15.000000,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-little-eagle-hungry-chirp-72.wav,2.979002,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-storm-wind-2411.wav,2.531995,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-thunder-strike-in-storm-2405.wav,7.499841,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-thunder-with-rain-in-the-storm-1294.wav,20.281769,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-unlock-game-notification-253.wav,1.397392,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-water-splash-1311.wav,1.477914,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-wind-blowing-ambience-2658.wav,61.842630,44100,2,decoded metadata
+Sound\Sound Effect\mixkit-winning-a-coin-video-game-2069.wav,1.025170,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Preview.ogg,49.227354,48000,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\highDown.ogg,0.525351,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\highUp.ogg,0.551474,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\laser1.ogg,1.103265,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\laser2.ogg,1.093855,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\laser3.ogg,0.987392,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\laser4.ogg,1.134762,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\laser5.ogg,1.016576,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\laser6.ogg,0.974286,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\laser7.ogg,0.935850,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\laser8.ogg,0.989683,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\laser9.ogg,1.012290,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\lowDown.ogg,0.786576,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\lowRandom.ogg,0.551474,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\lowThreeTone.ogg,1.021678,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\pepSound1.ogg,0.525351,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\pepSound2.ogg,0.551474,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\pepSound3.ogg,0.446984,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\pepSound4.ogg,0.629841,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\pepSound5.ogg,0.629841,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaseJump1.ogg,0.473107,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaseJump2.ogg,0.394739,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaseJump3.ogg,0.446984,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaseJump4.ogg,0.473107,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaseJump5.ogg,0.420862,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserDown1.ogg,0.473107,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserDown2.ogg,0.316372,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserDown3.ogg,0.499229,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserUp1.ogg,0.499229,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserUp2.ogg,0.420862,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserUp3.ogg,0.525351,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserUp4.ogg,0.368617,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserUp5.ogg,0.316372,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserUp6.ogg,0.342494,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\phaserUp7.ogg,0.368617,44100,2,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp1.ogg,1.204535,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp10.ogg,0.655964,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp11.ogg,0.682086,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp12.ogg,0.864943,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp2.ogg,0.473107,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp3.ogg,1.152290,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp4.ogg,0.551474,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp5.ogg,0.446984,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp6.ogg,0.446984,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp7.ogg,0.525351,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp8.ogg,0.577596,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\powerUp9.ogg,0.551474,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\spaceTrash1.ogg,1.454218,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\spaceTrash2.ogg,1.477687,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\spaceTrash3.ogg,1.537914,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\spaceTrash4.ogg,1.480159,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\spaceTrash5.ogg,1.428571,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\threeTone1.ogg,0.829955,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\threeTone2.ogg,0.868662,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\tone1.ogg,0.663628,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\twoTone1.ogg,0.726712,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\twoTone2.ogg,0.734150,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\zap1.ogg,1.021678,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\zap2.ogg,1.230658,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\zapThreeToneDown.ogg,1.335147,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\zapThreeToneUp.ogg,1.204535,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\zapTwoTone.ogg,1.309025,44100,1,decoded metadata
+Sound\Sound Effect\kenney_digital-audio\Audio\zapTwoTone2.ogg,1.204535,44100,1,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_carpet_000.ogg,0.147687,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_carpet_001.ogg,0.147687,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_carpet_002.ogg,0.147687,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_carpet_003.ogg,0.147687,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_carpet_004.ogg,0.147687,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_concrete_000.ogg,0.108821,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_concrete_001.ogg,0.110544,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_concrete_002.ogg,0.115692,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_concrete_003.ogg,0.113401,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_concrete_004.ogg,0.117256,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_grass_000.ogg,0.780476,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_grass_001.ogg,0.676508,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_grass_002.ogg,0.695351,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_grass_003.ogg,0.672222,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_grass_004.ogg,0.593129,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_snow_000.ogg,0.377120,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_snow_001.ogg,0.377120,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_snow_002.ogg,0.377120,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_snow_003.ogg,0.377120,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_snow_004.ogg,0.377120,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_wood_000.ogg,0.252494,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_wood_001.ogg,0.254467,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_wood_002.ogg,0.254286,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_wood_003.ogg,0.254422,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\footstep_wood_004.ogg,0.250816,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactBell_heavy_000.ogg,1.483084,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactBell_heavy_001.ogg,1.743764,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactBell_heavy_002.ogg,0.700181,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactBell_heavy_003.ogg,0.656508,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactBell_heavy_004.ogg,0.304354,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGeneric_light_000.ogg,0.141587,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGeneric_light_001.ogg,0.120408,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGeneric_light_002.ogg,0.142494,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGeneric_light_003.ogg,0.140884,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGeneric_light_004.ogg,0.143243,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_heavy_000.ogg,0.244127,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_heavy_001.ogg,0.431905,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_heavy_002.ogg,0.250068,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_heavy_003.ogg,0.174444,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_heavy_004.ogg,0.402086,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_light_000.ogg,0.212494,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_light_001.ogg,0.212494,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_light_002.ogg,0.212494,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_light_003.ogg,0.212494,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_light_004.ogg,0.212494,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_medium_000.ogg,0.546259,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_medium_001.ogg,0.546259,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_medium_002.ogg,0.546259,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_medium_003.ogg,0.546259,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactGlass_medium_004.ogg,0.546259,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_heavy_000.ogg,0.170567,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_heavy_001.ogg,0.362177,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_heavy_002.ogg,0.120204,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_heavy_003.ogg,0.209819,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_heavy_004.ogg,0.136712,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_light_000.ogg,0.354376,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_light_001.ogg,0.254739,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_light_002.ogg,0.238685,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_light_003.ogg,0.484943,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_light_004.ogg,0.216304,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_medium_000.ogg,0.274671,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_medium_001.ogg,0.146349,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_medium_002.ogg,0.122041,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_medium_003.ogg,0.256871,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMetal_medium_004.ogg,0.112336,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMining_000.ogg,0.940340,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMining_001.ogg,0.872313,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMining_002.ogg,0.807574,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMining_003.ogg,0.994626,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactMining_004.ogg,0.833197,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlank_medium_000.ogg,0.781905,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlank_medium_001.ogg,0.781905,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlank_medium_002.ogg,0.781905,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlank_medium_003.ogg,0.781905,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlank_medium_004.ogg,0.781905,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_heavy_000.ogg,0.491565,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_heavy_001.ogg,0.355238,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_heavy_002.ogg,0.497098,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_heavy_003.ogg,0.349456,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_heavy_004.ogg,0.561973,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_light_000.ogg,0.545329,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_light_001.ogg,0.657574,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_light_002.ogg,0.491723,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_light_003.ogg,0.530499,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_light_004.ogg,0.659501,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_medium_000.ogg,0.612177,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_medium_001.ogg,0.619116,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_medium_002.ogg,0.518141,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_medium_003.ogg,0.656576,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPlate_medium_004.ogg,0.537211,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_heavy_000.ogg,0.651927,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_heavy_001.ogg,0.538844,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_heavy_002.ogg,0.460385,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_heavy_003.ogg,0.476712,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_heavy_004.ogg,0.539252,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_medium_000.ogg,0.433447,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_medium_001.ogg,0.407506,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_medium_002.ogg,0.544308,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_medium_003.ogg,0.458163,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactPunch_medium_004.ogg,0.545828,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_heavy_000.ogg,0.508005,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_heavy_001.ogg,0.574943,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_heavy_002.ogg,0.575215,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_heavy_003.ogg,0.547075,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_heavy_004.ogg,0.503855,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_medium_000.ogg,0.120907,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_medium_001.ogg,0.186190,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_medium_002.ogg,0.138095,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_medium_003.ogg,0.143129,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactSoft_medium_004.ogg,0.150045,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactTin_medium_000.ogg,0.161610,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactTin_medium_001.ogg,0.177211,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactTin_medium_002.ogg,0.136689,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactTin_medium_003.ogg,0.217460,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactTin_medium_004.ogg,0.181451,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_heavy_000.ogg,0.315941,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_heavy_001.ogg,0.315941,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_heavy_002.ogg,0.315941,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_heavy_003.ogg,0.315941,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_heavy_004.ogg,0.315941,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_light_000.ogg,0.268503,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_light_001.ogg,0.268503,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_light_002.ogg,0.268503,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_light_003.ogg,0.268503,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_light_004.ogg,0.268503,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_medium_000.ogg,0.335578,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_medium_001.ogg,0.335578,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_medium_002.ogg,0.335578,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_medium_003.ogg,0.335578,44100,2,decoded metadata
+Sound\Sound Effect\kenney_impact-sounds\Audio\impactWood_medium_004.ogg,0.335578,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\back_001.ogg,0.066780,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\back_002.ogg,0.072744,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\back_003.ogg,0.095782,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\back_004.ogg,0.075896,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\bong_001.ogg,0.125737,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\click_001.ogg,0.102925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\click_002.ogg,0.012925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\click_003.ogg,0.012925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\click_004.ogg,0.012925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\click_005.ogg,0.012925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\close_001.ogg,0.150680,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\close_002.ogg,0.316689,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\close_003.ogg,0.316689,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\close_004.ogg,0.325782,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\confirmation_001.ogg,0.292744,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\confirmation_002.ogg,0.541905,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\confirmation_003.ogg,0.324921,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\confirmation_004.ogg,0.493311,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\drop_001.ogg,0.112721,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\drop_002.ogg,0.193991,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\drop_003.ogg,0.193991,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\drop_004.ogg,0.289592,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\error_001.ogg,0.167460,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\error_002.ogg,0.167460,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\error_003.ogg,0.536372,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\error_004.ogg,0.105601,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\error_005.ogg,0.502948,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\error_006.ogg,0.502948,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\error_007.ogg,0.194898,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\error_008.ogg,0.142222,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glass_001.ogg,0.281338,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glass_002.ogg,0.128209,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glass_003.ogg,0.126576,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glass_004.ogg,0.695170,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glass_005.ogg,0.113696,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glass_006.ogg,0.113696,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glitch_001.ogg,0.022925,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glitch_002.ogg,0.032925,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glitch_003.ogg,0.012925,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\glitch_004.ogg,0.025805,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\maximize_001.ogg,0.261293,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\maximize_002.ogg,0.261179,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\maximize_003.ogg,0.214762,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\maximize_004.ogg,0.420862,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\maximize_005.ogg,0.529274,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\maximize_006.ogg,0.382857,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\maximize_007.ogg,0.188662,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\maximize_008.ogg,0.228254,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\maximize_009.ogg,0.227687,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\minimize_001.ogg,0.261293,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\minimize_002.ogg,0.261179,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\minimize_003.ogg,0.214762,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\minimize_004.ogg,0.420862,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\minimize_005.ogg,0.529274,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\minimize_006.ogg,0.382857,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\minimize_007.ogg,0.188662,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\minimize_008.ogg,0.228254,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\minimize_009.ogg,0.227687,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\open_001.ogg,0.150680,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\open_002.ogg,0.316689,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\open_003.ogg,0.316689,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\open_004.ogg,0.325782,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\pluck_001.ogg,0.105329,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\pluck_002.ogg,0.167460,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\question_001.ogg,0.493583,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\question_002.ogg,0.335420,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\question_003.ogg,0.335397,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\question_004.ogg,0.335374,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scratch_001.ogg,0.142222,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scratch_002.ogg,0.142222,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scratch_003.ogg,0.126327,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scratch_004.ogg,0.327982,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scratch_005.ogg,0.327982,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scroll_001.ogg,1.002925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scroll_002.ogg,1.002925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scroll_003.ogg,1.002925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scroll_004.ogg,1.002925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\scroll_005.ogg,1.002925,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\select_001.ogg,0.046190,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\select_002.ogg,0.046190,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\select_003.ogg,0.385669,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\select_004.ogg,0.385669,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\select_005.ogg,0.385669,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\select_006.ogg,1.946825,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\select_007.ogg,0.049841,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\select_008.ogg,0.049841,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\switch_001.ogg,0.620567,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\switch_002.ogg,0.613855,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\switch_003.ogg,0.502902,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\switch_004.ogg,0.502902,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\switch_005.ogg,0.614830,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\switch_006.ogg,0.613447,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\switch_007.ogg,0.617256,44100,2,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\tick_001.ogg,0.026122,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\tick_002.ogg,0.026122,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\tick_004.ogg,0.057710,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\toggle_001.ogg,0.142222,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\toggle_002.ogg,0.142222,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\toggle_003.ogg,0.142222,44100,1,decoded metadata
+Sound\Sound Effect\kenney_interface-sounds\Audio\toggle_004.ogg,0.069070,44100,1,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Preview.ogg,13.019688,48000,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES00.ogg,1.760748,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES01.ogg,0.411293,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES02.ogg,0.393537,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES03.ogg,0.606621,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES04.ogg,0.606599,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES05.ogg,0.908458,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES06.ogg,0.801927,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES07.ogg,0.748662,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES08.ogg,0.624354,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES09.ogg,0.446803,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES10.ogg,0.411293,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES11.ogg,0.837438,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES12.ogg,0.855193,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES13.ogg,1.050499,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES14.ogg,0.375782,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES15.ogg,0.429048,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\8-Bit jingles\jingles_NES16.ogg,0.517823,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT00.ogg,0.287007,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT01.ogg,0.508957,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT02.ogg,0.526689,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT03.ogg,0.748639,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT04.ogg,0.642132,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT05.ogg,0.615488,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT06.ogg,0.517823,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT07.ogg,0.287007,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT08.ogg,0.287007,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT09.ogg,0.748662,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT10.ogg,0.748662,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT11.ogg,0.961723,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT12.ogg,0.278118,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT13.ogg,0.295873,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT14.ogg,0.420159,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT15.ogg,1.165918,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Hit jingles\jingles_HIT16.ogg,0.295873,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI00.ogg,0.497075,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI01.ogg,1.005261,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI02.ogg,0.958639,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI03.ogg,1.149773,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI04.ogg,0.567029,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI05.ogg,0.539025,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI06.ogg,0.692880,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI07.ogg,1.326939,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI08.ogg,0.571678,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI09.ogg,0.571678,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI10.ogg,0.800113,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI11.ogg,0.795442,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI12.ogg,0.995941,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI13.ogg,0.884036,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI14.ogg,0.925986,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI15.ogg,0.814104,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Pizzicato jingles\jingles_PIZZI16.ogg,0.464444,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX00.ogg,0.393537,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX01.ogg,0.890703,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX02.ogg,0.872948,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX03.ogg,1.121519,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX04.ogg,0.393537,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX05.ogg,0.464558,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX06.ogg,0.517823,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX07.ogg,1.742993,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX08.ogg,0.393537,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX09.ogg,0.375782,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX10.ogg,0.642132,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX11.ogg,0.624354,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX12.ogg,0.855193,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX13.ogg,0.784172,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX14.ogg,0.748662,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX15.ogg,0.606599,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Sax jingles\jingles_SAX16.ogg,0.411293,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL00.ogg,0.935714,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL01.ogg,1.378209,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL02.ogg,1.390159,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL03.ogg,1.390159,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL04.ogg,0.911791,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL05.ogg,0.947687,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL06.ogg,1.378186,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL07.ogg,1.557596,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL08.ogg,0.804172,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL09.ogg,0.588912,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL10.ogg,0.911791,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL11.ogg,0.828073,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL12.ogg,1.258617,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL13.ogg,1.055306,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL14.ogg,1.378209,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL15.ogg,0.947664,44100,2,decoded metadata
+Sound\Sound Effect\kenney_music-jingles\Audio\Steel jingles\jingles_STEEL16.ogg,0.911814,44100,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Preview.ogg,26.129979,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\beltHandle1.ogg,0.279375,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\beltHandle2.ogg,0.479229,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\bookClose.ogg,0.233271,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\bookFlip1.ogg,0.771313,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\bookFlip2.ogg,0.433104,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\bookFlip3.ogg,0.233271,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\bookOpen.ogg,0.156396,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\bookPlace1.ogg,0.279375,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\bookPlace2.ogg,0.356250,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\bookPlace3.ogg,0.264000,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\chop.ogg,0.242917,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\cloth1.ogg,0.663708,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\cloth2.ogg,0.417729,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\cloth3.ogg,0.479229,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\cloth4.ogg,0.387000,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\clothBelt.ogg,0.725188,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\clothBelt2.ogg,0.755958,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\creak1.ogg,0.663708,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\creak2.ogg,0.832813,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\creak3.ogg,0.340875,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\doorClose_1.ogg,0.677708,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\doorClose_2.ogg,0.615146,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\doorClose_3.ogg,0.716604,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\doorClose_4.ogg,0.606042,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\doorOpen_1.ogg,0.921625,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\doorOpen_2.ogg,1.415979,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\drawKnife1.ogg,0.402375,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\drawKnife2.ogg,0.448500,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\drawKnife3.ogg,0.479229,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\dropLeather.ogg,0.417750,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep00.ogg,0.251521,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep01.ogg,0.285146,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep02.ogg,0.244813,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep03.ogg,0.271688,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep04.ogg,0.325500,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep05.ogg,0.278438,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep06.ogg,0.244792,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep07.ogg,0.258250,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep08.ogg,0.258250,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\footstep09.ogg,0.217896,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\handleCoins.ogg,0.848188,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\handleCoins2.ogg,0.340875,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\handleSmallLeather.ogg,0.340875,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\handleSmallLeather2.ogg,0.310146,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\knifeSlice.ogg,0.602208,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\knifeSlice2.ogg,0.571458,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\metalClick.ogg,0.448500,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\metalLatch.ogg,0.264000,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\metalPot1.ogg,1.463125,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\metalPot2.ogg,0.940438,48000,2,decoded metadata
+Sound\Sound Effect\kenney_rpg-audio\Audio\metalPot3.ogg,0.909667,48000,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\computerNoise_000.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\computerNoise_001.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\computerNoise_002.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\computerNoise_003.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\doorClose_000.ogg,0.534512,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\doorClose_001.ogg,0.531497,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\doorClose_002.ogg,0.535488,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\doorOpen_000.ogg,0.534512,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\doorOpen_001.ogg,0.531497,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\doorOpen_002.ogg,0.535488,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\engineCircular_000.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\engineCircular_001.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\engineCircular_002.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\engineCircular_003.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\engineCircular_004.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\explosionCrunch_000.ogg,0.780363,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\explosionCrunch_001.ogg,1.359683,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\explosionCrunch_002.ogg,1.258662,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\explosionCrunch_003.ogg,1.556304,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\explosionCrunch_004.ogg,1.983039,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\forceField_000.ogg,0.956916,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\forceField_001.ogg,0.956327,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\forceField_002.ogg,0.957982,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\forceField_003.ogg,0.958844,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\forceField_004.ogg,0.957347,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\impactMetal_000.ogg,0.637800,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\impactMetal_001.ogg,0.690476,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\impactMetal_002.ogg,0.474014,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\impactMetal_003.ogg,0.779683,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\impactMetal_004.ogg,0.392426,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserLarge_000.ogg,0.679546,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserLarge_001.ogg,0.723900,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserLarge_002.ogg,0.746485,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserLarge_003.ogg,0.718685,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserLarge_004.ogg,0.696100,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserRetro_000.ogg,0.238322,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserRetro_001.ogg,0.238413,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserRetro_002.ogg,0.257959,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserRetro_003.ogg,0.257687,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserRetro_004.ogg,0.281542,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserSmall_000.ogg,0.242109,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserSmall_001.ogg,0.250249,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserSmall_002.ogg,0.347166,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserSmall_003.ogg,0.303265,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\laserSmall_004.ogg,0.417234,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\lowFrequency_explosion_000.ogg,2.002948,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\lowFrequency_explosion_001.ogg,1.002948,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\slime_000.ogg,0.502902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\slime_001.ogg,4.712744,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLarge_000.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLarge_001.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLarge_002.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLarge_003.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLarge_004.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLow_000.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLow_001.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLow_002.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLow_003.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineLow_004.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineSmall_000.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineSmall_001.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineSmall_002.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineSmall_003.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngineSmall_004.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngine_000.ogg,5.002902,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngine_001.ogg,5.002902,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngine_002.ogg,5.002948,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\spaceEngine_003.ogg,5.002948,44100,2,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\thrusterFire_000.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\thrusterFire_001.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\thrusterFire_002.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\thrusterFire_003.ogg,5.002902,44100,1,decoded metadata
+Sound\Sound Effect\kenney_sci-fi-sounds\Audio\thrusterFire_004.ogg,5.002902,44100,1,decoded metadata

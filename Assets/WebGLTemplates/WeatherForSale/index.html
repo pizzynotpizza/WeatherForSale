@@ -88,6 +88,9 @@
       // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
       // expected to change.
 
+      // Render at the configured base resolution on all browsers; avoid devicePixelRatio multiplying fill-rate on high-DPI screens.
+      config.devicePixelRatio = 1;
+
       if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
         // Mobile uses a fixed 16:9 game viewport; unused screen space stays as letterbox.
 

@@ -221,12 +221,13 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         public void HandOverBottle() // ส่งขวดให้ลูกค้า
         {
             if (State != ShopState.Delivering || handedOver) return; // ไม่ใช่ช่วงส่งหรือส่งไปแล้ว
+            GameAudio.PlaySale();
             handedOver = true; // จำว่าส่งแล้ว
             if (bottleOnCounter != null) bottleOnCounter.SetActive(false); // ซ่อนขวด
             SetPrompt(null); // ล้างข้อความแนะนำ
             CustomerData customer = CurrentCustomer; // ลูกค้าปัจจุบัน
             dialog.Show(customer.displayName, customer.thankYouLine, true); // ลูกค้าพูดขอบคุณ
-            GameAudio.PlayConfirm(); // เสียงยืนยัน
+            // Transaction sound is emitted when the bottle is handed over.
             customers.Hop(); // ลูกค้ากระโดดดีใจ
         }
 
@@ -245,7 +246,6 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
 
         private void OnCustomerArrived() // ลูกค้ามาถึงเคาน์เตอร์
         {
-            GameAudio.PlayCustomerArrive(); // เสียงลูกค้าเดินเข้าร้าน
             if (State != ShopState.Arriving) return; // ไม่ใช่ช่วงรอลูกค้า
             CustomerData customer = CurrentCustomer; // ลูกค้าปัจจุบัน
             if (!TrySetState(ShopState.Talking)) return; // เปลี่ยนเป็นพูดไม่ได้
@@ -340,7 +340,8 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         {
             if (target == null) return; // ไม่มีวัตถุ
             if (group == null && !target.TryGetComponent(out group)) group = target.AddComponent<CanvasGroup>(); // หาหรือเพิ่ม CanvasGroup ครั้งเดียว
-            group.alpha = hidden ? 0f : 1f; // ซ่อน = โปร่งใส
+            float alpha = hidden ? 0f : 1f; // ซ่อน = โปร่งใส
+            if (!Mathf.Approximately(group.alpha, alpha)) group.alpha = alpha; // เขียนค่าเฉพาะเมื่อเปลี่ยน ลดการทำเครื่องหมาย Canvas ซ้ำ
         }
 
         private void SetPrompt(string text) // ตั้งข้อความแนะนำด้านบน

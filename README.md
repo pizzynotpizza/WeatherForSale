@@ -4,7 +4,7 @@
 เล่นบน browser ได้ทั้ง PC และมือถือ (WebGL สำหรับ itch.io)
 
 > โปรเจกต์ Final Project รายวิชา MI226 Programming and Scripting Laboratory
-> (รายงานฉบับเต็ม: [`Docs/Report/WeatherForSale_Report.pdf`](Docs/Report/WeatherForSale_Report.pdf))
+> [รายงานปัญหาและสถานะงานที่ผ่านมา](Docs/Report/Development_Issues.md)
 
 ---
 
@@ -23,7 +23,8 @@
 | Granny Ruby | อยากเห็นของบางอย่างสักครั้งในชีวิต |
 
 > เลือกแผนที่ผิดก็ไม่เป็นไร ลูกค้าจะให้คำใบ้เพิ่ม
-
+>
+> ในหนึ่งวัน ระบบสุ่มลูกค้า 3 คนจากรายชื่อ โดยไม่ซ้ำกัน ลำดับอาจเปลี่ยนในแต่ละรอบ
 ## 2. Story
 
 1. **เปิดเรื่อง**: Sam ตื่นมาเจอโน้ตของ Uncle John ฝากดูแลร้านหนึ่งวัน
@@ -116,7 +117,7 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 | `ShopSkyMood` | สีท้องฟ้าของร้านตามเวลาของวัน (ลูกค้าคนแรก = ฟ้าอมขาว) และฟ้าตะวันตกดินไล่สีน้ำเงิน-ม่วง-ส้ม (แบบ CGI ฉากจบ) ตอน Uncle John กลับมา |
 | `AchievementBookPanel` | สมุด Achievement บนเคาน์เตอร์ |
 | `CounterBottleVariants` | เปลี่ยนโมเดลขวดบนเคาน์เตอร์ตามอากาศที่เพิ่งเก็บมา |
-| `ShopStrings` / `ShopUiConfig` / `ShopAudioSettings` | ข้อความ ขนาด UI และเสียงของร้าน |
+| `ShopStrings` / `ShopUiConfig` / `ShopAudioSettings` | ข้อความ ขนาด UI การเคลื่อนไหวที่ลดได้ และเสียงของร้าน |
 
 ### Obby
 | Script | หน้าที่ |
@@ -156,7 +157,7 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 | `ProgressService` / `ProgressData` | เซฟถาวร (JSON) และ event เมื่อปลด Achievement |
 | `LocalStorageProgressStore` / `PlayerPrefsProgressStore` | ที่เก็บเซฟ: WebGL = localStorage, Editor/PC = PlayerPrefs |
 | `AchievementService` / `AchievementToast` | เงื่อนไข Achievement และป้ายแจ้งเตือน |
-| `PauseMenu` | หยุดเกมจริง ปรับเสียง กลับหน้า Title |
+| `PauseMenu` | หยุดเกมจริง, Retry, ปรับเสียง, กลับหน้า Title |
 | `TitleScreen` / `LoadingScreen` | หน้าแรก เลือกโหมด ตั้งค่าเสียง ปุ่ม Reset Data (+Popup ยืนยัน → `ProgressService.ResetAll`) · `LoadingScreen` หน้าโหลด Sam วิ่ง ใช้ 3 จุด: ก่อนคัตซีนเปิดเรื่อง, ก่อนเข้าแมพ (มีชื่อแมพ), กลับร้านหลัง Stage Complete (ขั้นต่ำ 5 วินาที) |
 | `ObbyHud` / `BossHud` / `StageCompletePanel` / `WeatherCollectedScreen` | HUD และหน้าสรุปต่างๆ · BossHud คุมหน้าแพ้บอสและฉาก Bad Ending |
 | `TouchControls` / `DeviceKind` / `GlideControlsHint` / `FpsOverlay` | ปุ่มสัมผัสบนมือถือ (จอยใสสีทองซ้ายล่าง + ปุ่มกระโดด) · `DeviceKind` แยกมือถือ/iPad ออกจาก PC · คำแนะนำการร่อน ตัวนับ FPS |
@@ -212,12 +213,13 @@ Docs/               รายงาน ภาพประกอบ เอกส�
    - Texture ใน `Assets/Art` ตั้ง Crunch compression เฉพาะ WebGL (ภาพใน Editor/PC ไม่เปลี่ยน) ลด data จาก 273 MB เหลือ 94 MB
    - WebGL ใช้ quality "Mobile": Render Scale 1, ปิด MSAA และ Native RenderPass — ถ้าเปิดไว้ URP ต้องคัดลอกภาพด้วย shader ที่ WebGL ไม่รองรับ ทำให้โมเดล 3D ไม่ขึ้น (เหลือแค่สีฟ้ากับ UI)
    - ปุ่ม Quit บนเว็บ: หยุดเสียง ออกจาก fullscreen แล้วขึ้นหน้า "Thanks for playing" (แท็บปิดตัวเองไม่ได้) · บน PC ปิดโปรแกรมตามปกติ
-   - Build ล่าสุด (29 พ.ย. 2026 11:02) ทดสอบซ้ำในเบราว์เซอร์: โหลดได้ ไม่มี error · Title → Stage ล็อก → Story → Loading → คัตซีน → ร้าน → เลือกแมพ → Rainforest เล่นได้ Checkpoint ทำงาน
+   - ผลทดสอบ browser ที่บันทึกไว้ (29 พ.ย. 2026) เป็นผลจาก build ก่อนการปรับรอบล่าสุด ไม่ได้ยืนยัน ZIP ที่อยู่ในโฟลเดอร์ Builds ตอนนี้
+   - Build ใหม่ครั้งล่าสุดถูกยกเลิกหลังรอ 5 นาที และ ZIP เดิมยังไม่ได้ถูกเขียนทับ: อย่าอัปโหลด ZIP เดิมขึ้น itch.io จนกว่าจะสร้าง build ใหม่สำเร็จ
    - ทดสอบ build จริงในเบราว์เซอร์แล้ว: PC (ไม่มีจอย), มือถือ Android แนวนอน, iPhone, iPad (จอยทอง + ปุ่มกระโดดขึ้น ลากจอยได้), เซฟ/โหลด localStorage, ปุ่ม Quit
 
 **ทดสอบ**: Window → General → Test Runner → EditMode (`AchievementServiceTests`)
 
-**ทดสอบเล่นครบลูปอัตโนมัติ**: เข้า Play mode ที่ฉาก Title แล้วเรียก `PlaytestBot.Launch(PlaytestBot.Route.StoryLoop, "production/qa/evidence/<ชื่อโฟลเดอร์>")` บอทจะกด Start → Story → ผ่าน Loading และคัตซีน → ลูกค้าครบ 4 คน (คนแรกลองเลือกแมพผิด) → เก็บ Shard + ผ่านด่าน + ดูดอากาศ → Loading กลับร้าน → ส่งขวด → ลุงจอห์น → True Intro → ชนะบอส → True Ending → กลับหน้า Title แล้วเขียน `bot-log.txt` และภาพหน้าจอ (ผลล่าสุด 29 พ.ย. 2026: **PASS**, True Ending) · `Route.StoryLoopNormal` เล่นแบบไม่เก็บ Shard → Normal Ending → Title (**PASS**) · ระหว่างรันบอทให้ตั้ง Input System `backgroundBehavior = IgnoreFocus` ชั่วคราว ไม่งั้นคีย์บอร์ดจำลองจะไม่เข้าเกมถ้า Game view ไม่โฟกัส
+**ทดสอบเล่นครบลูปอัตโนมัติ**: เข้า Play mode ที่ฉาก Title แล้วเรียก `PlaytestBot.Launch(PlaytestBot.Route.StoryLoop, "production/qa/evidence/<ชื่อโฟลเดอร์>")` บอทจะกด Start → Story → ผ่าน Loading และคัตซีน → เล่นลูปลูกค้า → เก็บ Shard + ผ่านด่าน + ดูดอากาศ → Loading กลับร้าน → ส่งขวด → ลุงจอห์น → True Intro → ชนะบอส → True Ending → กลับหน้า Title แล้วเขียน `bot-log.txt` และภาพหน้าจอ (ผลล่าสุด 29 พ.ย. 2026: **PASS**, True Ending) · `Route.StoryLoopNormal` เล่นแบบไม่เก็บ Shard → Normal Ending → Title (**PASS**) · หมายเหตุ: ผลบอทนี้เป็นการทดสอบก่อนเปลี่ยนเป็นสุ่มลูกค้า 3 คน จึงยังไม่ยืนยันลูปของระบบสุ่มเวอร์ชันปัจจุบัน · ระหว่างรันบอทให้ตั้ง Input System `backgroundBehavior = IgnoreFocus` ชั่วคราว ไม่งั้นคีย์บอร์ดจำลองจะไม่เข้าเกมถ้า Game view ไม่โฟกัส
 
 ---
 
@@ -234,3 +236,7 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 - KayKit Forest Nature Pack by Kay Lousberg (CC0) — https://kaylousberg.itch.io/
 - โมเดลตัวละครและพร็อพสร้างด้วย Meshy AI, ภาพ 2D สร้างด้วย ChatGPT (GPT image) แล้วปรับแต่งเอง
 - ใช้ AI ช่วยเขียนและอธิบายโค้ด (Claude) ภายใต้แนวทางของรายวิชา รายละเอียดอยู่ในหัวข้อ AI Disclosure ของรายงาน
+
+## 10. สถานะปัญหาและงานปรับปรุง
+
+มีการปรับระบบตามปัญหาที่พบระหว่างพัฒนา เช่น การควบคุมบนมือถือ การร่อน ทิศทางนก เสียง ปุ่ม Retry และการสุ่มลูกค้า สรุปรายละเอียดว่าแก้อะไรแล้ว ตรวจยืนยันระดับไหน และเรื่องใดยังต้องทำต่อไว้ที่ [รายงานปัญหาและสถานะงานที่ผ่านมา](Docs/Report/Development_Issues.md) รายงานนี้แยกผลทดสอบเดิมออกจากการเปลี่ยนแปลงภายหลัง เพื่อไม่ให้ผลทดสอบเก่าถูกเข้าใจว่าเป็นการยืนยันโค้ดปัจจุบัน

@@ -78,6 +78,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             for (int i = 0; i < starImages.Length; i++) // ไล่ดาว
                 if (starImages[i] != null) starImages[i].color = i < result.Stars ? starEarnedColor : starMissingColor; // สีดาวตามที่ได้
             if (keyItemIcon != null) keyItemIcon.color = result.ShardCollected ? starEarnedColor : starMissingColor; // สีไอคอน Shard
+            if (root != null && !root.activeSelf) WeatherForSale.Audio.GameAudio.PlayVictory();
             if (root != null) root.SetActive(true); // โชว์หน้า
 
             if (unlockRoutine != null) StopCoroutine(unlockRoutine); // หยุดการรอเก่า

@@ -159,8 +159,7 @@ namespace WeatherForSale.Suction // กลุ่มโค้ดของมิ�
                     Keyboard keyboard = Keyboard.current; // คีย์บอร์ดที่ต่ออยู่
                     if (keyboard != null && currentKey != Key.None && keyboard[currentKey].wasPressedThisFrame) // กดปุ่มที่ถูก
                     {
-                        gauge.Add(config.amountPerPress); // เพิ่มเกจ
-                        WeatherForSale.Audio.GameAudio.PlaySuckPress(); // เสียงวิ้งทุกครั้งที่กดถูก
+                        gauge.Add(config.amountPerPress); // เพิ่มเกจ (เสียงดูดเล่นต่อเนื่อง ไม่ดังตามจังหวะกด)
                     }
                 }
             }
@@ -176,8 +175,7 @@ namespace WeatherForSale.Suction // กลุ่มโค้ดของมิ�
         private void OnTapPointerDown(BaseEventData _) // แตะปุ่มแตะ
         {
             if (Phase != SuctionPhase.Collecting || !touchMode) return; // ไม่ได้ดูดหรือไม่ใช่โหมดแตะ
-            gauge.Add(config.amountPerPress); // เพิ่มเกจ
-            WeatherForSale.Audio.GameAudio.PlaySuckPress(); // เสียงวิ้งทุกครั้งที่แตะ
+            gauge.Add(config.amountPerPress); // เพิ่มเกจ (เสียงดูดเล่นต่อเนื่อง ไม่ดังตามจังหวะแตะ)
             RefreshGauge(false); // วาดเกจ
         }
 
@@ -200,7 +198,6 @@ namespace WeatherForSale.Suction // กลุ่มโค้ดของมิ�
 
         private void OnFilled() // เกจเต็ม
         {
-            WeatherForSale.Audio.GameAudio.PlaySuckDone(); // เสียงวิ้งตอนดูดอากาศเข้าขวดสำเร็จ
             if (Phase != SuctionPhase.Collecting) return; // ไม่ได้ดูดอยู่
             Phase = SuctionPhase.Collected; // ดูดสำเร็จ
             RefreshGauge(true); // วาดเกจเต็ม

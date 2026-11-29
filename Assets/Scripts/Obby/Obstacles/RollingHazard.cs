@@ -325,6 +325,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             if (running != active) // สถานะเปลี่ยน
             {
                 SetActive(running); // เปิด/ปิด collider และ Renderer
+                if (running && gameObject.scene.name == "Obby_Glacier") WeatherForSale.Audio.GameAudio.PlayNear("SnowRoll", transform.position, 30f); // ก้อนหิมะเริ่มกลิ้ง
                 spinRotation = Quaternion.identity; // รีเซ็ตมุมหมุน
                 lastDistance = 0f; // รีเซ็ตระยะ
             }

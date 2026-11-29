@@ -1,0 +1,46 @@
+key,path,author,license,source,target_LUFS,category,processing
+UiClick,Assets/Audio/SFX/sfx_tech_ui_click_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Confirm,Assets/Audio/SFX/sfx_tech_confirm_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Error,Assets/Audio/SFX/sfx_tech_error_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Dialog,Assets/Audio/SFX/sfx_tech_dialog_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Voice,Assets/Audio/SFX/sfx_tech_voice_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Skip,Assets/Audio/SFX/sfx_tech_skip_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Jump,Assets/Audio/SFX/sfx_tech_jump_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+PauseOpen,Assets/Audio/SFX/sfx_tech_pause_open_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Checkpoint,Assets/Audio/SFX/sfx_tech_checkpoint_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+WeatherCollect,Assets/Audio/SFX/sfx_tech_weather_collect_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+SuckPress,Assets/Audio/SFX/sfx_tech_suck_press_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+SuckDone,Assets/Audio/SFX/sfx_tech_suck_done_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Shard,Assets/Audio/SFX/sfx_tech_shard_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Achievement,Assets/Audio/SFX/sfx_tech_achievement_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Sale,Assets/Audio/SFX/sfx_tech_sale_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Upgrade,Assets/Audio/SFX/sfx_tech_upgrade_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Warning,Assets/Audio/SFX/sfx_tech_warning_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+MapOpen,Assets/Audio/SFX/sfx_tech_map_open_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+MapClose,Assets/Audio/SFX/sfx_tech_map_close_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+CustomerArrive,Assets/Audio/SFX/sfx_tech_customer_arrive_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+PageTurn,Assets/Audio/SFX/sfx_tech_page_turn_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Bounce,Assets/Audio/SFX/sfx_tech_bounce_01.wav,Kenney,CC0,https://kenney.nl/assets/impact-sounds,-14,SFX,Trim + loudness normalization
+Hit,Assets/Audio/SFX/sfx_tech_hit_01.wav,Kenney,CC0,https://kenney.nl/assets/impact-sounds,-14,SFX,Trim + loudness normalization
+BossHurt,Assets/Audio/SFX/sfx_tech_boss_hurt_01.wav,Kenney,CC0,https://kenney.nl/assets/sci-fi-sounds,-14,SFX,Trim + loudness normalization
+BossCharge,Assets/Audio/SFX/sfx_tech_boss_charge_01.wav,Kenney,CC0,https://kenney.nl/assets/sci-fi-sounds,-14,SFX,Trim + loudness normalization
+BossHail,Assets/Audio/SFX/sfx_tech_boss_hail_01.wav,Kenney,CC0,https://kenney.nl/assets/sci-fi-sounds,-14,SFX,Trim + loudness normalization
+BossRoar,Assets/Audio/SFX/sfx_tech_boss_roar_01.wav,Kenney,CC0,https://kenney.nl/assets/sci-fi-sounds,-14,SFX,Trim + loudness normalization
+BossWind,Assets/Audio/SFX/sfx_tech_boss_wind_01.wav,Kenney,CC0,https://kenney.nl/assets/sci-fi-sounds,-14,SFX,Trim + loudness normalization
+Thunder,Assets/Audio/SFX/sfx_tech_thunder_01.wav,Kenney,CC0,https://kenney.nl/assets/sci-fi-sounds,-14,SFX,Trim + loudness normalization
+Step0,Assets/Audio/SFX/sfx_tech_step0_01.wav,Kenney,CC0,https://kenney.nl/assets/impact-sounds,-14,SFX,Trim + loudness normalization
+Step1,Assets/Audio/SFX/sfx_tech_step1_01.wav,Kenney,CC0,https://kenney.nl/assets/impact-sounds,-14,SFX,Trim + loudness normalization
+Step2,Assets/Audio/SFX/sfx_tech_step2_01.wav,Kenney,CC0,https://kenney.nl/assets/impact-sounds,-14,SFX,Trim + loudness normalization
+Step3,Assets/Audio/SFX/sfx_tech_step3_01.wav,Kenney,CC0,https://kenney.nl/assets/impact-sounds,-14,SFX,Trim + loudness normalization
+Victory,Assets/Audio/SFX/sfx_tech_victory_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Ending,Assets/Audio/SFX/sfx_tech_ending_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+GameOver,Assets/Audio/SFX/sfx_tech_game_over_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-14,SFX,Trim + loudness normalization
+Wind,Assets/Audio/Ambience/amb_wind_loop.ogg,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-20,Ambience,Loudness normalization
+DesertWind,Assets/Audio/Ambience/amb_desert_wind_loop.ogg,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-20,Ambience,Loudness normalization
+Blizzard,Assets/Audio/Ambience/amb_blizzard_loop.ogg,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-20,Ambience,Loudness normalization
+Rain,Assets/Audio/Ambience/amb_rain_loop.ogg,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-20,Ambience,Loudness normalization
+Glide,Assets/Audio/Ambience/amb_glide_loop.ogg,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-20,Ambience,Loudness normalization
+Suction,Assets/Audio/Ambience/amb_suction_loop.ogg,Procedural synthesis by Codex,Original generated audio,Tools/Audio/build_audio.py,-20,Ambience,Loudness normalization
+Adventure,Assets/Audio/BGM/bgm_adventure_loop.ogg,Brandon Morris (HaelDB),CC0,https://opengameart.org/content/orchestra-loop,-16,BGM,Loudness normalization
+Action,Assets/Audio/BGM/bgm_action_loop.ogg,migfus20; seamless loop edit by qubodup,CC-BY 4.0,https://opengameart.org/content/hero-on-guard-orchestra-loop-edit,-16,BGM,Loudness normalization
+Bird,Assets/Audio/SFX/sfx_nature_bird_01.wav,Procedural synthesis by Codex,Original generated audio,Tools/Audio/finalize_audio.py,-14,SFX,Loudness normalization

@@ -47,6 +47,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         public void Arrive(CustomerData data) // ให้ลูกค้าเดินเข้ามา
         {
             Spawn(data, ReduceMotion ? standPoint.position : enterFrom.position); // สร้างที่เคาน์เตอร์เลยถ้าลดการเคลื่อนไหว
+            WeatherForSale.Audio.GameAudio.PlayCustomer(true); // กระดิ่งประตู + เสียงเดินเข้าร้าน
             if (ReduceMotion) // ไม่ต้องเลื่อน
             {
                 motion = Motion.Standing; // ยืนอยู่เลย
@@ -77,6 +78,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         /// <summary>เลื่อนลูกค้าออกไป ลบโมเดล แล้วยิง <see cref="Left"/></summary>
         public void Leave() // ให้ลูกค้าเดินออก
         {
+            if (current != null) WeatherForSale.Audio.GameAudio.PlayCustomer(false); // เสียงเดินออก + กระดิ่งประตู
             if (current == null || ReduceMotion) // ไม่มีลูกค้าหรือลดการเคลื่อนไหว
             {
                 Clear(); // ลบทันที

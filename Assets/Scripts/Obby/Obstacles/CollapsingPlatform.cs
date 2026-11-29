@@ -87,6 +87,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
                     {
                         phase = Phase.Warning; // เริ่มเตือน
                         timer = 0f; // เริ่มนับใหม่
+                        WeatherForSale.Audio.GameAudio.PlayNear("BranchCrack", transform.position, 20f); // เสียงพื้นลั่นเตือนว่ากำลังจะหล่น
                     }
                     break; // จบสถานะนี้
 

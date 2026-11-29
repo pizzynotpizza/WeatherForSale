@@ -20,6 +20,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         private PlayerController player; // ตัวควบคุมผู้เล่น
         private CharacterController motor; // ตัวขยับตัวละคร
         private ThirdPersonCamera followCamera; // กล้องที่ตาม
+        private ObbyLevelManager levelManager; // ตัวคุม checkpoint และการเกิดใหม่
         private GlideZone zone; // โซนที่เริ่มร่อน (เก็บค่าปรับ)
         private Transform glider; // โมเดลเครื่องร่อน
 
@@ -56,16 +57,19 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         {
             player = GetComponent<PlayerController>(); // เก็บตัวควบคุม
             motor = GetComponent<CharacterController>(); // เก็บตัวขยับ
+            levelManager = FindFirstObjectByType<ObbyLevelManager>(); // หา checkpoint manager ของฉาก
         }
 
         private void OnEnable() // เปิดใช้งาน
         {
             if (player != null) player.Teleported += OnTeleported; // ฟังตอนผู้เล่นถูกย้าย
+            if (levelManager != null) levelManager.CheckpointReached += OnCheckpointReached; // จบร่อนทุกครั้งที่ผ่าน checkpoint
         }
 
         private void OnDisable() // ปิดใช้งาน
         {
             if (player != null) player.Teleported -= OnTeleported; // เลิกฟัง
+            if (levelManager != null) levelManager.CheckpointReached -= OnCheckpointReached; // เลิกฟัง checkpoint
             End(false); // หยุดร่อน
         }
 
@@ -151,6 +155,11 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         }
 
         private void OnTeleported() => End(false); // ถูกย้าย (เกิดใหม่) ก็หยุดร่อน
+
+        private void OnCheckpointReached(Checkpoint checkpoint) // บินถึง checkpoint แล้วจบร่อน
+        {
+            if (IsGliding) End(true); // หยุดบินและคืนการควบคุมให้เดินต่อ
+        }
 
         private void Update() // ทุกเฟรม
         {

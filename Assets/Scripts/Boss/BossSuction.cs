@@ -44,7 +44,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
         public float WindowSeconds => config.suctionSeconds + (boosted ? config.boostExtraSeconds : 0f); // เวลาดูดรวมโบนัส
 
         /// <summary>ตั้งให้การดูดครั้งหน้าบูสต์ (เก็บคริสตัลแล้ว).</summary>
-        public void Boost() => boostPending = true; // จองบูสต์ไว้รอบหน้า
+        public void Boost() { boostPending = true; WeatherForSale.Audio.GameAudio.PlayUpgrade(); } // จองบูสต์ไว้รอบหน้า
 
         /// <summary>True ขณะที่ผู้เล่นเติมเกจได้.</summary>
         public bool IsActive { get; private set; } // กำลังดูดอยู่หรือไม่

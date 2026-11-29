@@ -57,6 +57,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         public void Open() // เปิดสมุด
         {
             Refresh(); // อัปเดตข้อมูลก่อนแสดง
+            if (root != null && !root.activeSelf) WeatherForSale.Audio.GameAudio.PlayBook(true); // เสียงเปิดสมุด
             if (root != null) root.SetActive(true); // แสดงหน้าต่าง
             ClearUiSelection(); // ล้างปุ่มที่ถูกเลือกค้าง
         }
@@ -64,6 +65,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         /// <summary>ปิดสมุด</summary>
         public void Close() // ปิดสมุด
         {
+            if (root != null && root.activeSelf) WeatherForSale.Audio.GameAudio.PlayBook(false); // เสียงปิดสมุด
             if (root != null) root.SetActive(false); // ซ่อนหน้าต่าง
             ClearUiSelection(); // ล้างปุ่มที่ถูกเลือกค้าง
         }

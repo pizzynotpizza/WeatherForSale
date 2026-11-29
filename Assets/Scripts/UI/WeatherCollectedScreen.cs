@@ -63,6 +63,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
                 bottleImage.preserveAspect = true; // รักษาสัดส่วนรูป
             }
             if (mapNameText != null) mapNameText.text = map != null ? map.displayName : ""; // ใส่ชื่อแมพ
+            if (root != null && !root.activeSelf) WeatherForSale.Audio.GameAudio.PlaySuckDone();
             if (root != null) root.SetActive(true); // โชว์หน้า
             shakeTime = 0f; // เริ่มส่ายใหม่
 

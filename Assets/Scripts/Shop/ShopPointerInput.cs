@@ -58,6 +58,11 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         private MaterialPropertyBlock block; // ใช้เปลี่ยนสีโดยไม่สร้าง material ใหม่
         private Target pressedTarget; // ของที่กดค้างไว้
         private float lastClickTime = -10f; // เวลาคลิกล่าสุด
+        private Vector2 lastRayPosition; // ตำแหน่งตัวชี้ตอนตรวจครั้งล่าสุด
+        private Vector3 lastRayCameraPosition; // ตำแหน่งกล้องตอนตรวจครั้งล่าสุด
+        private Quaternion lastRayCameraRotation; // มุมกล้องตอนตรวจครั้งล่าสุด
+        private Target cachedHover; // ของใต้ตัวชี้จากการตรวจครั้งล่าสุด
+        private bool rayCacheValid; // มีผลตรวจที่ใช้ซ้ำได้หรือไม่
 
         /// <summary>ยิงเมื่อคลิกหรือแตะของที่กดได้</summary>
         public event Action<ShopClickTarget> Clicked; // เหตุการณ์คลิกของ
@@ -86,7 +91,11 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         {
             foreach (Target target in targets) // ไล่ทุกของ
             {
-                if (target != null && target.id == id) target.enabled = isEnabled; // ตั้งค่าของที่ชนิดตรง
+                if (target != null && target.id == id && target.enabled != isEnabled) // เปลี่ยนเฉพาะตอนสถานะเปลี่ยน
+                {
+                    target.enabled = isEnabled; // เปิดหรือปิดการคลิก
+                    rayCacheValid = false; // ตรวจเป้าหมายใหม่เมื่อของที่กดได้เปลี่ยน
+                }
             }
         }
 
@@ -99,7 +108,21 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
             {
                 bool isTouch = pointer is Touchscreen; // เป็นจอสัมผัสไหม
                 Vector2 position = pointer.position.ReadValue(); // ตำแหน่งบนจอ
-                if (!IsOverUi(position)) hovered = RaycastTarget(position); // ไม่อยู่บน UI ค่อยยิงรังสีหาของ
+                Transform cameraTransform = viewCamera.transform; // กล้องที่ใช้คำนวณตำแหน่งของบนเคาน์เตอร์
+                bool rayInputsChanged = !rayCacheValid // ยังไม่มีผลตรวจเก่า
+                                        || (position - lastRayPosition).sqrMagnitude > 0.01f // ตัวชี้ขยับ
+                                        || (cameraTransform.position - lastRayCameraPosition).sqrMagnitude > 0.000001f // กล้องขยับ
+                                        || Quaternion.Angle(cameraTransform.rotation, lastRayCameraRotation) > 0.05f; // กล้องหมุน
+                if (rayInputsChanged || pointer.press.wasPressedThisFrame || pointer.press.wasReleasedThisFrame) // ตรวจใหม่เมื่อมีเหตุให้ผลเปลี่ยน
+                {
+                    bool overUi = IsOverUi(position); // ตรวจ UI เฉพาะตอนตัวชี้หรือกล้องเปลี่ยน
+                    cachedHover = overUi ? null : RaycastTarget(position); // ยิงฟิสิกส์เฉพาะเมื่อไม่ได้ชี้ UI
+                    lastRayPosition = position; // จำตำแหน่งตัวชี้
+                    lastRayCameraPosition = cameraTransform.position; // จำตำแหน่งกล้อง
+                    lastRayCameraRotation = cameraTransform.rotation; // จำมุมกล้อง
+                    rayCacheValid = true; // ใช้ผลซ้ำในเฟรมถัดไปได้
+                }
+                hovered = cachedHover; // ใช้ผลล่าสุดแทนการยิงซ้ำทุกเฟรม
 
                 if (pointer.press.wasPressedThisFrame) pressedTarget = hovered; // เริ่มกด จำของที่กด
                 if (pointer.press.wasReleasedThisFrame) // ปล่อยนิ้ว/ปุ่ม
@@ -113,6 +136,12 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
                     pressedTarget = null; // ล้างของที่กด
                 }
                 if (isTouch && !pointer.press.isPressed) hovered = null; // จอสัมผัสไม่มีการชี้ ไฮไลต์เฉพาะตอนนิ้วแตะอยู่
+            }
+            else
+            {
+                rayCacheValid = false; // ล้างผลเมื่อตัวชี้หรือกล้องหาย
+                cachedHover = null; // ไม่มีของใต้ตัวชี้
+                pressedTarget = null; // ป้องกันคลิกค้างข้ามอุปกรณ์
             }
 
             float step = config != null ? config.hoverEaseSpeed * Time.unscaledDeltaTime : 1f; // ความเร็วเปลี่ยนเอฟเฟกต์ในเฟรมนี้

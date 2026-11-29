@@ -51,6 +51,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             {
                 lastActive = active; // จำสถานะใหม่
                 if (streaks != null) streaks.SetVisible(active); // แสดง/ซ่อนเส้นลม
+                if (active) WeatherForSale.Audio.GameAudio.PlayNear("WindGust", transform.position, 22f); // เสียงลมกระโชกเมื่ออยู่ใกล้
             }
             if (active && playerInside != null) playerInside.AddExternalVelocity(windVelocity); // ผลักผู้เล่น
         }

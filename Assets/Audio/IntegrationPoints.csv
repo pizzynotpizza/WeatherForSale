@@ -1,0 +1,37 @@
+script,line,event
+Assets\Scripts\Audio\GameAudio.cs,293,private void OnEnable() { if (button != null) button.onClick.AddListener(GameAudio.PlayButton); } // เปิด: ผูกเสียง
+Assets\Scripts\Audio\GameAudio.cs,294,private void OnDisable() { if (button != null) button.onClick.RemoveListener(GameAudio.PlayButton); } // ปิด: ถอดเสียง
+Assets\Scripts\Boss\BossSuction.cs,47,public void Boost() { boostPending = true; WeatherForSale.Audio.GameAudio.PlayUpgrade(); } // จองบูสต์ไว้รอบหน้า
+Assets\Scripts\Boss\TempestBoss.cs,188,"WeatherForSale.Audio.GameAudio.PlayBossAttack(""BossRoar""); // บอสคำรามก่อนโจมตี"
+Assets\Scripts\Boss\Patterns\ChargeDashPattern.cs,87,"WeatherForSale.Audio.GameAudio.PlayBossAttack(""BossCharge""); // เสียงบอสกระแทกพื้น"
+Assets\Scripts\Boss\Patterns\HailRingPattern.cs,65,"WeatherForSale.Audio.GameAudio.PlayBossAttack(""BossHail""); // เสียงลูกเห็บกระแทก"
+Assets\Scripts\Boss\Patterns\LightningStrikePattern.cs,98,"WeatherForSale.Audio.GameAudio.PlayBossAttack(""Thunder""); // เสียงฟ้าผ่า"
+Assets\Scripts\Boss\Patterns\WindSweepPattern.cs,51,"WeatherForSale.Audio.GameAudio.PlayBossAttack(""BossWind""); // เสียงกำแพงลมพัด"
+Assets\Scripts\Obby\Glide\GlideMode.cs,93,WeatherForSale.Audio.GameAudio.PlayGlide(); // เสียงลมตอนกางเครื่องร่อน
+Assets\Scripts\Obby\Obstacles\BouncePad.cs,48,WeatherForSale.Audio.GameAudio.PlayBounce(); // เสียงดึ๋ง
+Assets\Scripts\Shop\DialogBox.cs,54,if (!string.IsNullOrEmpty(speaker)) WeatherForSale.Audio.GameAudio.PlayVoice(speaker); // เสียงพูดสั้นๆ ของตัวละคร
+Assets\Scripts\Shop\DialogBox.cs,88,WeatherForSale.Audio.GameAudio.PlayDialog(); // เสียงกดกล่องข้อความ
+Assets\Scripts\Shop\DialogBox.cs,118,if (target > 0 && !char.IsWhiteSpace(line[target - 1])) WeatherForSale.Audio.GameAudio.PlayTyping();
+Assets\Scripts\Shop\MapSelectPanel.cs,61,if (root != null && root.activeSelf != true) WeatherForSale.Audio.GameAudio.PlayMap(true);
+Assets\Scripts\Shop\MapSelectPanel.cs,69,if (root != null && root.activeSelf != false) WeatherForSale.Audio.GameAudio.PlayMap(false);
+Assets\Scripts\Shop\ShopFlowController.cs,224,GameAudio.PlaySale();
+Assets\Scripts\Shop\ShopFlowController.cs,268,GameAudio.PlayConfirm(); // เสียงยืนยัน
+Assets\Scripts\Shop\ShopFlowController.cs,277,GameAudio.PlayError(); // เสียงเลือกผิด
+Assets\Scripts\Story\CutscenePlayer.cs,62,if (skipButton != null) skipButton.onClick.AddListener(() => { WeatherForSale.Audio.GameAudio.PlaySkip(); Finish(); }); // ปุ่มข้าม: เสียงข้ามแล้วจบ
+Assets\Scripts\Story\CutscenePlayer.cs,98,if (after > before && after > 0 && !char.IsWhiteSpace(full[after - 1])) WeatherForSale.Audio.GameAudio.PlayTyping();
+Assets\Scripts\Story\CutscenePlayer.cs,117,WeatherForSale.Audio.GameAudio.PlayDialog(); // เสียงกดไปต่อ
+Assets\Scripts\Story\CutscenePlayer.cs,141,if (i > 0) WeatherForSale.Audio.GameAudio.PlayPage(); // เสียงพลิกหน้าเมื่อเปลี่ยนภาพคัตซีน
+Assets\Scripts\Story\CutscenePlayer.cs,159,if (!string.IsNullOrEmpty(slide.speaker)) WeatherForSale.Audio.GameAudio.PlayVoice(slide.speaker); // เสียงพูดสั้นๆ ของตัวละคร
+Assets\Scripts\Story\CutscenePlayer.cs,189,WeatherForSale.Audio.GameAudio.PlayEnding(); // เสียงฉากจบ
+Assets\Scripts\Suction\SuctionMinigame.cs,163,WeatherForSale.Audio.GameAudio.PlaySuckPress(); // เสียงวิ้งทุกครั้งที่กดถูก
+Assets\Scripts\Suction\SuctionMinigame.cs,180,WeatherForSale.Audio.GameAudio.PlaySuckPress(); // เสียงวิ้งทุกครั้งที่แตะ
+Assets\Scripts\Suction\SuctionMinigame.cs,184,private void OnStepReached(int step) { WeatherForSale.Audio.GameAudio.PlayCollect(); ChangePrompt(); } // ถึงช่วงใหม่แล้วเปลี่ยนปุ่ม
+Assets\Scripts\UI\PauseMenu.cs,86,GameAudio.SetMusicVolume(settings.musicVolume / 100f); // ตั้งเสียงเพลงตามค่าเดิม
+Assets\Scripts\UI\PauseMenu.cs,87,GameAudio.SetSfxVolume(settings.sfxVolume / 100f); // ตั้งเสียงเอฟเฟกต์ตามค่าเดิม
+Assets\Scripts\UI\PauseMenu.cs,155,GameAudio.PlayPause(); // เสียงเปิดหน้า Paused
+Assets\Scripts\UI\PauseMenu.cs,252,GameAudio.SetMusicVolume(value / 100f); // ปรับเสียงเพลงทันที
+Assets\Scripts\UI\PauseMenu.cs,258,GameAudio.SetSfxVolume(value / 100f); // ปรับเสียงเอฟเฟกต์ทันที
+Assets\Scripts\UI\StageCompletePanel.cs,81,if (root != null && !root.activeSelf) WeatherForSale.Audio.GameAudio.PlayVictory();
+Assets\Scripts\UI\TitleScreen.cs,102,"SetupSlider(musicSlider, v => { if (audioSettings != null) audioSettings.musicVolume = v; WeatherForSale.Audio.GameAudio.SetMusicVolume(v / 100f); }); // สไลเดอร์เสียงเพลง"
+Assets\Scripts\UI\TitleScreen.cs,103,"SetupSlider(sfxSlider, v => { if (audioSettings != null) audioSettings.sfxVolume = v; WeatherForSale.Audio.GameAudio.SetSfxVolume(v / 100f); }); // สไลเดอร์เสียงเอฟเฟกต์"
+Assets\Scripts\UI\WeatherCollectedScreen.cs,66,if (root != null && !root.activeSelf) WeatherForSale.Audio.GameAudio.PlaySuckDone();

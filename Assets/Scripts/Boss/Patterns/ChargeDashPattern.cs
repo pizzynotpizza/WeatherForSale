@@ -52,9 +52,11 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
             GameObject lane = arena.SpawnBox(laneFloor, new Vector3(laneHalfWidth * 2f, 0.04f, length), Quaternion.LookRotation(dir), red); // แถบแดงของเลน
             GameObject rim = arena.SpawnBox(laneFloor + Vector3.up * 0.02f, new Vector3(laneHalfWidth * 2f + 0.6f, 0.03f, length + 0.6f), Quaternion.LookRotation(dir), new Color(1f, 0.1f, 0.08f, 0.35f)); // ขอบแถบเลน
 
+            bool chargeSoundPlayed = false; // เล่นเสียงชาร์จแล้วหรือยัง
             for (float t = 0f; t < charge; t += Time.deltaTime) // ช่วงชาร์จ
             {
                 bool lockedNow = t >= charge - locked; // เข้าช่วงล็อกแล้วหรือยัง
+                if (lockedNow && !chargeSoundPlayed) { chargeSoundPlayed = true; WeatherForSale.Audio.GameAudio.PlayBossAttack("BossCharge"); } // เสียงชาร์จพลังลมก่อนพุ่ง
                 if (!lockedNow) // ยังไม่ล็อก เลนหมุนตามผู้เล่น
                 {
                     Vector3 want = Flat(arena.Player.position - (arena.Center - dir * edge), dir); // ทิศจากจุดเริ่มผ่านผู้เล่น
@@ -84,7 +86,6 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
             }
             boss.position = landTo; // วางบอสที่จุดลงพอดี
             arena.Flash(); // แฟลชตอนกระแทกพื้น
-            WeatherForSale.Audio.GameAudio.PlayBossAttack("BossCharge"); // เสียงบอสกระแทกพื้น
             for (float t = 0f; t < landedPauseSeconds; t += Time.deltaTime) // ช่วงสั่นค้างบนพื้น
             {
                 boss.position = landTo + new Vector3(Mathf.Sin(t * 60f), 0f, Mathf.Cos(t * 53f)) * 0.15f; // สั่นเล็กน้อย
@@ -94,6 +95,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
             float duration = length / dashSpeed; // เวลาที่ใช้พุ่งทั้งเลน
             Vector3 right = Vector3.Cross(Vector3.up, dir); // ทิศขวาของเลน
             bool hit = false; // โดนผู้เล่นไปแล้วหรือยัง
+            WeatherForSale.Audio.GameAudio.PlayBossAttack("BossDash"); // เสียงพุ่ง
             for (float t = 0f; t < duration; t += Time.deltaTime) // ช่วงพุ่ง
             {
                 Vector3 pos = origin + dir * (length * Mathf.Clamp01(t / duration)); // ตำแหน่งตามระยะที่พุ่งไป

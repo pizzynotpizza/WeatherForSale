@@ -41,9 +41,9 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         };
 
         [Header("Sunset backdrop at the end of the day (top to horizon)")] // หัวข้อ: ฉากหลังไล่สีตอนจบวัน
-        [SerializeField] private Color sunsetTop = new Color(0.12f, 0.20f, 0.48f); // ฟ้าด้านบน น้ำเงิน
-        [SerializeField] private Color sunsetMiddle = new Color(0.94f, 0.40f, 0.55f); // กลางฟ้า ชมพู
-        [SerializeField] private Color sunsetHorizon = new Color(1.00f, 0.88f, 0.38f); // ขอบฟ้า เหลืองเด่นแบบตะวันตกดิน
+        [SerializeField] private Color sunsetTop = new Color(1.00f, 0.66f, 0.42f); // ฟ้าด้านบน ส้มพีช (ไม่มีน้ำเงิน)
+        [SerializeField] private Color sunsetMiddle = new Color(1.00f, 0.78f, 0.36f); // กลางฟ้า ส้มทอง
+        [SerializeField] private Color sunsetHorizon = new Color(1.00f, 0.90f, 0.46f); // ขอบฟ้า เหลืองเด่นแบบตะวันตกดิน
 
         private GameObject sunsetBackdrop; // ฉากหลังไล่สี (สร้างตอนจบวัน)
 
@@ -77,7 +77,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
             for (int y = 0; y < 64; y++) // ไล่ทีละแถว ล่าง (0) ขึ้นบน
             {
                 float t = y / 63f; // 0 = ล่างจอ, 1 = บนจอ (ฟ้าที่เห็นอยู่ช่วง 0.55-0.9 เหนือหลังคา)
-                Color c = t < 0.55f ? sunsetHorizon : t < 0.72f ? Color.Lerp(sunsetHorizon, sunsetMiddle, (t - 0.55f) / 0.17f) : Color.Lerp(sunsetMiddle, sunsetTop, (t - 0.72f) / 0.28f); // ส้มเหนือหลังคา > ม่วง > น้ำเงินด้านบน
+                Color c = t < 0.70f ? sunsetHorizon : t < 0.85f ? Color.Lerp(sunsetHorizon, sunsetMiddle, (t - 0.70f) / 0.15f) : Color.Lerp(sunsetMiddle, sunsetTop, (t - 0.85f) / 0.15f); // เหลืองเป็นหลัก > ส้มทอง > ส้มพีชด้านบนสุด
                 tex.SetPixel(0, y, c); // ใส่สีแถวนี้
             }
             tex.Apply(); // ส่งขึ้นการ์ดจอ
