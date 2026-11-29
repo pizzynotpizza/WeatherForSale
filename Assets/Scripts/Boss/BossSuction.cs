@@ -80,7 +80,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
             sinceChange = 0f; // รีเซ็ตตัวจับเวลาเปลี่ยนปุ่ม
             gauge.StepReached += OnStepReached; // ฟังเมื่อถึงขั้นของเกจ
             IsActive = true; // เปิดรับการกด
-            touchMode = Touchscreen.current != null; // มีจอสัมผัสใช้โหมดแตะ
+            touchMode = WeatherForSale.UI.DeviceKind.IsTouchDevice; // มือถือ/iPad ใช้โหมดแตะ PC ใช้คีย์บอร์ด
             if (root != null) root.SetActive(true); // โชว์ HUD
             if (titleText != null) titleText.text = boosted ? config.boostedTitle : config.collectingTitle; // ตั้งหัวข้อ
             if (tapLabel != null) tapLabel.text = config.tapLabel; // ตั้งข้อความปุ่มแตะ

@@ -142,6 +142,21 @@ namespace WeatherForSale.Progress // กลุ่มโค้ดระบบเ�
             Commit(); // เซฟและตรวจ achievement
         }
 
+        /// <summary>ล้างเซฟทั้งหมดให้เหมือนผู้เล่นใหม่ (ดาว Shard ฉากจบ achievement จำนวนตก การปลดล็อก) แล้วบันทึกทันที</summary>
+        public void ResetAll() // ล้างข้อมูลเกมทั้งหมด
+        {
+            EnsureLoaded(); // ให้มีที่เก็บเซฟก่อน
+            data = new ProgressData(); // ข้อมูลใหม่ว่างเปล่า
+            try // ลองเซฟ
+            {
+                store.Save(JsonUtility.ToJson(data)); // เขียนทับเซฟเดิม
+            }
+            catch (Exception e) // เซฟไม่ได้
+            {
+                Debug.LogWarning("[ProgressService] Could not save the reset progress. " + e.Message); // เตือนว่าเซฟไม่ได้
+            }
+        }
+
         /// <summary>แปลง JSON ที่เซฟ ถ้า null ว่าง หรือเสีย จะได้ค่าเริ่มต้นใหม่ (ไม่ throw)</summary>
         public static ProgressData Parse(string json) // แปลงข้อความเซฟเป็นข้อมูล
         {

@@ -10,7 +10,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
     /// <summary>
     /// ปุ่มสัมผัสบนจอ: จอยสติ๊กลอย (ครึ่งซ้าย) ปุ่มกระโดด (ขวา) และพื้นที่หมุนกล้อง (ที่เหลือของครึ่งขวา
     /// นิ้วที่สองตรงนั้นเปลี่ยนเป็นการบีบซูม) อยู่บน Image ใสเต็มจอตัวเดียวที่รับการแตะ และแยกแต่ละนิ้วตามจุดที่แตะ
-    /// จึงใช้หลายนิ้วพร้อมกันได้ โชว์เฉพาะเครื่องที่มีจอสัมผัส (<c>Touchscreen.current != null</c>)
+    /// จึงใช้หลายนิ้วพร้อมกันได้ โชว์เฉพาะมือถือ แท็บเล็ต และ iPad (<see cref="DeviceKind.IsTouchDevice"/>) PC ไม่เห็น
     /// ป้อนค่าเข้า <see cref="PlayerController"/> ตัวเดียวกับคีย์บอร์ด (story-001 ข้อ 1)
     /// </summary>
     [RequireComponent(typeof(Image))] // ต้องมี Image สำหรับรับการแตะ
@@ -70,7 +70,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
 
         private void Update() // เรียกทุกเฟรม
         {
-            bool shouldShow = forceVisible || Touchscreen.current != null; // มีจอสัมผัสไหม (เช็กทุกเฟรมเผื่อต่อทีหลัง)
+            bool shouldShow = forceVisible || DeviceKind.IsTouchDevice; // มือถือ/iPad โชว์ PC ซ่อน
             if (shouldShow != visible) SetVisible(shouldShow); // เปลี่ยนสถานะโชว์
         }
 

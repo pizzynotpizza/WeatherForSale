@@ -47,7 +47,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             if (root.activeSelf != show) root.SetActive(show); // โชว์เมื่อร่อน ซ่อนเมื่อไม่ร่อน
             if (!show) return; // ไม่ได้ร่อนก็จบ
 
-            int mode = Touchscreen.current != null ? 1 : 0; // มีจอสัมผัสใช้โหมดมือถือ
+            int mode = DeviceKind.IsTouchDevice ? 1 : 0; // มือถือ/iPad ใช้คำแนะนำแบบแตะ PC ใช้ปุ่มคีย์บอร์ด
             if (mode == shownMode) return; // โหมดเดิมไม่ต้องเปลี่ยน
             shownMode = mode; // จำโหมดใหม่
             bool touch = mode == 1; // เป็นโหมดสัมผัสไหม

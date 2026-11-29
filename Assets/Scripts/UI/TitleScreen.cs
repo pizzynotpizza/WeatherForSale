@@ -10,7 +10,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
     /// <summary>
     /// หน้า Title: ปกเกมพร้อม Start ปุ่ม Settings (ซ้ายล่าง) และสมุด Achievement (ขวาล่าง)
     /// Start เปิดหน้าเลือกโหมด: Story Mode (คัตซีนเปิดเรื่องแล้วไปร้าน) หรือ Stage (หน้าเลือกด่าน) ซึ่งล็อกจนผ่าน Story ครั้งแรก
-    /// Settings เปิด Options: เสียง All / Music / SFX (0-100), Back และ Quit (ซ่อนในเว็บ) (story-006 ข้อ 1, 2; story-007 ข้อ 1)
+    /// Settings เปิด Options: เสียง All / Music / SFX (0-100), Back และ Quit (เว็บ: ปิดเสียงแล้วขึ้นหน้า Thanks for playing) (story-006 ข้อ 1, 2; story-007 ข้อ 1)
     /// </summary>
     public sealed class TitleScreen : MonoBehaviour // หน้าแรกของเกม
     {
@@ -22,7 +22,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
 
         [Header("Title")] // หัวข้อ: หน้าแรก
         [SerializeField] private Button startButton; // ปุ่มเริ่ม
-        [SerializeField, Tooltip("Quit under Start (hidden in a web build, where a tab cannot close itself).")] // คำอธิบายใน Inspector
+        [SerializeField, Tooltip("Quit under Start (in a web build it stops the game and shows a thank-you page, since a tab cannot close itself).")] // คำอธิบายใน Inspector
         private Button titleQuitButton; // ปุ่มออกใต้ Start
         [SerializeField] private Button settingsButton; // ปุ่มตั้งค่า
         [SerializeField] private Button achievementButton; // ปุ่มสมุด achievement
@@ -46,6 +46,17 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
         [SerializeField, Tooltip("Same Loading screen as the map warp (Sam running), shown between Start (Story) and the opening cutscene.")] private LoadingScreen loadingScreen; // หน้าโหลด
         [SerializeField, Tooltip("Text under Sam.")] private string storyLoadingLabel = "Loading..."; // ข้อความหน้าโหลด
         [SerializeField, Min(0f), Tooltip("Seconds the loading page stays at least.")] private float storyLoadingSeconds = 5f; // เวลาโหลดขั้นต่ำ
+
+        [Header("Reset all data (Options)")] // หัวข้อ: ปุ่มล้างข้อมูลในหน้าตั้งค่า
+        [SerializeField, Tooltip("Reset Data button next to Back in Options.")] private Button resetButton; // ปุ่มล้างข้อมูล
+        [SerializeField] private Text resetLabel; // ข้อความปุ่มล้างข้อมูล
+        [SerializeField, Tooltip("Confirm popup shown before the save is erased.")] private GameObject resetConfirmRoot; // Popup ยืนยัน
+        [SerializeField] private Text resetConfirmTitle; // หัวข้อ Popup
+        [SerializeField] private Text resetConfirmBody; // ข้อความเตือนใน Popup
+        [SerializeField] private Button resetYesButton; // ปุ่มยืนยันล้าง
+        [SerializeField] private Text resetYesLabel; // ข้อความปุ่มยืนยัน
+        [SerializeField] private Button resetNoButton; // ปุ่มยกเลิก
+        [SerializeField] private Text resetNoLabel; // ข้อความปุ่มยกเลิก
 
         [Header("Options")] // หัวข้อ: ตั้งค่า
         [SerializeField] private GameObject optionRoot; // แผงตั้งค่า
@@ -81,12 +92,12 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             Hook(stageButton, StartStage); // เริ่มโหมด Stage
             Hook(modeCloseButton, () => modeRoot.SetActive(false)); // ปิดแผงเลือกโหมด
             Hook(optionBackButton, () => optionRoot.SetActive(false)); // ปิดแผงตั้งค่า
-            Hook(quitButton, Application.Quit); // ออกเกม
-            Hook(titleQuitButton, Application.Quit); // ออกเกม (ปุ่มใต้ Start)
-#if UNITY_WEBGL && !UNITY_EDITOR
-            if (quitButton != null) quitButton.gameObject.SetActive(false); // แท็บเบราว์เซอร์ปิดตัวเองไม่ได้ ซ่อนปุ่ม
-            if (titleQuitButton != null) titleQuitButton.gameObject.SetActive(false); // ซ่อนปุ่มออกใต้ Start
-#endif
+            Hook(resetButton, () => { if (resetConfirmRoot != null) resetConfirmRoot.SetActive(true); }); // กด Reset Data เปิด Popup ยืนยันก่อน
+            Hook(resetNoButton, () => resetConfirmRoot.SetActive(false)); // ยกเลิก ปิด Popup ไม่ลบอะไร
+            Hook(resetYesButton, ResetAllData); // ยืนยัน ล้างข้อมูลทั้งหมด
+            if (resetConfirmRoot != null) resetConfirmRoot.SetActive(false); // ซ่อน Popup ตอนเริ่ม
+            Hook(quitButton, QuitGame); // ออกเกม
+            Hook(titleQuitButton, QuitGame); // ออกเกม (ปุ่มใต้ Start)
             SetupSlider(allSlider, v => { if (audioSettings != null) { audioSettings.masterVolume = v; audioSettings.ApplyMaster(); } }); // สไลเดอร์เสียงรวม
             SetupSlider(musicSlider, v => { if (audioSettings != null) audioSettings.musicVolume = v; }); // สไลเดอร์เสียงเพลง
             SetupSlider(sfxSlider, v => { if (audioSettings != null) audioSettings.sfxVolume = v; }); // สไลเดอร์เสียงเอฟเฟกต์
@@ -120,6 +131,11 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             Set(musicLabel, strings.volumeMusicLabel); // ป้ายเสียงเพลง
             Set(sfxLabel, strings.volumeSfxLabel); // ป้ายเสียงเอฟเฟกต์
             Set(optionBackLabel, strings.backLabel); // ปุ่มย้อนกลับ
+            Set(resetLabel, strings.resetLabel); // ปุ่มล้างข้อมูล
+            Set(resetConfirmTitle, strings.resetConfirmTitle); // หัวข้อ Popup
+            Set(resetConfirmBody, strings.resetConfirmBody); // ข้อความเตือน
+            Set(resetYesLabel, strings.resetYesLabel); // ปุ่มยืนยัน
+            Set(resetNoLabel, strings.resetNoLabel); // ปุ่มยกเลิก
             Set(quitLabel, strings.quitLabel); // ปุ่มออก
         }
 
@@ -158,6 +174,29 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             if (session != null) session.ResetSession(); // ล้างรอบร้าน
             LoadWithScreen(state.cutsceneScene); // หน้าโหลด 5 วินาที แล้วไปฉากคัตซีน
         }
+
+        private void ResetAllData() // ล้างเซฟทั้งหมด แล้วกลับเป็นผู้เล่นใหม่ (Stage ล็อก บอสลับล็อก)
+        {
+            if (progress != null) progress.ResetAll(); // ล้างดาว Shard ฉากจบ achievement
+            if (session != null) session.ResetSession(); // ล้างรอบร้านที่ค้าง
+            if (resetConfirmRoot != null) resetConfirmRoot.SetActive(false); // ปิด Popup
+            if (optionRoot != null) optionRoot.SetActive(false); // ปิดหน้าตั้งค่า กลับหน้าปก
+        }
+
+        private static void QuitGame() // ออกเกม: PC ปิดโปรแกรม, เว็บปิดเสียงแล้วขึ้นหน้าขอบคุณ (แท็บปิดตัวเองไม่ได้)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            AudioListener.pause = true; // หยุดเสียงทั้งหมด
+            Screen.fullScreen = false; // ออกจากโหมดเต็มจอ
+            WFS_QuitPage(); // แทนเกมด้วยหน้า Thanks for playing
+#else
+            Application.Quit(); // ปิดโปรแกรม (ใน Editor ไม่มีผล)
+#endif
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void WFS_QuitPage(); // ฟังก์ชันใน LocalStorage.jslib
+#endif
 
         private void StartStage() // เริ่มโหมด Stage
         {

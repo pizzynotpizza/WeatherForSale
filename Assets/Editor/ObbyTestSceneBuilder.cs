@@ -594,6 +594,9 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
         }
 
         /// <summary>A sprite from the game UI sheet (Assets/Art/UI/Sheet/NAME.png), or null.</summary>
+        internal const string JoystickRingPath = "Assets/Art/UI/Controls/JoystickRing.png"; // วงนอกจอยใสสีทอง
+        internal const string JoystickThumbPath = "Assets/Art/UI/Controls/JoystickThumb.png"; // หัวจอยใสสีทอง
+
         internal static Sprite LoadSheetSprite(string name) => AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/Sheet/" + name + ".png"); // โหลด Sprite จากชีต UI
 
         /// <summary>
@@ -632,13 +635,13 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
             RectTransform stickBase = CreateRect("StickBase", visuals); // ฐานจอยสติ๊ก
             Place(stickBase, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(240f, 260f), new Vector2(260f, 260f)); // มุมซ้ายล่าง ตรงข้ามปุ่มกระโดด
             // UI v2 controls from the sheet; the built-in knob when missing.
-            Sprite baseSprite = LoadSheetSprite("JoystickBase"), stickSprite = LoadSheetSprite("JoystickFull"); // ภาพฐานและหัวจอย
+            Sprite baseSprite = AssetDatabase.LoadAssetAtPath<Sprite>(JoystickRingPath), stickSprite = AssetDatabase.LoadAssetAtPath<Sprite>(JoystickThumbPath); // วงจอยใสสีทอง (กรอบนอกอยู่กับที่ หัวจอยตามนิ้ว)
             Sprite jumpSprite = LoadSheetSprite("JumpBtn"), jumpPressed = LoadSheetSprite("JumpBtnPressed"); // ภาพปุ่มกระโดดปกติและตอนกด
-            AddControlImage(stickBase, baseSprite, knobSprite, 0.5f, 0.25f); // ภาพฐานจอย
+            AddControlImage(stickBase, baseSprite, knobSprite, 1f, 0.25f); // ภาพฐานจอย (ความใสอยู่ในภาพแล้ว)
 
             RectTransform stickKnob = CreateRect("StickKnob", stickBase); // หัวจอยสติ๊ก
             SetCentered(stickKnob, new Vector2(130f, 130f)); // ขนาดหัวจอย
-            AddControlImage(stickKnob, stickSprite, knobSprite, 0.7f, 0.6f); // ภาพหัวจอย
+            AddControlImage(stickKnob, stickSprite, knobSprite, 1f, 0.6f); // ภาพหัวจอย (ความใสอยู่ในภาพแล้ว)
 
             RectTransform jump = CreateRect("JumpButton", visuals); // ปุ่มกระโดด
             Place(jump, new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-240f, 260f), new Vector2(240f, 240f)); // มุมขวาล่าง

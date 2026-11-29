@@ -886,11 +886,11 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
 
             RectTransform stickBase = ObbyTestSceneBuilder.CreateRect("StickBase", visuals); // ฐานจอยสติ๊ก
             Anchor(stickBase, Vector2.zero, new Vector2(240f, 260f), new Vector2(260f, 260f), new Vector2(0.5f, 0.5f)); // มุมซ้ายล่าง ตรงข้ามปุ่มกระโดด
-            ControlImage(stickBase, "JoystickBase", 0.5f); // รูปฐานจอย
+            ControlImage(stickBase, "JoystickBase", 1f).sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ObbyTestSceneBuilder.JoystickRingPath); // วงนอกจอยใสสีทอง
 
             RectTransform knob = ObbyTestSceneBuilder.CreateRect("StickKnob", stickBase); // ปุ่มจอยที่ขยับได้
             ObbyTestSceneBuilder.SetCentered(knob, new Vector2(130f, 130f)); // ขนาด 130
-            ControlImage(knob, "JoystickFull", 0.7f); // รูปปุ่มจอย
+            ControlImage(knob, "JoystickFull", 1f).sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ObbyTestSceneBuilder.JoystickThumbPath); // หัวจอยใสสีทอง
 
             RectTransform jump = ObbyTestSceneBuilder.CreateRect("JumpButton", visuals); // ปุ่มกระโดด
             jump.anchorMin = jump.anchorMax = new Vector2(1f, 0f); // ยึดมุมขวาล่าง

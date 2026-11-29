@@ -40,6 +40,7 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli; // บีบอัดแบบ Brotli
             PlayerSettings.WebGL.decompressionFallback = true; // คลายบีบอัดเองถ้าเซิร์ฟเวอร์ไม่ส่ง header
             PlayerSettings.WebGL.dataCaching = true; // เก็บแคชข้อมูลในเบราว์เซอร์
+            PlayerSettings.productName = "Weather For Sale"; // ชื่อเกมบนแท็บเบราว์เซอร์และหน้าโหลด
 
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(); // ฉากที่เปิดใช้
             if (scenes.Length == 0) // ไม่มีฉาก

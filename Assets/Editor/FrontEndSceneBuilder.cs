@@ -177,8 +177,8 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
             Slider all = VolumeRow("All", optionCard, font, 85f, out Text allLabel); // แถบเสียงรวม
             Slider music = VolumeRow("Music", optionCard, font, -20f, out Text musicLabel); // แถบเสียงเพลง
             Slider sfx = VolumeRow("SFX", optionCard, font, -125f, out Text sfxLabel); // แถบเสียงเอฟเฟกต์
-            // มีแค่ปุ่ม Back ตรงกลาง (หน้าแรกมีปุ่ม Quit ของตัวเอง)
-            Button back = TextButton("BackButton", optionCard, S("BtnBlueA"), font, new Vector2(0f, -240f), new Vector2(340f, 110f), Color.white, out Text backLabel); // ปุ่มกลับ
+            // ปุ่ม Back ซ้าย และ Reset Data ขวา (หน้าแรกมีปุ่ม Quit ของตัวเอง)
+            Button back = TextButton("BackButton", optionCard, S("BtnBlueA"), font, new Vector2(-195f, -238f), new Vector2(360f, 110f), Color.white, out Text backLabel); // ปุ่มกลับ
             optionRoot.gameObject.SetActive(false); // ซ่อนไว้ก่อน
 
             AchievementBookPanel book = BuildBook(c, font, shopStrings); // สมุดความสำเร็จ
@@ -200,12 +200,54 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
                 ("optionRoot", optionRoot.gameObject), ("optionTitle", optionTitle), ("allSlider", all), ("musicSlider", music), ("sfxSlider", sfx), // หน้าตั้งค่า
                 ("allLabel", allLabel), ("musicLabel", musicLabel), ("sfxLabel", sfxLabel), // ป้ายแถบเสียง
                 ("optionBackButton", back), ("optionBackLabel", backLabel)); // ปุ่มกลับ
+            AddResetData(c, optionCard, title, font, strings); // ปุ่ม Reset Data + Popup ยืนยัน
             // ใส่ข้อความไว้เลย ให้ฉากใน Editor อ่านถูก
             storyLabel.text = strings.storyModeLabel; stageLabel.text = strings.stageModeLabel; modeTitle.text = strings.modeTitle; // ข้อความหน้าเลือกโหมด
             stageLocked.text = strings.stageLockedText; optionTitle.text = strings.optionTitle; backLabel.text = strings.backLabel; // ข้อความล็อกและหน้าตั้งค่า
 
             NewEventSystem(); // ตัวรับ input ของ UI
             Save(scene, TitleScene); // บันทึกฉาก
+        }
+
+        /// <summary>ปุ่ม Reset Data ข้าง Back ในหน้า Options และ Popup ยืนยันก่อนล้างเซฟ (ลบของเดิมก่อนสร้างใหม่)</summary>
+        private static void AddResetData(RectTransform canvas, RectTransform optionCard, TitleScreen title, Font font, FrontEndStrings strings) // สร้างปุ่มล้างข้อมูล
+        {
+            foreach (Transform old in new[] { optionCard.Find("ResetButton"), canvas.Find("ResetConfirm") }) if (old != null) Object.DestroyImmediate(old.gameObject); // ลบของเดิม
+            Button reset = TextButton("ResetButton", optionCard, S("BtnWoodA"), font, new Vector2(195f, -238f), new Vector2(360f, 110f), Color.white, out Text resetLabel); // ปุ่มล้างข้อมูล ข้าง Back
+            resetLabel.text = strings.resetLabel; // ข้อความปุ่ม
+            resetLabel.resizeTextForBestFit = true; resetLabel.resizeTextMinSize = 30; resetLabel.resizeTextMaxSize = 46; // ย่อตัวอักษรให้มีที่ว่างในปุ่ม
+            resetLabel.rectTransform.offsetMin = new Vector2(36f, 0f); resetLabel.rectTransform.offsetMax = new Vector2(-36f, 0f); // เว้นขอบซ้ายขวาไม่ชนหมุด
+            RectTransform confirm = Overlay("ResetConfirm", canvas); // พื้นมืดของ Popup (อยู่บนหน้าตั้งค่า)
+            RectTransform card = Card(confirm, Vector2.zero, new Vector2(980f, 760f)); // การ์ด Popup ขนาดเท่าหน้าตั้งค่า (ทับพอดี)
+            Text head = Txt("Title", card, font, strings.resetConfirmTitle, 64, TextAnchor.MiddleCenter, DarkBrown); // หัวข้อ
+            head.fontStyle = FontStyle.Bold; // ตัวหนา
+            Place(head.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 130f), new Vector2(800f, 100f)); // หัวข้อ+ข้อความรวมกันอยู่กลางระหว่างขอบบนกรอบกับปุ่ม
+            Text body = Txt("Body", card, font, strings.resetConfirmBody, 38, TextAnchor.MiddleCenter, DarkBrown); // ข้อความเตือน
+            Place(body.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(720f, 120f)); // ใต้หัวข้อ เว้นระยะเท่ากันถึงปุ่ม
+            Button no = TextButton("NoButton", card, S("BtnBlueA"), font, new Vector2(-195f, -220f), new Vector2(360f, 110f), Color.white, out Text noLabel); // ปุ่มยกเลิก (ซ้าย)
+            Button yes = TextButton("YesButton", card, S("BtnWoodA"), font, new Vector2(195f, -220f), new Vector2(360f, 110f), Color.white, out Text yesLabel); // ปุ่มยืนยัน (ขวา)
+            noLabel.text = strings.resetNoLabel; yesLabel.text = strings.resetYesLabel; // ข้อความปุ่ม
+            confirm.gameObject.SetActive(false); // ซ่อนจนกด Reset Data
+            SetRefs(title, ("resetButton", reset), ("resetLabel", resetLabel), ("resetConfirmRoot", confirm.gameObject), ("resetConfirmTitle", head), ("resetConfirmBody", body), // ผูกปุ่มและ Popup
+                ("resetYesButton", yes), ("resetYesLabel", yesLabel), ("resetNoButton", no), ("resetNoLabel", noLabel)); // ปุ่มยืนยันและยกเลิก
+        }
+
+        /// <summary>ใส่ปุ่ม Reset Data และ Popup ยืนยันให้ฉาก Title ที่มีอยู่แล้ว โดยไม่สร้างฉากใหม่ทั้งหมด</summary>
+        [MenuItem("Weather For Sale/Add Reset Data Button to Title")] // เมนูใส่ปุ่มล้างข้อมูล
+        public static void AddResetDataToTitle() // ใส่ปุ่มล้างข้อมูลในฉาก Title
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/Title.unity"); // เปิดฉาก
+            TitleScreen title = Object.FindAnyObjectByType<TitleScreen>(); // สคริปต์หน้าแรก
+            Canvas canvas = Object.FindAnyObjectByType<Canvas>(); // Canvas ของหน้าแรก
+            Transform back = null; // ปุ่ม Back ของหน้าตั้งค่า
+            foreach (Button b in canvas.GetComponentsInChildren<Button>(true)) if (b.name == "BackButton" && b.transform.parent.parent.name == "Options") back = b.transform; // หา Back ใน Options
+            if (title == null || back == null) { Debug.LogWarning("[FrontEndSceneBuilder] Title has no TitleScreen or Options Back button."); return; } // ไม่ครบ
+            ((RectTransform)back).anchoredPosition = new Vector2(-195f, -238f); // ย้าย Back ไปซ้าย ยกพ้นขอบล่าง
+            ((RectTransform)back).sizeDelta = new Vector2(360f, 110f); // ขนาดเท่าปุ่ม Reset Data
+            AddResetData((RectTransform)canvas.transform, (RectTransform)back.parent, title, LegacyFont(), AssetDatabase.LoadAssetAtPath<FrontEndStrings>("Assets/Data/Story/FrontEndStrings.asset")); // สร้างปุ่มและ Popup
+            Transform loading = canvas.transform.Find("SamLoading"); if (loading != null) loading.SetAsLastSibling(); // หน้าโหลดอยู่บนสุดเสมอ
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene); // จดว่าแก้แล้ว
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene); // บันทึก
         }
 
         private static AchievementBookPanel BuildBook(RectTransform c, Font font, ShopStrings strings) // สร้างสมุดความสำเร็จ

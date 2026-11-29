@@ -132,7 +132,7 @@ namespace WeatherForSale.Suction // กลุ่มโค้ดของมิ�
             {
                 case SuctionInputMode.Touch: touchMode = true; break; // ปุ่มแตะเสมอ
                 case SuctionInputMode.Keyboard: touchMode = false; break; // คีย์บอร์ดเสมอ
-                default: touchMode = Touchscreen.current != null; break; // มีจอสัมผัสก็ใช้ปุ่มแตะ
+                default: touchMode = WeatherForSale.UI.DeviceKind.IsTouchDevice; break; // มือถือ/iPad ใช้ปุ่มแตะ PC ใช้คีย์บอร์ด
             }
             ApplyMode(); // ตั้ง UI ตามโหมด
             RefreshGauge(true); // วาดเกจครั้งแรก

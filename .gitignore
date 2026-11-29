@@ -42,3 +42,7 @@ sysinfo.txt
 .claude/
 CLAUDE.md
 /production/
+
+# Assignment brief and report: kept on this computer, not in git
+/Docs/Brief/
+/Docs/Report/

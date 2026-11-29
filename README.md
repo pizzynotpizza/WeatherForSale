@@ -43,16 +43,18 @@
 - **Story Mode**: เล่นครบลูปตามเนื้อเรื่อง ทุกครั้งที่กด Start จะเริ่มรอบใหม่ (Shard / ดาว / เวลาของรอบเริ่มจาก 0)
 - **Stage Mode (Freeplay)**: ปลดล็อกหลังจบ Story ครั้งแรก เลือกเล่นแมพเดียวได้ บอสลับ "???" ปลดล็อกเมื่อเคยได้ True Ending
 
-**สิ่งที่จำถาวรบนเครื่อง** (localStorage ของ browser / PlayerPrefs ใน Editor)
-Achievement 4 รายการ (ตาย 10 ครั้ง, ดาวครบ 12 ดวง, Normal Ending, True Ending), ดาวสูงสุดต่อแมพ, การปลดล็อก Freeplay และบอสลับ
+**สิ่งที่จำถาวรบนเครื่อง** (localStorage ของ browser คีย์ `weatherforsale.progress` / PlayerPrefs ใน Editor)
+Achievement 4 รายการ (ตาย 10 ครั้ง, ดาวครบ 12 ดวง, Normal Ending, True Ending), ฉากจบที่เคยเห็น, ดาวสูงสุดต่อแมพ, Shard ที่เก็บแล้ว, จำนวนตกรวม, การปลดล็อก Stage และบอสลับ · บันทึกทันทีทุกครั้งที่มีเหตุการณ์ (ตก ผ่านแมพ เก็บ Shard จบเรื่อง) ปิดแท็บแล้วเปิดใหม่ยังอยู่ · ทดสอบบน WebGL build จริงแล้ว: ผู้เล่นใหม่ Stage ล็อก → ตก 2 ครั้งเซฟ `totalDeaths: 2` ทันที → เซฟที่เคยเห็น Normal Ending ทำให้ Stage ปลดล็อกและดาวแต่ละแมพขึ้นถูกหลังรีโหลด
 
-**รองรับการเล่นบนมือถือ**: ปุ่มสัมผัส (จอยสติ๊ก + ปุ่มกระโดด) ซ่อนไว้บน PC และขึ้นเองอัตโนมัติเมื่อเปิดบนเครื่องที่มีจอสัมผัส
+**ล้างข้อมูลเกม**: หน้าปก → ปุ่มฟันเฟือง (Options) → **Reset Data** (ข้างปุ่ม Back) → Popup ยืนยัน Cancel / Reset — กด Reset แล้วดาว Shard ฉากจบ Achievement จำนวนตก และการปลดล็อกทั้งหมดถูกล้าง เหมือนผู้เล่นใหม่
+
+**รองรับการเล่นบนมือถือ**: ปุ่มสัมผัส (จอยสติ๊ก + ปุ่มกระโดด) ขึ้นเฉพาะมือถือ แท็บเล็ต และ iPad (`DeviceKind.IsTouchDevice`) — PC ไม่เห็นแม้เป็นโน้ตบุ๊กจอสัมผัส
 
 **การควบคุม**
 
 | | PC | มือถือ |
 |---|---|---|
-| เดิน | WASD / ลูกศร | จอยสติ๊กโปร่งใสมุมซ้ายล่าง (อยู่กับที่ ลากหัวจอยได้) |
+| เดิน | WASD / ลูกศร | จอยสติ๊กใสสีทองมุมซ้ายล่าง (กรอบนอกอยู่กับที่ หัวจอยเลื่อนตามนิ้ว) |
 | กระโดด / ร่อน | Space (กดค้างกลางอากาศเพื่อร่อน) | ปุ่มกระโดดมุมขวาล่าง |
 | มุมกล้อง / ซูม | เมาส์ / ล้อเมาส์ | ปัดจอ / pinch |
 | ดูดอากาศ | กดปุ่มที่ขึ้นจอรัวๆ | แตะปุ่มรัวๆ |
@@ -153,9 +155,9 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 | `LocalStorageProgressStore` / `PlayerPrefsProgressStore` | ที่เก็บเซฟ: WebGL = localStorage, Editor/PC = PlayerPrefs |
 | `AchievementService` / `AchievementToast` | เงื่อนไข Achievement และป้ายแจ้งเตือน |
 | `PauseMenu` | หยุดเกมจริง ปรับเสียง กลับหน้า Title |
-| `TitleScreen` / `LoadingScreen` | หน้าแรก เลือกโหมด · `LoadingScreen` หน้าโหลด Sam วิ่ง ใช้ 3 จุด: ก่อนคัตซีนเปิดเรื่อง, ก่อนเข้าแมพ (มีชื่อแมพ), กลับร้านหลัง Stage Complete (ขั้นต่ำ 5 วินาที) |
+| `TitleScreen` / `LoadingScreen` | หน้าแรก เลือกโหมด ตั้งค่าเสียง ปุ่ม Reset Data (+Popup ยืนยัน → `ProgressService.ResetAll`) · `LoadingScreen` หน้าโหลด Sam วิ่ง ใช้ 3 จุด: ก่อนคัตซีนเปิดเรื่อง, ก่อนเข้าแมพ (มีชื่อแมพ), กลับร้านหลัง Stage Complete (ขั้นต่ำ 5 วินาที) |
 | `ObbyHud` / `BossHud` / `StageCompletePanel` / `WeatherCollectedScreen` | HUD และหน้าสรุปต่างๆ · BossHud คุมหน้าแพ้บอสและฉาก Bad Ending |
-| `TouchControls` / `GlideControlsHint` / `FpsOverlay` | ปุ่มสัมผัสบนมือถือ (จอยสติ๊กอยู่กับที่ซ้ายล่าง + ปุ่มกระโดด ขึ้นเฉพาะจอสัมผัส) คำแนะนำการร่อน ตัวนับ FPS |
+| `TouchControls` / `DeviceKind` / `GlideControlsHint` / `FpsOverlay` | ปุ่มสัมผัสบนมือถือ (จอยใสสีทองซ้ายล่าง + ปุ่มกระโดด) · `DeviceKind` แยกมือถือ/iPad ออกจาก PC · คำแนะนำการร่อน ตัวนับ FPS |
 
 ### Editor (เครื่องมือสร้างเกม)
 ฉากทั้งหมดสร้างด้วยโค้ด (ทำซ้ำได้ แก้ตัวเลขแล้ว build ใหม่ได้ทันที) เมนูอยู่ที่ **Weather For Sale** บนแถบเมนู Unity
@@ -170,7 +172,7 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 | `FrontEndSceneBuilder` | Title, Cutscene, LevelSelect |
 | `MeshyPropBaker` | แปลงโมเดลจาก Meshy AI เป็น mesh ที่พร้อมวาง |
 | `UiSheetImporter` / `TimerStyleApplier` | ตั้งค่า import ของ UI sprite และสไตล์ตัวจับเวลา |
-| `WebGlBuilder` | Build WebGL (Brotli) แล้ว zip สำหรับ itch.io และเมนูรีเซ็ตเซฟ |
+| `WebGlBuilder` | Build WebGL (Brotli, ชื่อเกม "Weather For Sale") แล้ว zip สำหรับ itch.io และเมนูรีเซ็ตเซฟ |
 
 ---
 
@@ -203,7 +205,13 @@ Docs/               รายงาน ภาพประกอบ เอกส�
 3. เปิดโฟลเดอร์ด้วย Unity Hub → เปิดฉาก `Assets/Scenes/Title.unity` → กด Play
 4. รีเซ็ตเซฟ (เหมือนผู้เล่นใหม่): **Weather For Sale → Reset Saved Progress (new player)**
 5. Build สำหรับ itch.io: **Weather For Sale → Build WebGL** ได้ไฟล์ `Builds/WeatherForSale_itch.zip`
-   อัปโหลดเป็น HTML project, ติ๊ก "This file will be played in the browser", ขนาด 1280×720, เปิด Fullscreen button และ Mobile friendly
+   อัปโหลดเป็น HTML project, ติ๊ก "This file will be played in the browser", ขนาด 1280×720, เปิด Fullscreen button และ Mobile friendly (แนวนอน)
+   - เวลา build (เครื่องนี้): ครั้งแรกที่สลับเป็น WebGL ~61 นาที, ครั้งต่อไป ~13–30 นาที · ขนาด zip ~103 MB (`WebGL.data` 94 MB ต่ำกว่าเพดานไฟล์เดี่ยว 200 MB ของ itch.io)
+   - Texture ใน `Assets/Art` ตั้ง Crunch compression เฉพาะ WebGL (ภาพใน Editor/PC ไม่เปลี่ยน) ลด data จาก 273 MB เหลือ 94 MB
+   - WebGL ใช้ quality "Mobile": Render Scale 1, ปิด MSAA และ Native RenderPass — ถ้าเปิดไว้ URP ต้องคัดลอกภาพด้วย shader ที่ WebGL ไม่รองรับ ทำให้โมเดล 3D ไม่ขึ้น (เหลือแค่สีฟ้ากับ UI)
+   - ปุ่ม Quit บนเว็บ: หยุดเสียง ออกจาก fullscreen แล้วขึ้นหน้า "Thanks for playing" (แท็บปิดตัวเองไม่ได้) · บน PC ปิดโปรแกรมตามปกติ
+   - Build ล่าสุด (29 พ.ย. 2026 11:02) ทดสอบซ้ำในเบราว์เซอร์: โหลดได้ ไม่มี error · Title → Stage ล็อก → Story → Loading → คัตซีน → ร้าน → เลือกแมพ → Rainforest เล่นได้ Checkpoint ทำงาน
+   - ทดสอบ build จริงในเบราว์เซอร์แล้ว: PC (ไม่มีจอย), มือถือ Android แนวนอน, iPhone, iPad (จอยทอง + ปุ่มกระโดดขึ้น ลากจอยได้), เซฟ/โหลด localStorage, ปุ่ม Quit
 
 **ทดสอบ**: Window → General → Test Runner → EditMode (`AchievementServiceTests`)
 

@@ -22,6 +22,11 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
         public string volumeSfxLabel = "SFX"; // ป้ายเสียงเอฟเฟกต์
         public string backLabel = "Back"; // ปุ่มย้อนกลับ
         public string quitLabel = "Quit"; // ปุ่มออกเกม
+        public string resetLabel = "Reset Data"; // ปุ่มล้างข้อมูลเกมทั้งหมด
+        public string resetConfirmTitle = "Reset all data?"; // หัวข้อ Popup ยืนยัน
+        [TextArea(2, 4)] public string resetConfirmBody = "Stars, Shards, endings and achievements will be erased. This cannot be undone."; // ข้อความเตือนใน Popup
+        public string resetYesLabel = "Reset"; // ปุ่มยืนยันล้าง
+        public string resetNoLabel = "Cancel"; // ปุ่มยกเลิก
 
         [Header("Level Select")] // หัวข้อ: หน้าเลือกด่าน
         public string levelSelectTitle = "Choose a stage"; // หัวข้อหน้าเลือกด่าน
