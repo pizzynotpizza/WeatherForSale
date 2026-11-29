@@ -47,3 +47,13 @@ Docs/Reference/Weather[[:space:]]for[[:space:]]Sale[[:space:]]Logo filter=lfs di
 *.uss linguist-detectable=false
 *.uxml linguist-detectable=false
 Docs/** linguist-documentation
+
+# GitHub language bar: count only the game's C# code.
+# These files stay in the project (the game and the report need them); they are just not counted.
+Docs/** linguist-documentation
+*.html linguist-detectable=false
+*.py linguist-detectable=false
+*.jslib linguist-detectable=false
+*.shader linguist-detectable=false
+*.hlsl linguist-detectable=false
+*.sh linguist-detectable=false
