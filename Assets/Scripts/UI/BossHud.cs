@@ -114,7 +114,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             {
                 shownSeconds = seconds; // จำวินาทีที่โชว์
                 timerText.text = (seconds / 60) + ":" + (seconds % 60).ToString("00"); // โชว์ m:ss
-                timerText.color = seconds <= 30 ? new Color(1f, 0.45f, 0.35f) : Color.white; // เหลือไม่เกิน 30 วิเป็นสีแดง
+                timerText.color = seconds <= 30 ? new Color(1f, 0.86f, 0.1f) : Color.white; // เหลือไม่เกิน 30 วิเป็นสีเหลือง
             }
 
             if (bossTrail != null && bossFill != null && Time.time >= trailFollowAt && bossTrail.fillAmount > bossFill.fillAmount) // ถึงเวลาแถบจางไล่ตาม

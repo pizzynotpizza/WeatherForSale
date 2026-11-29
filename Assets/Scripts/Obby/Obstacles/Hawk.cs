@@ -53,6 +53,9 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         [SerializeField, Tooltip("Right wing pivot (flaps around its local Z). Optional.")] // ปีกขวา
         private Transform rightWing; // จุดหมุนปีกขวา
 
+        [SerializeField, Tooltip("Yaw correction when the imported bird mesh faces backward.")]
+        private float modelYawOffset = 180f;
+
         [SerializeField, Range(0f, 80f), Tooltip("Wing flap angle each way, degrees.")] // มุมกระพือ
         private float flapDegrees = 28f; // กระพือกี่องศา
 
@@ -114,7 +117,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             Vector3 flat = new Vector3(ahead.x, ahead.y * 0.5f, ahead.z); // ทิศหัน (เชิดแค่ครึ่งเดียว)
             if (flat.sqrMagnitude > 1e-8f) // มีทิศให้หัน
             {
-                Quaternion want = Quaternion.LookRotation(flat, Vector3.up); // มุมที่ต้องการ
+                Quaternion want = Quaternion.LookRotation(flat, Vector3.up) * Quaternion.Euler(0f, modelYawOffset, 0f); // ชดเชยโมเดลที่หันด้านหลัง
                 transform.localRotation = Quaternion.RotateTowards(transform.localRotation, want, TurnDegreesPerSecond * Time.deltaTime); // ค่อย ๆ หัน
             }
 

@@ -48,6 +48,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
             }
             arena.Release(start); // ลบแถบเตือน
 
+            WeatherForSale.Audio.GameAudio.PlayBossAttack("BossWind"); // เสียงกำแพงลมพัด
             GameObject wall = arena.SpawnBox(floor - dir * reach + Vector3.up * (height * 0.5f), new Vector3(width, height, thickness), rot, blue); // กำแพงลม
             for (float t = 0f; t < cross; t += Time.deltaTime) // ช่วงกำแพงเคลื่อน
             {

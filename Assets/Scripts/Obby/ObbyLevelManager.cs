@@ -126,7 +126,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             CheckpointReached?.Invoke(checkpoint); // แจ้งว่าถึงเช็คพอยต์
         }
 
-        private void OnPlayerFell() // ผู้เล่นโดนพื้นที่ตาย
+        public void OnPlayerFell() // ผู้เล่นโดนพื้นที่ตาย
         {
             if (State != ObbyLevelState.Playing || Time.time < lastRespawnTime + respawnGraceSeconds) return; // โดนหลาย trigger พร้อมกันนับครั้งเดียว
             Respawn(); // เกิดใหม่

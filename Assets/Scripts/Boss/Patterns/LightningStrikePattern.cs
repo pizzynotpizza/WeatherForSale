@@ -95,6 +95,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
             arena.Release(column); // ลบเสาแสง
 
             arena.Flash(); // แฟลชฟ้าผ่า
+            WeatherForSale.Audio.GameAudio.PlayBossAttack("Thunder"); // เสียงฟ้าผ่า
             GameObject bolt = arena.SpawnBox(floor + Vector3.up * 10f, new Vector3(0.5f, 20f, 0.5f), Quaternion.identity, new Color(0.9f, 0.96f, 1f, 0.95f)); // แท่งสายฟ้า
             Vector3 flat = arena.Player.position - floor; // ผู้เล่นเทียบจุดผ่า
             flat.y = 0f; // ดูแนวราบเท่านั้น

@@ -26,8 +26,8 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
         [SerializeField] private string keyboardDescendLabel = "Descend"; // คำอธิบายบินลงบนคีย์บอร์ด
 
         [Header("Touch")] // หัวข้อ: จอสัมผัส
-        [SerializeField] private string touchAscendKey = "JUMP"; // ปุ่มบินขึ้นบนมือถือ
-        [SerializeField] private string touchAscendLabel = "Hold to Ascend"; // คำอธิบายบินขึ้นบนมือถือ
+        [SerializeField] private string touchAscendKey = "STICK"; // ปุ่มบินขึ้นบนมือถือ
+        [SerializeField] private string touchAscendLabel = "Push Up to Ascend"; // คำอธิบายบินขึ้นบนมือถือ
         [SerializeField] private string touchDescendKey = "STICK"; // ปุ่มบินลงบนมือถือ
         [SerializeField] private string touchDescendLabel = "Pull Back to Descend"; // คำอธิบายบินลงบนมือถือ
 

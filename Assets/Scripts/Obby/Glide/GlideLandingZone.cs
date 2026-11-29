@@ -17,7 +17,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         {
             PlayerController player = other.GetComponentInParent<PlayerController>(); // หาผู้เล่น
             if (player == null || !player.TryGetComponent(out GlideMode glide) || !glide.IsGliding) return; // ไม่ได้ร่อนก็ข้าม
-            glide.End(true); // จบการร่อนแบบลงจอด
+            if (!glide.RequiresPad) glide.End(true); // จบการร่อนแบบลงจอด
         }
     }
 }

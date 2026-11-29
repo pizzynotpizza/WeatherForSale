@@ -4163,6 +4163,8 @@ MonoBehaviour:
   musicLabel: {fileID: 1225406751}
   sfxLabel: {fileID: 5566686}
   backButton: {fileID: 578849854}
+  retryButton: {fileID: 0}
+  retrySprite: {fileID: 21300000, guid: 79fed59b2fb59974a9ea3c13aae07c75, type: 3}
   backLabel: {fileID: 1540403817}
   titleMenuButton: {fileID: 73326001}
   titleMenuLabel: {fileID: 611742928}

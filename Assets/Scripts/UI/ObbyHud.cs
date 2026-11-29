@@ -17,7 +17,6 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
         [SerializeField] private Text timerText; // ข้อความเวลา
         [SerializeField] private Text fallsText; // ข้อความจำนวนตก
         [SerializeField] private Color timerNormalColor = Color.white; // สีเวลาปกติ
-        [SerializeField] private Color timerWarningColor = new Color(1f, 0.3f, 0.25f); // สีเวลาตอนใกล้หมด
 
         [Header("Game Over")] // หัวข้อ: แผงแพ้
         [SerializeField] private GameObject gameOverPanel; // แผง Game Over
@@ -42,6 +41,9 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
 
         private void Start() // ตอนเริ่มฉาก
         {
+            Canvas canvas = GetComponentInParent<Canvas>(); // Canvas ของ HUD
+            Transform oldRetry = canvas != null ? canvas.transform.Find("GameplayRetryButton") : null; // ปุ่ม Retry มุมขวาบนในฉากเก่า
+            if (oldRetry != null) Destroy(oldRetry.gameObject); // ลบออก (Retry อยู่ในหน้า Paused แล้ว)
             level.StateChanged += OnStateChanged; // ฟังสถานะด่าน
             level.DeathCountChanged += OnDeathCountChanged; // ฟังจำนวนตก
             level.CheckpointReached += OnCheckpointReached; // ฟังการถึงเช็กพอยต์
@@ -84,7 +86,7 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             if (warning != shownWarning || force) // สถานะเตือนเปลี่ยนหรือบังคับวาด
             {
                 shownWarning = warning; // จำสถานะเตือน
-                timerText.color = warning ? timerWarningColor : timerNormalColor; // ใส่สีตามสถานะ
+                timerText.color = warning ? new Color(1f, 0.86f, 0.1f) : timerNormalColor; // ใกล้หมดเวลาเป็นสีเหลือง อ่านง่ายกว่าแดง
             }
         }
 

@@ -33,6 +33,8 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
         private float updraftAcceleration; // ความเร่งลมยกของเฟรมนี้
 
         /// <summary>true ขณะกำลังร่อน</summary>
+        public bool RequiresPad => zone != null && zone.LandingApron != null && zone.LandingPad != null; // ช่วงร่อนนี้ต้องลงบนแท่นเท่านั้นไหม
+
         public bool IsGliding { get; private set; } // กำลังร่อนไหม
 
         /// <summary>ความเร็วร่อนในโลก (ศูนย์เมื่อไม่ได้ร่อน)</summary>
@@ -88,6 +90,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
 
             player.SuspendMovement(); // พักการเดินปกติ
             IsGliding = true; // เริ่มร่อน
+            WeatherForSale.Audio.GameAudio.PlayGlide(); // เสียงลมตอนกางเครื่องร่อน
             AttachGlider(from.GliderVisual, from.GliderOffset); // แสดงเครื่องร่อน
 
             if (followCamera == null && Camera.main != null) Camera.main.TryGetComponent(out followCamera); // หากล้องหลัก
@@ -174,9 +177,9 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
 
             float y = transform.position.y; // ความสูงตอนนี้
             float climbRoom = Mathf.Clamp01((ceilingY - y) / Mathf.Max(0.01f, zone.CeilingSoftBand)); // ใกล้เพดานแรงไต่ยิ่งน้อย
-            float lift = player.JumpHeld ? 1f : input.y; // กดกระโดดค้างเท่ากับไต่เต็มที่
+            float lift = !WeatherForSale.UI.DeviceKind.IsTouchDevice && player.JumpHeld ? 1f : input.y; // กดกระโดดค้างเท่ากับไต่เต็มที่
             float targetVertical = lift >= 0f // ความเร็วแนวตั้งเป้าหมาย
-                ? Mathf.Lerp(-zone.SinkSpeed, zone.ClimbSpeed * climbRoom, lift) // ไต่ขึ้น
+                ? Mathf.Lerp(-zone.SinkSpeed, zone.ClimbSpeed * 1.1f * climbRoom, Mathf.Sqrt(lift)) // ไต่ขึ้น
                 : Mathf.Lerp(-zone.SinkSpeed, -zone.DiveSpeed, -lift); // ดิ่งลง
             float verticalAccel = zone.VerticalAcceleration; // ความเร่งแนวตั้ง
             if (updraftSpeed > 0f) // อยู่ในเสาลม
@@ -199,6 +202,22 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             CollisionFlags flags = motor.Move(velocity * dt); // ขยับตัวละคร
             if (!IsGliding) return; // ระหว่างขยับอาจจบการร่อนไปแล้ว
 
+            if (RequiresPad) // ร่อนช่วงสุดท้าย: ห้ามบินออกนอกด่าน
+            {
+                Bounds apron = zone.LandingApron.bounds; // ขอบเขตพื้นก่อนเส้นชัย
+                Bounds pad = zone.LandingPad.bounds; // ขอบเขตแท่นเส้นชัย
+                Vector3 p = transform.position; // ตำแหน่งผู้เล่น
+                bool onCourse = p.x >= apron.min.x && p.x <= apron.max.x; // อยู่ในแนวกว้างของด่าน
+                bool atLanding = p.z >= apron.min.z && p.z <= pad.max.z && onCourse; // อยู่เหนือจุดลงจอด
+                if (p.z > pad.max.z || (p.z >= apron.min.z && !onCourse) // เลยเส้นชัย หรือออกข้างด่าน
+                    || ((flags & CollisionFlags.Sides) != 0) // หรือชนกำแพงด้านข้าง
+                    || ((flags & CollisionFlags.Below) != 0 && (!atLanding || p.y < apron.max.y - motor.skinWidth))) // หรือลงพื้นที่ไม่ใช่แท่น
+                {
+                    End(false); // หยุดร่อน
+                    FindFirstObjectByType<ObbyLevelManager>()?.OnPlayerFell(); // นับเป็นตก กลับเช็กพอยต์
+                    return; // จบเฟรมนี้
+                }
+            }
             player.ReportSuspendedVelocity(velocity); // แจ้งความเร็วให้ผู้เล่น
             Face(velocity, dt); // หันตัวตามทิศบิน
             PoseGlider(); // เอียงเครื่องร่อน

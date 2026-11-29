@@ -84,6 +84,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
             }
             boss.position = landTo; // วางบอสที่จุดลงพอดี
             arena.Flash(); // แฟลชตอนกระแทกพื้น
+            WeatherForSale.Audio.GameAudio.PlayBossAttack("BossCharge"); // เสียงบอสกระแทกพื้น
             for (float t = 0f; t < landedPauseSeconds; t += Time.deltaTime) // ช่วงสั่นค้างบนพื้น
             {
                 boss.position = landTo + new Vector3(Mathf.Sin(t * 60f), 0f, Mathf.Cos(t * 53f)) * 0.15f; // สั่นเล็กน้อย

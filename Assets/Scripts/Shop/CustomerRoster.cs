@@ -17,5 +17,22 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
 
         /// <summary>คืนลูกค้าที่ตำแหน่ง <paramref name="index"/> หรือ null ถ้าเกินช่วง</summary>
         public CustomerData Get(int index) => customers == null || index < 0 || index >= customers.Length ? null : customers[index]; // หยิบลูกค้าตามลำดับแบบปลอดภัย
+
+        /// <summary>เลือกจำนวนลูกค้าสุ่มแบบไม่ซ้ำสำหรับหนึ่งวัน</summary>
+        public CustomerData[] PickRandom(int count) // สุ่มลูกค้าไม่ซ้ำ count คน
+        {
+            int available = Count; // จำนวนลูกค้าทั้งหมด
+            int take = Mathf.Min(Mathf.Max(0, count), available); // จำนวนที่จะสุ่ม (ไม่เกินที่มี)
+            var pool = new CustomerData[available]; // สำเนารายชื่อไว้สลับ
+            if (available > 0) Array.Copy(customers, pool, available); // คัดลอกรายชื่อ
+            for (int i = 0; i < take; i++) // สลับแบบ Fisher-Yates
+            {
+                int j = UnityEngine.Random.Range(i, available); // ตำแหน่งสุ่ม
+                (pool[i], pool[j]) = (pool[j], pool[i]); // สลับสองช่อง
+            }
+            var result = new CustomerData[take]; // ผลลัพธ์
+            Array.Copy(pool, result, take); // เอาเฉพาะ take คนแรก
+            return result; // ส่งผลลัพธ์
+        }
     }
 }

@@ -135,7 +135,7 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
             var variants = new List<CounterBottleVariants.Variant>(); // รายการขวดที่สร้างได้
             for (int i = 0; i < map.GetLength(0); i++) // วนทุกแผนที่
             {
-                MeshyPropBaker.PropMesh prop = MeshyPropBaker.BakeProp("Bottles", map[i, 1], MeshyPropBaker.ZUp); // โหลดโมเดลขวด
+                MeshyPropBaker.PropMesh prop = MeshyPropBaker.BakeProp("Bottles", map[i, 1], MeshyPropBaker.ZUpFacingCamera); // โหลดโมเดลขวด
                 if (prop == null) { Debug.LogWarning("[ShopSceneBuilder] Missing bottle model " + map[i, 1]); continue; } // ไม่มีโมเดลก็ข้าม
                 GameObject go = MeshyPropBaker.PlaceProp(prop, map[i, 1], models, Vector3.zero, new Vector3(0f, height, 0f)); // วางขวดสูงเท่าเดิม
                 go.SetActive(false); // ซ่อนไว้ก่อน
@@ -1192,15 +1192,17 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
             }
 
             RectTransform pauseRoot = CreateOverlay("PauseRoot", pauseHost, 0.7f); // ฉากหลังมืด
-            RectTransform pauseCard = CreateCard("Card", pauseRoot, sprites.WoodPanel, Vector2.zero, new Vector2(980f, 760f)); // การ์ดเมนูหยุด
+            RectTransform pauseCard = CreateCard("Card", pauseRoot, sprites.WoodPanel, Vector2.zero, new Vector2(900f, 700f)); // การ์ดเมนูหยุด เว้นขอบมากขึ้น
             Text pauseTitle = CreateText("Title", pauseCard, font, strings.pauseTitle, 72, TextAnchor.MiddleCenter, DarkBrownText); // หัวข้อ
-            PlaceCentered(pauseTitle.rectTransform, new Vector2(0f, 185f), new Vector2(800f, 100f)); // ใต้ตราบนแผง
+            PlaceCentered(pauseTitle.rectTransform, new Vector2(0f, 190f), new Vector2(760f, 90f)); // ใต้ตราบนแผง
             pauseTitle.fontStyle = FontStyle.Bold; // ตัวหนา
-            Slider allSlider = CreateVolumeRow("All", pauseCard, font, sprites, strings.volumeAllLabel, 85f, out Text allLabel); // แถบเสียงรวม
-            Slider musicSlider = CreateVolumeRow("Music", pauseCard, font, sprites, strings.volumeMusicLabel, -20f, out Text musicLabel); // แถบเสียงเพลง
-            Slider sfxSlider = CreateVolumeRow("SFX", pauseCard, font, sprites, strings.volumeSfxLabel, -125f, out Text sfxLabel); // แถบเสียงเอฟเฟกต์
-            Button backButton = CreateTextButton("BackButton", pauseCard, sprites.ButtonBlue, font, strings.backLabel, new Vector2(-200f, -240f), new Vector2(340f, 110f), Color.white, out Text backLabel); // ปุ่มกลับเข้าเกม
-            Button titleMenuButton = CreateTextButton("MenuButton", pauseCard, sprites.ButtonWood, font, strings.menuLabel, new Vector2(200f, -240f), new Vector2(340f, 110f), DarkBrownText, out Text titleMenuLabel); // ปุ่มไปหน้าเมนู
+            Slider allSlider = CreateVolumeRow("All", pauseCard, font, sprites, strings.volumeAllLabel, 95f, out Text allLabel); // แถบเสียงรวม
+            Slider musicSlider = CreateVolumeRow("Music", pauseCard, font, sprites, strings.volumeMusicLabel, 5f, out Text musicLabel); // แถบเสียงเพลง
+            Slider sfxSlider = CreateVolumeRow("SFX", pauseCard, font, sprites, strings.volumeSfxLabel, -85f, out Text sfxLabel); // แถบเสียงเอฟเฟกต์
+            Button backButton = CreateTextButton("BackButton", pauseCard, sprites.ButtonBlue, font, strings.backLabel, new Vector2(-250f, -210f), new Vector2(250f, 90f), Color.white, out Text backLabel); // ปุ่มกลับเข้าเกม
+            Button retryButton = CreateTextButton("RetryButton", pauseCard, sprites.ButtonWood, font, "Retry", new Vector2(0f, -210f), new Vector2(250f, 90f), DarkBrownText, out _); // เริ่มด่านใหม่
+            Button titleMenuButton = CreateTextButton("MenuButton", pauseCard, sprites.ButtonWood, font, strings.menuLabel, new Vector2(250f, -210f), new Vector2(250f, 90f), DarkBrownText, out Text titleMenuLabel); // ปุ่มไปหน้าเมนู
+            retryButton.gameObject.SetActive(false); // แสดงเฉพาะในด่านเล่น
             CanvasGroup titleMenuGroup = titleMenuButton.gameObject.AddComponent<CanvasGroup>(); // กลุ่มสำหรับทำให้จาง
             titleMenuGroup.alpha = 0.45f; // ทำให้จาง
             titleMenuButton.interactable = false; // ปิดไว้ (ฉาก Title มาใน story 006)
@@ -1209,7 +1211,7 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
                 ("menuButton", menuButton), ("root", pauseRoot.gameObject), ("titleText", pauseTitle), // ปุ่มเมนู แผง หัวข้อ
                 ("allSlider", allSlider), ("musicSlider", musicSlider), ("sfxSlider", sfxSlider), // แถบเสียง
                 ("allLabel", allLabel), ("musicLabel", musicLabel), ("sfxLabel", sfxLabel), // ป้ายแถบเสียง
-                ("backButton", backButton), ("backLabel", backLabel), // ปุ่มกลับ
+                ("backButton", backButton), ("backLabel", backLabel), ("retryButton", retryButton), ("retrySprite", LoadSprite("Assets/Art/UI/Sheet/BtnGrey.png", new Vector4(50f, 50f, 50f, 50f))), // ปุ่มกลับและเริ่มใหม่ (Retry ปุ่มเทาย้อมฟ้า)
                 ("titleMenuButton", titleMenuButton), ("titleMenuLabel", titleMenuLabel), ("titleMenuGroup", titleMenuGroup)); // ปุ่มไปเมนู
             pauseRoot.gameObject.SetActive(false); // ซ่อนไว้ก่อน
             SavePausePrefab(pauseHost.gameObject); // บันทึกเป็น prefab ให้ฉากอื่นใช้

@@ -45,7 +45,7 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
         /// <summary>มุมแกว่งด่าน 2: 40 องศา กวาดข้างละ 2.25 m.</summary>
         private const float LogsLevelBellSwingDegrees = 40f; // มุมแกว่งด่าน 2
         /// <summary>ด่าน 2 ดอกเหนือท่อนไม้ที่สาม (ผ่านกลางทุก 1.5 วินาที).</summary>
-        private const float LogBellPeriod = 3.0f; // คาบแกว่งดอกช่วงท่อนไม้
+        private const float LogBellPeriod = 5.0f; // คาบแกว่งดอกช่วงท่อนไม้ (ช้าลง)
         /// <summary>ด่าน 2 ดอกขวางการปีนระหว่างกิ่ง 4 กับ 5 (ผ่านกลางทุก 1.2 วินาที).</summary>
         private const float ClimbBellPeriod = 2.4f; // คาบแกว่งดอกช่วงปีน
         /// <summary>ด่าน 2 ความสูงจุดโดนของดอกช่วงปีนเหนือกิ่งก่อนหน้า (ขวางวิถีกระโดด).</summary>
@@ -635,7 +635,7 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
                 ("peakSurfaceSpeed", peakSpeed), // ความเร็วผิวสูงสุด
                 ("periodSeconds", period), // คาบกลิ้งไปกลับ
                 ("phaseSeconds", phase), // เฟสเริ่ม
-                ("rollVisual", roll.transform), // ส่วนที่หมุน
+                ("rollVisual", null), // ไม่หมุนภาพขอนไม้ แต่ยังคงแรงผิวกลิ้งสำหรับผู้เล่น
                 ("rollAxis", Vector3.right), // แกนหมุน
                 ("rollRadius", radius)); // รัศมีหมุน
 

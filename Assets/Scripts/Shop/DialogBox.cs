@@ -51,6 +51,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         {
             prefix = string.IsNullOrEmpty(speaker) ? string.Empty : string.Format(strings.dialogSpeakerFormat, speaker); // จัดชื่อผู้พูด
             line = text ?? string.Empty; // เก็บประโยค
+            if (!string.IsNullOrEmpty(speaker)) WeatherForSale.Audio.GameAudio.PlayVoice(speaker); // เสียงพูดสั้นๆ ของตัวละคร
             waitForAdvance = waitForPlayer; // จำว่าต้องรอผู้เล่นไหม
             shownChars = 0; // เริ่มจากศูนย์ตัวอักษร
             charTimer = 0f; // รีเซ็ตเวลา
@@ -84,6 +85,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         public void Advance() // ผู้เล่นกดไปต่อ
         {
             if (!IsVisible) return; // กล่องไม่ได้แสดง
+            WeatherForSale.Audio.GameAudio.PlayDialog(); // เสียงกดกล่องข้อความ
             if (IsTyping) // ยังพิมพ์ไม่จบ
             {
                 CompleteLine(); // แสดงประโยคเต็มก่อน

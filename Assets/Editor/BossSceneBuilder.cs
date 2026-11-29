@@ -152,7 +152,7 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
             // --- ขวด (ซ่อนจนกว่าจะดูดบอส)
             var bottleRoot = new GameObject("PurpleBottle"); // ตัวแม่ของขวดม่วง
             bottleRoot.transform.position = new Vector3(3.2f, 0f, start.position.z + 1.5f); // วางข้างจุดเกิด
-            MeshyPropBaker.PropMesh purpleBottle = MeshyPropBaker.BakeProp("Bottles", "BottlePurple", MeshyPropBaker.ZUp); // โหลดโมเดลขวดม่วงจาก Meshy
+            MeshyPropBaker.PropMesh purpleBottle = MeshyPropBaker.BakeProp("Bottles", "BottlePurple", MeshyPropBaker.ZUpFacingCamera); // โหลดโมเดลขวดม่วงจาก Meshy
             GameObject bottleAsset = purpleBottle != null ? null : AssetDatabase.LoadAssetAtPath<GameObject>(BottlePrefab); // ถ้าไม่มี ใช้ขวดสำรอง
             if (purpleBottle != null) // มีโมเดล Meshy
                 MeshyPropBaker.PlaceProp(purpleBottle, "BottlePurple", bottleRoot.transform, Vector3.zero, new Vector3(0f, 1.0f, 0f)); // วางขวดสูงราว 1 เมตร

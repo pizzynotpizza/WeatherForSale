@@ -44,6 +44,8 @@ namespace WeatherForSale.Progress // กลุ่มโค้ดระบบเ�
 
         /// <summary>เรียกครั้งเดียวต่อ achievement ตอนปลดล็อก</summary>
         public event Action<AchievementId> AchievementUnlocked; // อีเวนต์ปลดล็อก achievement
+        /// <summary>แจ้งทุกครั้งที่ปลดล็อก achievement ไม่ว่ามาจากตัวไหน (ระบบเสียงฟังอันนี้)</summary>
+        public static event Action<AchievementId> AnyAchievementUnlocked; // อีเวนต์รวมสำหรับเสียง
 
         /// <summary>ข้อมูลความคืบหน้า (โหลดตอนเข้าถึงครั้งแรก)</summary>
         public ProgressData Data // ข้อมูลเซฟ
@@ -207,6 +209,7 @@ namespace WeatherForSale.Progress // กลุ่มโค้ดระบบเ�
             foreach (AchievementId id in unlocked) // ไล่ achievement ที่เพิ่งได้
             {
                 AchievementUnlocked?.Invoke(id); // แจ้งอีเวนต์
+                AnyAchievementUnlocked?.Invoke(id); // แจ้งระบบเสียง
                 ShowNotice(id); // โชว์ป้ายบนจอ
             }
         }

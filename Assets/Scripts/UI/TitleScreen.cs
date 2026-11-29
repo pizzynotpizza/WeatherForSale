@@ -99,8 +99,8 @@ namespace WeatherForSale.UI // กลุ่มโค้ด UI
             Hook(quitButton, QuitGame); // ออกเกม
             Hook(titleQuitButton, QuitGame); // ออกเกม (ปุ่มใต้ Start)
             SetupSlider(allSlider, v => { if (audioSettings != null) { audioSettings.masterVolume = v; audioSettings.ApplyMaster(); } }); // สไลเดอร์เสียงรวม
-            SetupSlider(musicSlider, v => { if (audioSettings != null) audioSettings.musicVolume = v; }); // สไลเดอร์เสียงเพลง
-            SetupSlider(sfxSlider, v => { if (audioSettings != null) audioSettings.sfxVolume = v; }); // สไลเดอร์เสียงเอฟเฟกต์
+            SetupSlider(musicSlider, v => { if (audioSettings != null) audioSettings.musicVolume = v; WeatherForSale.Audio.GameAudio.SetMusicVolume(v / 100f); }); // สไลเดอร์เสียงเพลง
+            SetupSlider(sfxSlider, v => { if (audioSettings != null) audioSettings.sfxVolume = v; WeatherForSale.Audio.GameAudio.SetSfxVolume(v / 100f); }); // สไลเดอร์เสียงเอฟเฟกต์
             if (audioSettings != null) audioSettings.ApplyMaster(); // ใช้ค่าเสียงรวม
             ApplyStrings(); // ใส่ข้อความ
         }

@@ -21,6 +21,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         [NonSerialized] private float runSeconds; // เวลาที่ใช้ไปในรอบนี้
         [NonSerialized] private int runDeaths; // จำนวนครั้งที่ตายในรอบนี้
         [NonSerialized] private bool runShardCollected; // เก็บเศษคริสตัลสีม่วงแล้วหรือยัง
+        [NonSerialized] private CustomerData[] dailyCustomers; // ลูกค้าสุ่มของวันนี้ เก็บข้ามฉาก
 
         /// <summary>ด่าน obby ที่กำลังเล่น (1 หรือ 2) เป็น 0 เมื่ออยู่นอกด่าน</summary>
         public int RunLevelIndex => runLevelIndex; // อ่านด่านปัจจุบัน
@@ -39,6 +40,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
 
         /// <summary>ลำดับใน CustomerRoster ของลูกค้าที่กำลังบริการ</summary>
         public int CustomerIndex => customerIndex; // อ่านลำดับลูกค้า
+        public CustomerData GetDailyCustomer(int index, CustomerRoster fallback) => dailyCustomers != null ? (index >= 0 && index < dailyCustomers.Length ? dailyCustomers[index] : null) : fallback != null ? fallback.Get(index) : null; // ลูกค้าคนที่ index ของวันนี้
 
         /// <summary>id ของแผนที่ที่เลือกให้ลูกค้าคนนี้ หรือ null ถ้ายังไม่เลือก</summary>
         public string ChosenMapId => chosenMapId; // อ่านแผนที่ที่เลือก
@@ -74,9 +76,15 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         public void ResetSession() // รีเซ็ตทั้งวัน
         {
             customerIndex = 0; // ลูกค้าคนแรก
+            dailyCustomers = null; // สุ่มชุดใหม่เมื่อร้านเริ่มวันใหม่
             chosenMapId = null; // ยังไม่เลือกแผนที่
             returnedWithBottle = false; // ยังไม่มีขวด
             ResetRun(); // ล้างข้อมูลรอบ
+        }
+
+        public void PrepareCustomerDay(CustomerRoster roster, int count) // สุ่มลูกค้าของวันนี้ (ครั้งเดียวต่อรอบ)
+        {
+            if (dailyCustomers == null && roster != null) dailyCustomers = roster.PickRandom(count); // ยังไม่ได้สุ่มก็สุ่มจากรายชื่อ
         }
 
         /// <summary>บันทึกแผนที่ที่ถูกต้องก่อนโหลด scene แผนที่ และเริ่มรอบใหม่</summary>

@@ -10,6 +10,9 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
     [RequireComponent(typeof(Collider))] // บังคับให้มี Collider
     public sealed class GlideZone : MonoBehaviour // โซนเริ่มร่อน
     {
+        [SerializeField] private Collider landingApron, landingPad; // พื้นก่อนเส้นชัยและแท่นเส้นชัยของช่วงร่อนสุดท้าย
+        public Collider LandingApron => landingApron; // พื้นก่อนเส้นชัย
+        public Collider LandingPad => landingPad; // แท่นเส้นชัย
         [Header("Ceiling")] // หมวดเพดาน
         [SerializeField, Tooltip("Glide ceiling (feet height) above this zone's origin, metres. W stops climbing as it gets near; above it the air pushes the glider down.")] // ความสูงเพดาน
         private float ceilingHeight = 2.5f; // เพดานเหนือจุดกำเนิดโซน

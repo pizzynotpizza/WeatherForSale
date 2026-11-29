@@ -62,6 +62,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
             arena.Release(flat); // ลบวงเตือน
 
             arena.Flash(); // แฟลชตอนลูกเห็บตก
+            WeatherForSale.Audio.GameAudio.PlayBossAttack("BossHail"); // เสียงลูกเห็บกระแทก
             GameObject wall = arena.SpawnMesh(BossShapes.BuildRing(inner, outer, wallHeight, gapCentre, gapDegrees, 96), arena.Center + Vector3.up * 0.1f, new Color(0.75f, 0.95f, 1f, 0.85f)); // กำแพงลูกเห็บ
             Vector3 rel = arena.Player.position - arena.Center; // ผู้เล่นเทียบกลางสนาม
             Vector3 flatRel = new Vector3(rel.x, 0f, rel.z); // ตำแหน่งแนวราบ

@@ -1,6 +1,7 @@
 using UnityEngine; // ใช้ MonoBehaviour, GameObject, CanvasGroup
 using UnityEngine.UI; // ใช้ Text
 using WeatherForSale.UI; // ใช้ LoadingScreen และ PauseMenu
+using WeatherForSale.Audio; // ใช้ระบบเสียง GameAudio
 
 namespace WeatherForSale.Shop // กลุ่มโค้ดของร้านค้า
 {
@@ -87,7 +88,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         public ShopState State { get; private set; } = ShopState.Arriving; // สถานะตอนนี้
 
         /// <summary>ลูกค้าที่กำลังบริการ หรือ null หลังคนสุดท้าย</summary>
-        public CustomerData CurrentCustomer => roster != null && session != null ? roster.Get(session.CustomerIndex) : null; // ลูกค้าปัจจุบัน
+        public CustomerData CurrentCustomer => session != null ? session.GetDailyCustomer(session.CustomerIndex, roster) : null; // ลูกค้าปัจจุบัน
 
         /// <summary>ระดับคำใบ้ปัจจุบัน (-1 ก่อนเลือกผิดครั้งแรก)</summary>
         public int HintLevel => hints.Level; // ระดับคำใบ้
@@ -141,6 +142,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
             if (endOfDayTitle != null) endOfDayTitle.text = strings.endOfDayTitle; // ใส่หัวข้อจบวัน
             if (endOfDayBody != null) endOfDayBody.text = strings.endOfDayBody; // ใส่ข้อความจบวัน
             if (achievementBook != null && progress != null) achievementBook.SetSource(progress); // ให้สมุดอ่านข้อมูลจากเซฟ
+            if (session != null) session.PrepareCustomerDay(roster, 3); // สุ่มลูกค้า 3 คนหนึ่งครั้งต่อวัน
             ResumeFromSession(); // สร้างร้านตามข้อมูลรอบ
         }
 
@@ -224,6 +226,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
             SetPrompt(null); // ล้างข้อความแนะนำ
             CustomerData customer = CurrentCustomer; // ลูกค้าปัจจุบัน
             dialog.Show(customer.displayName, customer.thankYouLine, true); // ลูกค้าพูดขอบคุณ
+            GameAudio.PlayConfirm(); // เสียงยืนยัน
             customers.Hop(); // ลูกค้ากระโดดดีใจ
         }
 
@@ -242,6 +245,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
 
         private void OnCustomerArrived() // ลูกค้ามาถึงเคาน์เตอร์
         {
+            GameAudio.PlayCustomerArrive(); // เสียงลูกค้าเดินเข้าร้าน
             if (State != ShopState.Arriving) return; // ไม่ใช่ช่วงรอลูกค้า
             CustomerData customer = CurrentCustomer; // ลูกค้าปัจจุบัน
             if (!TrySetState(ShopState.Talking)) return; // เปลี่ยนเป็นพูดไม่ได้
@@ -261,6 +265,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
 
             if (map.id == customer.correctMapId) // เลือกถูก
             {
+                GameAudio.PlayConfirm(); // เสียงยืนยัน
                 if (!TrySetState(ShopState.Loading)) return; // เปลี่ยนเป็นโหลดไม่ได้
                 session.RecordDeparture(session.CustomerIndex, map.id); // บันทึกการออกเดินทาง
                 loadingScreen.Begin(map, catalog.minLoadingSeconds); // เริ่มหน้าโหลด
@@ -269,6 +274,7 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
 
             if (!TrySetState(ShopState.Talking)) return; // เลือกผิด กลับไปพูด
             string hint = hints.RegisterWrongChoice(); // ขอคำใบ้ถัดไป
+            GameAudio.PlayError(); // เสียงเลือกผิด
             dialog.Show(customer.displayName, hint ?? customer.problemLine, false); // พูดคำใบ้ หรือปัญหาเดิมถ้าไม่มีคำใบ้
         }
 

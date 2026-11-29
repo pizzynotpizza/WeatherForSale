@@ -133,6 +133,8 @@ namespace WeatherForSale.EditorTools // กลุ่มเครื่องม�
 
         /// <summary>The turn that stands up a Meshy text-to-3D model that went through remesh (those come out Z-up).</summary>
         public static readonly Vector3 ZUp = new Vector3(-90f, 0f, 0f); // มุมหมุนให้โมเดล Z-up ตั้งตรง
+        /// <summary>ตั้งตรงแล้วหมุน 180 องศา ให้ลายบนขวด (ด้านป้ายห้อย) หันเข้ากล้อง</summary>
+        public static readonly Vector3 ZUpFacingCamera = new Vector3(-90f, 180f, 0f); // ขวด: ลายหันหน้าเข้ากล้อง
 
         private static readonly Dictionary<string, PropMesh> PropCache = new Dictionary<string, PropMesh>(); // แคชของที่อบแล้ว
         private static int propCacheFrame = -1; // เฟรมที่แคชถูกใช้ล่าสุด

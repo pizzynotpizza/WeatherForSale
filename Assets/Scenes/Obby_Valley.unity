@@ -15816,6 +15816,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4329321137461868870, guid: 70c599d2180958547bfeba1417763736, type: 3}
+      propertyPath: retrySprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 79fed59b2fb59974a9ea3c13aae07c75, type: 3}
     - target: {fileID: 7764144802736491571, guid: 70c599d2180958547bfeba1417763736, type: 3}
       propertyPath: m_Name
       value: PauseMenu
@@ -27507,6 +27511,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55e133fefa41814a868115434f7a9c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeatherForSale.Obby.GlideZone
+  landingApron: {fileID: 0}
+  landingPad: {fileID: 0}
   ceilingHeight: 2.5
   ceilingSoftBand: 1
   ceilingPushSpeed: 2.5
@@ -41005,8 +41011,8 @@ MonoBehaviour:
   keyboardAscendLabel: Ascend
   keyboardDescendKey: S
   keyboardDescendLabel: Descend
-  touchAscendKey: JUMP
-  touchAscendLabel: Hold to Ascend
+  touchAscendKey: STICK
+  touchAscendLabel: Push Up to Ascend
   touchDescendKey: STICK
   touchDescendLabel: Pull Back to Descend
 --- !u!1 &713306163
@@ -55874,6 +55880,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55e133fefa41814a868115434f7a9c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeatherForSale.Obby.GlideZone
+  landingApron: {fileID: 0}
+  landingPad: {fileID: 0}
   ceilingHeight: 2.5
   ceilingSoftBand: 1
   ceilingPushSpeed: 2.5
@@ -81850,7 +81858,6 @@ MonoBehaviour:
   timerText: {fileID: 1891437467}
   fallsText: {fileID: 1877830962}
   timerNormalColor: {r: 1, g: 1, b: 1, a: 1}
-  timerWarningColor: {r: 1, g: 0.3, b: 0.25, a: 1}
   gameOverPanel: {fileID: 720670621}
   gameOverRestartButton: {fileID: 675406283}
   completePanel: {fileID: 0}
@@ -84857,6 +84864,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b55e133fefa41814a868115434f7a9c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeatherForSale.Obby.GlideZone
+  landingApron: {fileID: 1531257623}
+  landingPad: {fileID: 733474624}
   ceilingHeight: 2.5
   ceilingSoftBand: 1
   ceilingPushSpeed: 2.5

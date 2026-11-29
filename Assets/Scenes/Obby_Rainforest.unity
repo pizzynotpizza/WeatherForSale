@@ -25161,7 +25161,6 @@ MonoBehaviour:
   timerText: {fileID: 347622755}
   fallsText: {fileID: 1729366704}
   timerNormalColor: {r: 1, g: 1, b: 1, a: 1}
-  timerWarningColor: {r: 1, g: 0.3, b: 0.25, a: 1}
   gameOverPanel: {fileID: 1186893895}
   gameOverRestartButton: {fileID: 1157939788}
   completePanel: {fileID: 0}
@@ -38153,6 +38152,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4329321137461868870, guid: 70c599d2180958547bfeba1417763736, type: 3}
+      propertyPath: retrySprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 79fed59b2fb59974a9ea3c13aae07c75, type: 3}
     - target: {fileID: 7764144802736491571, guid: 70c599d2180958547bfeba1417763736, type: 3}
       propertyPath: m_Name
       value: PauseMenu

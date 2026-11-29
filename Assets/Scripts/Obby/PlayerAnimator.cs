@@ -60,7 +60,9 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
 
         private void OnJumped() // ผู้เล่นกระโดด
         {
-            if (animator != null) animator.SetTrigger(JumpId); // เล่นท่ากระโดด
+            if (animator == null) return; // ไม่มี Animator ก็ข้าม
+            if (animator.GetCurrentAnimatorStateInfo(0).shortNameHash == JumpId) animator.Play(JumpId, 0, 0f); // อยู่ท่า Jump แล้ว (ตกลงบนเห็ด): เริ่มท่ากางแขนใหม่
+            else animator.SetTrigger(JumpId); // เล่นท่ากระโดด
         }
     }
 }

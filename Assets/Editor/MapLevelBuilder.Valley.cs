@@ -301,6 +301,9 @@ namespace WeatherForSale.EditorTools // เครื่องมือฝั่�
             StoneArch(c, m, Valley1Canyon, "Arch_3", 152.5f, 3f, 0.0f, 9f); // ซุ้มหินโค้งต่ำ
             AddHawk(c, m, "Hawk_3_Dive", new Vector3(0f, -1.2f, 162f), HawkPattern.Dive, new Vector3(4.0f, 2.0f, -4.5f), 3.2f, 0.7f, 0.45f, 6f); // เหยี่ยวพุ่งตัวสุดท้าย
             GlideLedge(c, m, Valley1Canyon, "FinishPad", 0f, 0f, 174f, ceiling3, true); // แท่นเส้นชัย (ลาน z 167-171, เส้นชัย 171-177)
+            SetFields(c.Course.Find("Launch_3").GetComponent<GlideZone>(), // ช่วงร่อนสุดท้าย: ผูกจุดลงจอด
+                ("landingApron", c.Course.Find("FinishPad_Apron").GetComponent<Collider>()), // พื้นก่อนเส้นชัย
+                ("landingPad", c.Course.Find("FinishPad").GetComponent<Collider>())); // แท่นเส้นชัย
 
             ValleyScenery(c, m, -20f, 180f, 4001, false); // ฉากรอบด่าน ไม่มีเส้นลม
             int hidden = CullSceneryBehindCanyonWalls(c); // ลบฉากที่ถูกกำแพงบัง

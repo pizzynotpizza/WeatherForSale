@@ -59,7 +59,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
             data = Find(state != null ? state.PendingCutscene : CutsceneId.Opening); // หาคัตซีนที่ต้องเล่น
             if (completeRoot != null) completeRoot.SetActive(false); // ซ่อนหน้าจบไว้ก่อน
             if (flash != null) flash.color = new Color(1f, 1f, 1f, 0f); // แฟลชเริ่มแบบใส
-            if (skipButton != null) skipButton.onClick.AddListener(Finish); // ปุ่มข้ามสั่งจบ
+            if (skipButton != null) skipButton.onClick.AddListener(() => { WeatherForSale.Audio.GameAudio.PlaySkip(); Finish(); }); // ปุ่มข้าม: เสียงข้ามแล้วจบ
             if (menuButton != null) menuButton.onClick.AddListener(GoToTitle); // ปุ่มเมนูกลับหน้าแรก
             if (strings != null) // มีชุดข้อความ
             {
@@ -111,6 +111,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
 
             if (AdvancePressed()) // ผู้เล่นกดไปต่อ
             {
+                WeatherForSale.Audio.GameAudio.PlayDialog(); // เสียงกดไปต่อ
                 if (typed < full.Length) // ยังพิมพ์ไม่ครบ
                 {
                     typed = full.Length; // ข้ามไปพิมพ์ครบ
@@ -134,6 +135,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
 
         private void Show(int i) // แสดงสไลด์ที่ i
         {
+            if (i > 0) WeatherForSale.Audio.GameAudio.PlayPage(); // เสียงพลิกหน้าเมื่อเปลี่ยนภาพคัตซีน
             index = i; // จำสไลด์ปัจจุบัน
             typed = 0f; // เริ่มพิมพ์ใหม่
             CutsceneSlide slide = data.slides[i]; // ข้อมูลสไลด์
@@ -151,6 +153,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
             if (speakerText != null) // มีช่องชื่อคนพูด
             {
                 speakerText.text = slide.speaker ?? ""; // ใส่ชื่อคนพูด
+                if (!string.IsNullOrEmpty(slide.speaker)) WeatherForSale.Audio.GameAudio.PlayVoice(slide.speaker); // เสียงพูดสั้นๆ ของตัวละคร
                 speakerText.gameObject.SetActive(!string.IsNullOrEmpty(slide.speaker)); // ไม่มีชื่อก็ซ่อน
             }
             SetBody(slide, ""); // ล้างข้อความ
@@ -180,6 +183,7 @@ namespace WeatherForSale.Story // กลุ่มโค้ดโหมดเน�
             if (data != null && data.recordsEnding && progress != null) // คัตซีนนี้ต้องบันทึกฉากจบ
             {
                 progress.RecordEnding(data.ending); // บันทึกฉากจบ
+                WeatherForSale.Audio.GameAudio.PlayEnding(); // เสียงฉากจบ
                 if (data.ending == EndingKind.True) progress.SetSecretBossUnlocked(true); // ฉากจบจริงปลดล็อกบอสลับ
             }
 

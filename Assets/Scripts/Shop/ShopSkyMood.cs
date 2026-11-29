@@ -41,9 +41,9 @@ namespace WeatherForSale.Shop // กลุ่มโค้ดของร้า�
         };
 
         [Header("Sunset backdrop at the end of the day (top to horizon)")] // หัวข้อ: ฉากหลังไล่สีตอนจบวัน
-        [SerializeField] private Color sunsetTop = new Color(0.14f, 0.17f, 0.45f); // ฟ้าด้านบน น้ำเงินเข้ม
-        [SerializeField] private Color sunsetMiddle = new Color(0.58f, 0.38f, 0.62f); // กลางฟ้า ม่วงชมพู
-        [SerializeField] private Color sunsetHorizon = new Color(1.00f, 0.62f, 0.30f); // ขอบฟ้า ส้ม
+        [SerializeField] private Color sunsetTop = new Color(0.12f, 0.20f, 0.48f); // ฟ้าด้านบน น้ำเงิน
+        [SerializeField] private Color sunsetMiddle = new Color(0.94f, 0.40f, 0.55f); // กลางฟ้า ชมพู
+        [SerializeField] private Color sunsetHorizon = new Color(1.00f, 0.88f, 0.38f); // ขอบฟ้า เหลืองเด่นแบบตะวันตกดิน
 
         private GameObject sunsetBackdrop; // ฉากหลังไล่สี (สร้างตอนจบวัน)
 

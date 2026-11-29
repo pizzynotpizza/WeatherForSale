@@ -45,6 +45,7 @@ namespace WeatherForSale.Obby // กลุ่มโค้ดของด่า�
             nextAllowedTime = Time.time + cooldownSeconds; // ตั้งเวลาพักใหม่
             squashTimer = squashSeconds; // เริ่มแอนิเมชันยุบ
             player.Launch(launchVelocity); // ดีดผู้เล่น
+            WeatherForSale.Audio.GameAudio.PlayBounce(); // เสียงดึ๋ง
         }
 
         private void Update() // ทุกเฟรม

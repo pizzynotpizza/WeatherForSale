@@ -185,6 +185,7 @@ namespace WeatherForSale.Boss // กลุ่มโค้ดของบอส
                     attackMovesBoss = false; // เริ่มท่าโดยบอสยังลอยเอง
                     SetState(BossState.Attack); // เข้าสถานะโจมตี
                     PatternStarted?.Invoke(pattern.displayName); // แจ้งชื่อท่า
+                    WeatherForSale.Audio.GameAudio.PlayBossAttack("BossRoar"); // บอสคำรามก่อนโจมตี
                     yield return StartCoroutine(pattern.Run(arena, difficulty)); // เล่นท่าจนจบ
                     attackMovesBoss = false; // ไม่ค้างสถานะ "ท่าขยับบอส"
                     targetHeight = RestHeight; // กลับความสูงพัก
